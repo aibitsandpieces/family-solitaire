@@ -174,3 +174,23 @@ Tests:
 21. A unit test builds the cover table from `SLOT_PLACE` and compares it with `COVERED_BY`.
 
 The table stays in the middle of its room; the owner will decide after trying it.
+
+## After the targeted re-check (second fix round, 2026-12-14)
+
+Verdict: merge after fixing A.
+
+- A (fixed). Keep playing did not cancel a New deal waiting for the list, so the game was later given
+  up and a new deal opened; and Try again beside Continue could give a game up with no confirm. Each
+  waiting deal now has a ticket; Keep playing, Continue, any move, Undo, Back and the switch cancel it,
+  and it goes on only if its ticket is still current. While it waits on the game screen the message
+  card says "Getting the list of winnable deals..." and the confirm button is off (Keep playing stays on,
+  since it is what cancels). Try again is offered only when no game is in progress; Continue clears the
+  failure's words. Two browser tests.
+- B (fixed). At 360x500 the parts overlapped by a few pixels. Under 530 px high and under 560 wide the
+  message card is 128 px and the piles 1.4 times a peak card (1.2 made the stock 38 px wide, under the
+  44 px rule), so the cards keep 32x45. 360x500 is in the shape test, which now also checks that the
+  header, table, piles, message card and buttons never overlap.
+- C (recorded). The computer-window jump at 540 px high is noted in CLAUDE.md as known.
+- D (fixed). With storage blocked or full, the page's own statistics are used (the copy with more games
+  played), so counting goes on for the session. Browser tests for both.
+- E (recorded). fromList is trusted from the save; only a hand-edited save could make the claim false.

@@ -196,5 +196,92 @@ test("C6 table (fresh review 1): on short and sideways screens a peak card is ne
     const t = document.getElementById("table").getBoundingClientRect();
     return { w: card.width, h: card.height, inside: t.top >= 0 && t.left >= 0 && t.right <= innerWidth && t.bottom <= innerHeight };
   });
-  expect(short).toEqual({ w: 32, h: 45, inside: true });
+  // (second fix round: under 530 px high the smaller card and piles give this phone 33x46)
+  expect(short.w).toBeGreaterThanOrEqual(32);
+  expect(short.h).toBeGreaterThanOrEqual(45);
+  expect(short.inside).toBe(true);
 });
+
+test("C4 deals (second fix round, A): Keep playing cancels a New deal that waits for the list; when the list comes, the same deal goes on and nothing is counted", async ({ page }) => {
+  let release;
+  const held = new Promise((r) => (release = r));
+  await page.route("**/data/deals.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openWith(page, { [GAME_KEY]: record(7, ["s"], { id: "0000000c" }) });
+  await page.locator("#more").click();
+  await page.locator("#new-deal").click();
+  await page.locator("#confirm-yes").click();
+  await expect(page.locator("#status")).toHaveText("Getting the list of winnable deals...");
+  await expect(page.locator("#status")).toHaveAttribute("data-message", "deal-loading");
+  await expect(page.locator("#confirm-yes")).toBeDisabled();
+  await expect(page.locator("#confirm-no")).toBeEnabled();
+  await page.locator("#confirm-no").click();
+  await playMoves(page, ["s"]);
+  const arrived = page.waitForResponse("**/data/deals.json");
+  release();
+  await arrived;
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 200))); // the list is read
+  await expect(table(page)).toHaveAttribute("data-deal", "7");
+  await expect(table(page)).toHaveAttribute("data-moves", "2");
+  expect(await savedGame(page)).toMatchObject({ id: "0000000c", deal: 7, moves: ["s", "s"], result: null });
+  expect(await page.evaluate(() => localStorage.getItem("family-solitaire:stats"))).toBeNull();
+  // the list is here now: New deal works as before
+  await page.locator("#more").click();
+  await page.locator("#new-deal").click();
+  await page.locator("#confirm-yes").click();
+  await expect(table(page)).toHaveAttribute("data-deal", "6");
+  expect((await savedStats(page)).free.played).toBe(1);
+});
+
+test("C4 deals (second fix round, A): after the list fails, Try again is never offered beside a game in progress, so it can never give the game up", async ({ page }) => {
+  let blocked = true;
+  await page.route("**/data/deals.json", (route) => (blocked ? route.abort() : route.continue()));
+  await openWith(page, { [GAME_KEY]: record(7, ["s"], { id: "0000000d" }) });
+  await page.locator("#more").click();
+  await page.locator("#new-deal").click();
+  await page.locator("#confirm-yes").click();
+  await expect(errorBox(page)).toHaveAttribute("data-state", "failed");
+  await expect(page.locator("#deal-retry")).toBeHidden();
+  await expect(page.locator("#play")).toHaveText("Continue");
+  await page.locator("#play").click();
+  await playMoves(page, ["s"]);
+  blocked = false;
+  await page.locator("#back").click();
+  await expect(errorBox(page)).toBeHidden();
+  await expect(page.locator("#deal-retry")).toBeHidden();
+  expect(await savedGame(page)).toMatchObject({ id: "0000000d", moves: ["s", "s"], result: null });
+  expect(await page.evaluate(() => localStorage.getItem("family-solitaire:stats"))).toBeNull();
+});
+
+for (const kind of ["full", "blocked"]) {
+  test(`C5 statistics (second fix round, D): with storage ${kind}, games are still counted for the session`, async ({ page }) => {
+    await page.addInitScript((k) => {
+      if (k === "full") {
+        Storage.prototype.setItem = function setItem() {
+          throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+        };
+      } else {
+        Object.defineProperty(window, "localStorage", { get() {
+          throw new DOMException("blocked", "SecurityError");
+        } });
+      }
+    }, kind);
+    await page.goto("./");
+    await expect(page.locator("#head-title")).toHaveText("Family solitaire");
+    for (let i = 0; i < 2; i += 1) {
+      await page.locator("#play").click();
+      await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
+      await playMoves(page, ["s"]);
+      await page.locator("#more").click();
+      await page.locator("#give-up").click();
+      await page.locator("#confirm-yes").click();
+      await expect(table(page)).toHaveAttribute("data-state", "gave-up");
+      await page.locator("#back").click();
+    }
+    await page.locator("#open-stats").click();
+    await expect(page.locator('#stats-rows [data-row="played"] dd')).toHaveText("2");
+    await expect(page.locator('#stats-rows [data-row="lost"] dd')).toHaveText("2");
+  });
+}

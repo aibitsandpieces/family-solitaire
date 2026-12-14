@@ -111,7 +111,13 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   the list of winnable deals..."; if it cannot be had, nothing is dealt (a game in progress is kept)
   and the start screen says "The list of winnable deals could not be loaded." with Try again. "This
   deal can be won." shows only for a deal picked from the list (`fromList` in the save), not for a
-  listed number that came another way.
+  listed number that came another way. `fromList` is trusted from the save: only a hand-edited save
+  could make the claim false.
+  Changed in the second fix round (2026-12-14): each waiting deal has a ticket; Keep playing, Continue,
+  any move, Undo, Back and the switch cancel it, and it goes on only if its ticket is still current.
+  While it waits on the game screen the message card says "Getting the list of winnable deals..." and
+  only Keep playing can be pressed in the confirm row. Try again is offered only when no game is in
+  progress (Continue clears the failure's words), so it never gives a game up without a confirm.
 - 2026-12-14: **Hints.** The solver runs from the current position in a Web Worker. Proved win: a ring
   on the first move of its line, "Play the {card}." or "Turn the next card.". Proved loss: "This deal
   cannot be won from here." (changed after the fresh review from "This deal can no longer be won.",
@@ -150,6 +156,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   percentage rounded to a whole number. Only free play in Phase 1 (levels add their own groups later).
   Changed after the fresh review: the numbers are read from storage again before a game is added and
   when the Statistics screen opens, so another tab or the installed app never has its count overwritten.
+  Second fix round: the copy with more games played is used (they only grow), so with storage blocked
+  or full the page's own count still goes on for the session.
   No times recorded, no streaks or days in a row.
 - 2026-12-14: **The table keeps its shape.** Card size and every card's place come from the screen size
   only (100vw and 100svh, with a 100vh fallback), never from the content, and never change while a
@@ -174,6 +182,12 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   the card show "Scroll down for more." until scrolled to the end. Overscroll is off on the page and on
   everything that scrolls (no pull-to-refresh in Chrome for Android). The start screen's header is 56
   px high, so its larger title and the subtitle fit.
+  Second fix round: a phone held upright under 530 px high (and under 560 wide) gets the 128 px message
+  card and piles 1.4 times a peak card (the stock stays at least 44 px wide), so the cards keep 32x45
+  and nothing overlaps (360x500 is in the shape test, which also checks the parts never overlap).
+  Known, left as it is: a computer window resized across 540 px high switches between the column and
+  the side-by-side layout, so the cards jump in size and place at that moment (the shape is still
+  steady while the window keeps its size).
 - 2026-12-14: **Tap targets (agreed exception).** Every tap target is at least 44 by 44 px, except the
   peak cards: ten cards side by side need 440 px and the phone is 412 wide, so a peak card's target is
   the whole card (at least 32 by 45 at 360 wide; 38 by 53 at 412), above WCAG 2.2 AA's 24 by 24. Only

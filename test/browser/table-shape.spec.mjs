@@ -19,6 +19,8 @@ export const SIZES = [
   // table on the left, the rest on the right)
   { width: 915, height: 412 },
   { width: 800, height: 360 },
+  // second fix round: a very short phone held upright (a split screen)
+  { width: 360, height: 500 },
 ];
 const INTER_CAP_HEIGHT = 1490 / 2048; // Inter's capital height as a share of the font size
 
@@ -59,9 +61,18 @@ async function checkScreen(page, size) {
         const b = el.getBoundingClientRect();
         return b.top < hb.top - 0.5 || b.bottom > hb.bottom + 0.5;
       });
-    return { outside, targets, headOverflow };
+    const parts = [".head", "#table", ".piles", "#play-area .panel", "#actions"].map((sel) => [sel, document.querySelector(sel)]).filter(([, el]) => visible(el));
+    const overlaps = [];
+    for (const [i, [na, a]] of parts.entries()) for (const [nb, b] of parts.slice(i + 1)) {
+      const p = a.getBoundingClientRect();
+      const q = b.getBoundingClientRect();
+      if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 0.5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 0.5) overlaps.push(`${na} and ${nb}`);
+    }
+    return { outside, targets, headOverflow, overlaps };
   });
   expect(found.outside, `${size.width}x${size.height}: off screen`).toEqual([]);
+  // (second fix round) the header, the table, the piles, the message card and the buttons never overlap
+  expect(found.overlaps, `${size.width}x${size.height}: overlapping parts`).toEqual([]);
   // (fresh review 11) the header holds its title and subtitle: nothing in it goes past its own box
   expect(found.headOverflow, `${size.width}x${size.height}: the header's words go past it`).toBe(false);
   for (const t of found.targets) {

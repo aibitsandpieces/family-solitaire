@@ -82,6 +82,7 @@ let stats = loadStats(storage);
 let deals = null; // the list of winnable deals, once loaded
 let dealsLoading = null; // the fetch on its way, if any
 let dealing = false; // a new deal is waiting for the list: Play and New deal do nothing meanwhile
+let dealTicket = 0; // each waiting deal's ticket; it goes on only if its ticket is still the current one
 let dealState = ""; // the start screen's line about the list: "", "loading" or "failed"
 let current = null; // { record, game }
 let screen = "start"; // start | game | finished | stats
@@ -264,6 +265,7 @@ function resultText(record, game) {
 
 function statusText() {
   const { record, game } = current;
+  if (dealing) return { key: "deal-loading", text: DEALS.loading };
   if (record.result !== null) return resultText(record, game);
   if (row === "confirm-give-up") return { key: "confirm-give-up", text: GAME.confirmGiveUp };
   if (row === "confirm-new-deal") return game.moves.length > 0 ? { key: "confirm-new-deal", text: GAME.confirmNewDeal } : { key: "confirm-new-deal", text: GAME.confirmNewDealFresh };
@@ -301,6 +303,9 @@ function renderActions() {
   ui.buttons.undo.disabled = !playing || game.moves.length === 0;
   ui.buttons.hint.disabled = !playing || hint?.kind === "looking";
   ui.buttons.giveUp.disabled = !playing || game.moves.length === 0;
+  // while a new deal waits for the list, only Keep playing can be pressed in the confirm row
+  ui.buttons.confirmYes.disabled = dealing;
+  ui.buttons.finishedNew.disabled = dealing;
   $("actions").dataset.row = row;
 }
 
@@ -324,7 +329,7 @@ function updateMore() {
 }
 
 function renderStats() {
-  stats = loadStats(storage); // another tab or the installed app may have counted a game since
+  stats = latestStats(); // another tab or the installed app may have counted a game since
   const g = stats.free;
   ui.statsNone.hidden = g.played > 0;
   ui.statsRows.hidden = g.played === 0;
@@ -380,7 +385,7 @@ function render() {
     ui.dealError.dataset.state = dealState;
     ui.dealError.hidden = dealState === "";
     ui.dealErrorText.textContent = dealState === "failed" ? DEALS.failed : DEALS.loading;
-    ui.dealRetry.hidden = dealState !== "failed";
+    ui.dealRetry.hidden = dealState !== "failed" || inProgress();
     ui.dealRetry.disabled = dealing;
     ui.winnableOnly.checked = prefs.winnableOnly;
     ui.winnableNote.textContent = prefs.winnableOnly ? START.winnableOnNote : START.winnableOffNote;
@@ -427,15 +432,25 @@ function save() {
   saveGame(storage, current.record);
 }
 
-// The statistics are read from storage again first, so a newer count from another tab or the installed
-// app is never overwritten by this page's older copy.
+// The newest statistics are taken first (latestStats), so a count from another tab or the installed
+// app is never overwritten by this page's older copy, and with storage blocked or full the session's own
+// count still goes on.
 function countIfFinished() {
-  const fresh = loadStats(storage);
+  const fresh = latestStats();
   stats = addGame(fresh, current.record);
   if (stats !== fresh) saveStats(storage, stats);
 }
 
+// The statistics only ever grow, so the copy with more games played is the newest: storage's when
+// another tab or the installed app has counted a game, this page's own when storage is blocked or full
+// (then counting still works for the session).
+function latestStats() {
+  const fresh = loadStats(storage);
+  return fresh.free.played >= stats.free.played ? fresh : stats;
+}
+
 function afterMove() {
+  cancelWaitingDeal();
   const { game, record } = current;
   record.moves = [...game.moves];
   hint = null;
@@ -574,15 +589,27 @@ function startDeal(n, fromList) {
   render();
 }
 
+// A deal waiting for the list is cancelled by Keep playing, Continue, any move, Undo, Back and the
+// switch: its ticket is no longer the current one, so it never gives up the game or deals.
+function cancelWaitingDeal() {
+  if (!dealing) return;
+  dealTicket += 1;
+  dealing = false;
+  dealState = "";
+}
+
 async function newDeal() {
   if (dealing) return; // a second tap while the list is on its way is ignored
   dealing = true;
+  dealTicket += 1;
+  const ticket = dealTicket;
   const fromList = prefs.winnableOnly;
   if (fromList && !deals) {
     dealState = "loading";
     render();
   }
   const ready = !fromList || (await loadDeals());
+  if (ticket !== dealTicket) return; // cancelled meanwhile: nothing changes
   dealing = false;
   if (!ready) {
     // nothing is dealt: the game in progress (if any) is kept, and the start screen says why
@@ -621,6 +648,7 @@ function openStats(from) {
 }
 
 function goBack() {
+  cancelWaitingDeal();
   if (screen === "stats") screen = statsFrom;
   else screen = "start";
   if (screen === "game" && !inProgress()) screen = current ? "finished" : "start";
@@ -633,13 +661,16 @@ ui.back.addEventListener("click", goBack);
 ui.play.addEventListener("click", () => {
   if (dealing) return;
   if (inProgress()) {
+    dealState = ""; // a failed list's words go; Try again is only for a start with no game in progress
     screen = "game";
     // the More row and confirms close on leaving; a "cannot be won" hint comes back with its row
     row = hint?.kind === "lost" ? "hint-lost" : "normal";
     render();
   } else newDeal();
 });
-ui.dealRetry.addEventListener("click", () => newDeal());
+ui.dealRetry.addEventListener("click", () => {
+  if (!inProgress()) newDeal(); // Try again never gives up a game in progress
+});
 ui.panelScroll.addEventListener("scroll", updateMore);
 if (typeof ResizeObserver === "function") {
   const watch = new ResizeObserver(updateMore);
@@ -649,6 +680,7 @@ if (typeof ResizeObserver === "function") {
 }
 ui.openStats.addEventListener("click", () => openStats("start"));
 ui.winnableOnly.addEventListener("change", () => {
+  cancelWaitingDeal();
   prefs = { ...prefs, winnableOnly: ui.winnableOnly.checked };
   savePrefs(storage, prefs);
   render();
@@ -682,6 +714,7 @@ b.newDeal.addEventListener("click", () => {
   render();
 });
 b.confirmNo.addEventListener("click", () => {
+  cancelWaitingDeal();
   row = "normal";
   render();
 });

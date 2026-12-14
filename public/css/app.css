@@ -57,6 +57,10 @@
 @media (min-width: 760px) { :root { --pile: 1.2; --row: 64px; } }
 /* a narrow phone: room for the longest message and the info line */
 @media (max-width: 379px) { :root { --panel-h: 168px; } }
+/* a very short phone held upright (a split screen): the smaller message card and piles 1.4 times a peak
+   card (the stock stays at least 44 px wide), so
+   the cards keep their smallest size (32 by 45) without anything overlapping */
+@media (max-height: 529px) and (max-width: 559px) { :root { --panel-h: 128px; --pile: 1.4; } }
 /* too short for the column: the table on the left, everything else on the right */
 @media (max-height: 539px) and (min-width: 560px) {
   :root {
