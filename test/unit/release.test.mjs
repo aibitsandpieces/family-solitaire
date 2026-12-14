@@ -115,7 +115,7 @@ test("C7 update: a waiting version answers with the release number its own files
   await none.run("message", { data: { type: "release" } });
 });
 
-test("F2 worker: a checked file that cannot be kept (no room) is still served, offline afterwards too while it stays open", async () => {
+test("C7 worker: a checked file that cannot be kept (no room) is still served, offline afterwards too while it stays open", async () => {
   const w = loadWorker({ files: [["index.html", "<p>A</p>"], ["js/app.js", "app"]] });
   w.failPuts();
   const answer = await w.run("fetch", { request: { url: `${SCOPE}js/app.js`, method: "GET", mode: "cors" } });
@@ -222,7 +222,7 @@ test("C7 update: the question to the worker gives up after 2 seconds, so the off
   assert.equal(await askRelease(broken, 2000), null);
 });
 
-test("F1 updates: after a start switch, the page still registers and keeps watching, so a switch Chrome holds back is not the end", async () => {
+test("C7 updates: after a start switch, the page still registers and keeps watching, so a switch Chrome holds back is not the end", async () => {
   const b = browser({ waiting: worker() });
   watchForUpdates({ nav: b.nav, doc: b.doc, win: b.win, session: b.session, canSwitchAtStart: () => true, canReload: () => false });
   await settle();
