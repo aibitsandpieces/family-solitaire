@@ -1,0 +1,625 @@
+// The game's screens: the start screen, the game, the finished game and the statistics.
+// Every word comes from words.js and is set with textContent.
+import { DEAL_MAX, PEAK_COUNT, isDealNumber } from "./deal.js";
+import { Game, TURN } from "./rules.js";
+import { drawBack, drawFace } from "./cards.js";
+import { loadGame, loadPrefs, loadStats, newGameId, newGameRecord, safeStorage, saveGame, savePrefs, saveStats } from "./storage.js";
+import { addGame, winPercent } from "./stats.js";
+import { A11Y, APP, GAME, HINT, RESULT, START, STATS, UPDATE, cardName, fill } from "./words.js";
+import { RELEASE } from "./version.js";
+import { versionLine } from "./version-line.js";
+import { takeAfterUpdate, watchForUpdates } from "./updates.js";
+
+export const HINT_TIMEOUT_MS = 20_000;
+export const FLY_MS = 150;
+
+const $ = (id) => document.getElementById(id);
+const ui = {
+  body: document.body,
+  back: $("back"),
+  title: $("head-title"),
+  sub: $("head-sub"),
+  start: $("start"),
+  play: $("play"),
+  openStats: $("open-stats"),
+  winnableOnly: $("winnable-only"),
+  winnableLabel: $("winnable-label"),
+  winnableNote: $("winnable-note"),
+  updateOffer: $("update-offer"),
+  updateOfferText: $("update-offer-text"),
+  updateUse: $("update-use"),
+  versionLine: $("version-line"),
+  licencesLink: $("licences-link"),
+  playArea: $("play-area"),
+  table: $("table"),
+  stock: $("stock"),
+  stockLeft: $("stock-left"),
+  waste: $("waste"),
+  status: $("status"),
+  info: $("game-info"),
+  hint: $("hint"),
+  flying: $("flying"),
+  stats: $("stats"),
+  statsGroup: $("stats-group"),
+  statsNone: $("stats-none"),
+  statsRows: $("stats-rows"),
+  statsNote: $("stats-note"),
+  statsVersionLine: $("stats-version-line"),
+  statsLicencesLink: $("stats-licences-link"),
+  buttons: {
+    undo: $("undo"),
+    hint: $("hint-button"),
+    more: $("more"),
+    giveUp: $("give-up"),
+    newDeal: $("new-deal"),
+    closeMore: $("close-more"),
+    confirmYes: $("confirm-yes"),
+    confirmNo: $("confirm-no"),
+    finishedNew: $("finished-new"),
+    finishedStats: $("finished-stats"),
+  },
+};
+
+// Which buttons each action row shows.
+const ROWS = {
+  normal: ["undo", "hint", "more"],
+  more: ["giveUp", "newDeal", "closeMore"],
+  "confirm-give-up": ["confirmYes", "confirmNo"],
+  "confirm-new-deal": ["confirmYes", "confirmNo"],
+  "hint-lost": ["undo", "newDeal", "closeMore"],
+  finished: ["finishedNew", "finishedStats"],
+};
+
+const storage = safeStorage(() => window.localStorage);
+let prefs = loadPrefs(storage);
+let stats = loadStats(storage);
+let deals = [];
+let dealSet = new Set();
+let current = null; // { record, game }
+let screen = "start"; // start | game | finished | stats
+let statsFrom = "start";
+let row = "normal";
+let message = null; // { key, text } shown in the card until the next action
+let hint = null; // { kind: "looking" | "slot" | "stock" | "lost" | "none", slot? }
+let hintAsk = 0;
+let updates = { ready: () => false, useNow: () => false, waitingNumber: () => null };
+const slots = [];
+const drawn = new Map(); // element -> what it shows, so a card is drawn again only when it changes
+
+const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+const inProgress = () => Boolean(current && current.record.result === null);
+
+// ---- The deal list (public/data/deals.json, made by scripts/find-deals.mjs) ----
+
+async function loadDeals() {
+  try {
+    const response = await fetch("data/deals.json");
+    const data = await response.json();
+    const list = data?.deals;
+    if (!Array.isArray(list) || !list.every((n, i) => isDealNumber(n) && (i === 0 || n > list[i - 1]))) return;
+    deals = list;
+    dealSet = new Set(list);
+  } catch {
+    // without the list, new deals are picked from every deal number and make no claim
+  }
+}
+
+function nextDealNumber() {
+  if (prefs.winnableOnly && deals.length > 0) {
+    const index = prefs.nextIndex % deals.length;
+    prefs = { ...prefs, nextIndex: (index + 1) % deals.length };
+    savePrefs(storage, prefs);
+    return deals[index];
+  }
+  return 1 + Math.floor(Math.random() * DEAL_MAX);
+}
+
+// ---- Building the page ----
+
+function buildTable() {
+  for (let s = 0; s < PEAK_COUNT; s += 1) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "slot";
+    button.dataset.slot = String(s);
+    button.addEventListener("click", () => tapSlot(s));
+    ui.table.append(button);
+    slots.push(button);
+  }
+}
+
+function setWords() {
+  document.title = APP.name;
+  ui.back.setAttribute("aria-label", A11Y.back);
+  ui.table.setAttribute("aria-label", A11Y.table);
+  ui.openStats.textContent = START.stats;
+  ui.winnableLabel.textContent = START.winnableOnly;
+  ui.updateUse.textContent = UPDATE.useNow;
+  ui.licencesLink.textContent = START.licences;
+  ui.statsLicencesLink.textContent = START.licences;
+  ui.versionLine.textContent = versionLine(RELEASE);
+  ui.statsVersionLine.textContent = versionLine(RELEASE);
+  const b = ui.buttons;
+  b.undo.textContent = GAME.undo;
+  b.hint.textContent = GAME.hint;
+  b.more.textContent = GAME.more;
+  b.giveUp.textContent = GAME.giveUp;
+  b.newDeal.textContent = GAME.newDeal;
+  b.closeMore.textContent = GAME.close;
+  b.confirmNo.textContent = GAME.keepPlaying;
+  b.finishedNew.textContent = GAME.newDeal;
+  b.finishedStats.textContent = GAME.stats;
+  ui.statsGroup.textContent = STATS.freePlay;
+  ui.statsNone.textContent = STATS.none;
+  ui.statsNote.textContent = STATS.lostNote;
+}
+
+// ---- Drawing ----
+
+function show(element, what, make) {
+  if (drawn.get(element) === what) return;
+  drawn.set(element, what);
+  for (const child of [...element.children]) if (child !== ui.hint) child.remove();
+  if (make) element.prepend(make());
+}
+
+function renderTable() {
+  const { game, record } = current;
+  ui.table.dataset.deal = String(record.deal);
+  ui.table.dataset.state = record.result === null ? "playing" : record.result;
+  ui.table.dataset.moves = String(game.moves.length);
+  ui.table.dataset.undos = String(record.undos);
+  ui.table.dataset.hints = String(record.hints);
+  const playing = screen === "game" && record.result === null;
+  for (let s = 0; s < PEAK_COUNT; s += 1) {
+    const button = slots[s];
+    const card = game.layout.peak[s];
+    if (game.isCleared(s)) {
+      button.dataset.face = "gone";
+      delete button.dataset.card;
+      button.disabled = true;
+      button.removeAttribute("aria-label");
+      show(button, "gone", null);
+    } else if (game.isFaceUp(s)) {
+      button.dataset.face = "up";
+      button.dataset.card = cardCode(card);
+      button.disabled = !playing;
+      button.setAttribute("aria-label", fill(A11Y.card, { card: cardName(card) }));
+      show(button, `up${card}`, () => drawFace(card));
+    } else {
+      button.dataset.face = "down";
+      delete button.dataset.card;
+      button.disabled = true;
+      button.setAttribute("aria-label", A11Y.faceDown);
+      show(button, "down", drawBack);
+    }
+  }
+  const left = game.stockLeft;
+  ui.stock.dataset.left = String(left);
+  ui.stock.disabled = !playing || left === 0;
+  ui.stock.setAttribute("aria-label", left > 0 ? fill(A11Y.stock, { n: left }) : A11Y.stockEmpty);
+  show(ui.stock, left > 0 ? "back" : "empty", left > 0 ? drawBack : null);
+  ui.stockLeft.textContent = left > 0 ? fill(GAME.stockLeft, { n: left }) : GAME.stockEmpty;
+  const open = game.wasteCard;
+  ui.waste.dataset.card = cardCode(open);
+  ui.waste.setAttribute("aria-label", fill(A11Y.waste, { card: cardName(open) }));
+  show(ui.waste, `up${open}`, () => drawFace(open));
+}
+
+export function cardCode(card) {
+  return `${"A23456789TJQK"[card % 13]}${"CDHS"[Math.floor(card / 13)]}`;
+}
+
+function resultText(record, game) {
+  if (record.result === "won") return { key: "won", text: fill(RESULT.won, { moves: game.moves.length }) };
+  const left = game.peaksLeft;
+  if (record.result === "lost") return { key: "lost", text: left === 1 ? RESULT.lostOne : fill(RESULT.lost, { left }) };
+  return { key: "gave-up", text: left === 1 ? RESULT.gaveUpOne : fill(RESULT.gaveUp, { left }) };
+}
+
+function statusText() {
+  const { record, game } = current;
+  if (record.result !== null) return resultText(record, game);
+  if (row === "confirm-give-up") return { key: "confirm-give-up", text: GAME.confirmGiveUp };
+  if (row === "confirm-new-deal") return game.moves.length > 0 ? { key: "confirm-new-deal", text: GAME.confirmNewDeal } : { key: "confirm-new-deal", text: GAME.confirmNewDealFresh };
+  if (hint) {
+    if (hint.kind === "looking") return { key: "hint-looking", text: HINT.looking };
+    if (hint.kind === "slot") return { key: "hint-play", text: fill(HINT.play, { card: cardName(game.layout.peak[hint.slot]) }) };
+    if (hint.kind === "stock") return { key: "hint-turn", text: HINT.turn };
+    if (hint.kind === "lost") return { key: "hint-lost", text: HINT.lost };
+    return { key: "hint-none", text: HINT.none };
+  }
+  if (message) return message;
+  if (game.moves.length === 0 && dealSet.has(record.deal)) return { key: "can-win", text: `${GAME.canWin} ${GAME.prompt}` };
+  return { key: "prompt", text: GAME.prompt };
+}
+
+function renderHintRing() {
+  const target = hint?.kind === "slot" ? slots[hint.slot] : hint?.kind === "stock" ? ui.stock : null;
+  ui.hint.dataset.hint = !hint || hint.kind === "looking" ? "" : hint.kind === "slot" ? String(hint.slot) : hint.kind;
+  if (target) {
+    if (ui.hint.parentElement !== target) target.append(ui.hint);
+    ui.hint.hidden = false;
+  } else {
+    ui.hint.hidden = true;
+    if (ui.hint.parentElement !== ui.playArea) ui.playArea.append(ui.hint);
+  }
+}
+
+function renderActions() {
+  const { record, game } = current;
+  const shown = new Set(ROWS[row]);
+  for (const [name, button] of Object.entries(ui.buttons)) button.hidden = !shown.has(name);
+  ui.buttons.confirmYes.textContent = row === "confirm-give-up" ? GAME.giveUp : GAME.newDeal;
+  const playing = record.result === null;
+  ui.buttons.undo.disabled = !playing || game.moves.length === 0;
+  ui.buttons.hint.disabled = !playing || hint?.kind === "looking";
+  ui.buttons.giveUp.disabled = !playing || game.moves.length === 0;
+  $("actions").dataset.row = row;
+}
+
+function renderGame() {
+  renderTable();
+  const { key, text } = statusText();
+  ui.status.dataset.message = key;
+  ui.status.textContent = text;
+  const { record, game } = current;
+  ui.info.textContent = fill(GAME.info, { moves: game.moves.length, undos: record.undos, hints: record.hints });
+  renderHintRing();
+  renderActions();
+}
+
+function renderStats() {
+  const g = stats.free;
+  ui.statsNone.hidden = g.played > 0;
+  ui.statsRows.hidden = g.played === 0;
+  ui.statsNote.hidden = g.played === 0;
+  ui.statsRows.replaceChildren();
+  ui.statsRows.dataset.played = String(g.played);
+  const rows = [
+    ["played", STATS.played, String(g.played)],
+    ["won", STATS.won, String(g.won)],
+    ["lost", STATS.lost, String(g.lost)],
+    ["percent", STATS.percent, winPercent(g) === null ? STATS.noneYet : fill(STATS.percentValue, { n: winPercent(g) })],
+    ["fewest", STATS.fewest, g.fewestMoves === null ? STATS.noneYet : String(g.fewestMoves)],
+    ["clean", STATS.clean, String(g.wonClean)],
+  ];
+  for (const [id, label, value] of rows) {
+    const div = document.createElement("div");
+    div.className = "stats-row";
+    div.dataset.row = id;
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    div.append(dt, dd);
+    ui.statsRows.append(div);
+  }
+}
+
+function render() {
+  ui.body.dataset.screen = screen;
+  const board = screen === "game" || screen === "finished";
+  ui.start.hidden = screen !== "start";
+  ui.playArea.hidden = !board;
+  ui.stats.hidden = screen !== "stats";
+  ui.back.hidden = screen === "start";
+  if (screen === "start") {
+    ui.title.textContent = APP.name;
+    ui.sub.textContent = APP.game;
+    ui.play.textContent = inProgress() ? START.continue : START.play;
+    ui.winnableOnly.checked = prefs.winnableOnly;
+    ui.winnableNote.textContent = prefs.winnableOnly ? START.winnableOnNote : START.winnableOffNote;
+    const ready = updates.ready();
+    ui.updateOffer.dataset.state = ready ? "ready" : "";
+    ui.updateOffer.hidden = !ready;
+    const n = ready ? updates.waitingNumber?.() ?? null : null;
+    ui.updateOfferText.textContent = n === null ? UPDATE.ready : fill(UPDATE.readyNumber, { n });
+  } else if (board) {
+    ui.title.textContent = fill(GAME.title, { n: current.record.deal });
+    ui.sub.textContent = "";
+    renderGame();
+  } else {
+    ui.title.textContent = STATS.title;
+    ui.sub.textContent = "";
+    renderStats();
+  }
+}
+
+// ---- Moving a card to the waste: a short, calm move by a copy of the card (the table never moves) ----
+
+function fly(fromElement, card) {
+  if (reduceMotion() || typeof Element.prototype.animate !== "function") return;
+  const from = fromElement.getBoundingClientRect();
+  const to = ui.waste.getBoundingClientRect();
+  const flyer = drawFace(card);
+  flyer.classList.add("flyer");
+  flyer.style.left = `${to.left}px`;
+  flyer.style.top = `${to.top}px`;
+  flyer.style.width = `${to.width}px`;
+  flyer.style.height = `${to.height}px`;
+  ui.flying.replaceChildren(flyer);
+  const sx = from.width / to.width;
+  const sy = from.height / to.height;
+  const animation = flyer.animate(
+    [
+      { transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})` },
+      { transformOrigin: "0 0", transform: "translate(0, 0) scale(1, 1)" },
+    ],
+    { duration: FLY_MS, easing: "ease-out" },
+  );
+  animation.onfinish = () => flyer.remove();
+  animation.oncancel = () => flyer.remove();
+}
+
+// ---- Playing ----
+
+function save() {
+  saveGame(storage, current.record);
+}
+
+function countIfFinished() {
+  const before = stats;
+  stats = addGame(stats, current.record);
+  if (stats !== before) saveStats(storage, stats);
+}
+
+function afterMove() {
+  const { game, record } = current;
+  record.moves = [...game.moves];
+  hint = null;
+  hintAsk += 1;
+  message = null;
+  row = "normal";
+  const status = game.status;
+  if (status !== "playing") {
+    record.result = status;
+    save();
+    countIfFinished();
+    screen = "finished";
+    row = "finished";
+  } else {
+    save();
+  }
+  render();
+}
+
+function canTap() {
+  return screen === "game" && inProgress() && (row === "normal" || row === "hint-lost" || row === "more");
+}
+
+function tapSlot(slot) {
+  if (!canTap()) return;
+  const { game } = current;
+  if (!game.isFaceUp(slot)) return;
+  if (!game.canPlay(slot)) {
+    hint = null;
+    hintAsk += 1;
+    row = "normal";
+    message = { key: "not-touching", text: fill(GAME.notTouching, { card: cardName(game.layout.peak[slot]), open: cardName(game.wasteCard) }) };
+    render();
+    return;
+  }
+  fly(slots[slot], game.layout.peak[slot]);
+  game.apply(slot);
+  afterMove();
+}
+
+function tapStock() {
+  if (!canTap()) return;
+  const { game } = current;
+  if (game.stockLeft === 0) return;
+  fly(ui.stock, game.nextStockCard);
+  game.apply(TURN);
+  afterMove();
+}
+
+function undo() {
+  if (!inProgress() || current.game.moves.length === 0) return;
+  current.game.undo();
+  current.record.undos += 1;
+  afterMove();
+}
+
+// ---- Hints: the solver in its own worker, from the current position ----
+
+let worker = null;
+const waiting = new Map();
+let asks = 0;
+
+function solverWorker() {
+  if (worker) return worker;
+  try {
+    worker = new Worker("js/solver-worker.js", { type: "module" });
+    worker.addEventListener("message", (event) => {
+      const done = waiting.get(event.data?.id);
+      if (done) done(event.data);
+    });
+    worker.addEventListener("error", () => {
+      for (const done of waiting.values()) done(null);
+      worker = null;
+    });
+  } catch {
+    worker = null;
+  }
+  return worker;
+}
+
+function askSolver(position) {
+  return new Promise((resolve) => {
+    const w = solverWorker();
+    if (!w) {
+      resolve(null);
+      return;
+    }
+    asks += 1;
+    const id = asks;
+    const timer = setTimeout(() => finish(null), HINT_TIMEOUT_MS);
+    function finish(answer) {
+      clearTimeout(timer);
+      waiting.delete(id);
+      resolve(answer);
+    }
+    waiting.set(id, finish);
+    w.postMessage({ id, position });
+  });
+}
+
+async function askHint() {
+  if (!inProgress() || hint?.kind === "looking") return;
+  current.record.hints += 1;
+  save();
+  message = null;
+  row = "normal";
+  hint = { kind: "looking" };
+  hintAsk += 1;
+  const mine = hintAsk;
+  render();
+  const answer = await askSolver(current.game.position());
+  if (mine !== hintAsk || !inProgress()) return; // the player moved meanwhile
+  if (answer?.status === "won" && answer.first !== null && answer.first !== undefined) {
+    hint = answer.first === TURN ? { kind: "stock" } : { kind: "slot", slot: answer.first };
+    // the solver's first move is always legal; checked again here so nothing else is ever shown
+    if (hint.kind === "slot" ? !current.game.canPlay(hint.slot) : current.game.stockLeft === 0) hint = { kind: "none" };
+  } else if (answer?.status === "lost") {
+    hint = { kind: "lost" };
+    row = "hint-lost";
+  } else {
+    hint = { kind: "none" };
+  }
+  render();
+}
+
+// ---- Starting, ending and leaving deals ----
+
+function startDeal(n) {
+  current = { record: newGameRecord(n, newGameId()), game: Game.fromDeal(n) };
+  hint = null;
+  hintAsk += 1;
+  message = null;
+  row = "normal";
+  screen = "game";
+  save();
+  render();
+}
+
+let dealsReady = Promise.resolve();
+
+async function newDeal() {
+  await dealsReady;
+  if (inProgress() && current.game.moves.length > 0) {
+    current.record.result = "gave-up";
+    save();
+    countIfFinished();
+  }
+  startDeal(nextDealNumber());
+}
+
+function giveUp() {
+  if (!inProgress() || current.game.moves.length === 0) return;
+  current.record.result = "gave-up";
+  hint = null;
+  hintAsk += 1;
+  message = null;
+  save();
+  countIfFinished();
+  screen = "finished";
+  row = "finished";
+  render();
+}
+
+function openStats(from) {
+  statsFrom = from;
+  screen = "stats";
+  render();
+}
+
+function goBack() {
+  if (screen === "stats") screen = statsFrom;
+  else screen = "start";
+  if (screen === "game" && !inProgress()) screen = current ? "finished" : "start";
+  render();
+}
+
+// ---- Wiring ----
+
+ui.back.addEventListener("click", goBack);
+ui.play.addEventListener("click", () => {
+  if (inProgress()) {
+    screen = "game";
+    row = "normal";
+    render();
+  } else newDeal();
+});
+ui.openStats.addEventListener("click", () => openStats("start"));
+ui.winnableOnly.addEventListener("change", () => {
+  prefs = { ...prefs, winnableOnly: ui.winnableOnly.checked };
+  savePrefs(storage, prefs);
+  render();
+});
+ui.updateUse.addEventListener("click", () => {
+  if (screen === "start" && updates.useNow()) render();
+});
+ui.stock.addEventListener("click", tapStock);
+const b = ui.buttons;
+b.undo.addEventListener("click", undo);
+b.hint.addEventListener("click", askHint);
+b.more.addEventListener("click", () => {
+  row = "more";
+  render();
+});
+b.closeMore.addEventListener("click", () => {
+  row = "normal";
+  if (hint?.kind === "lost") hint = null;
+  render();
+});
+b.giveUp.addEventListener("click", () => {
+  row = "confirm-give-up";
+  hint = null;
+  hintAsk += 1;
+  render();
+});
+b.newDeal.addEventListener("click", () => {
+  row = "confirm-new-deal";
+  hint = null;
+  hintAsk += 1;
+  render();
+});
+b.confirmNo.addEventListener("click", () => {
+  row = "normal";
+  render();
+});
+b.confirmYes.addEventListener("click", () => {
+  if (row === "confirm-give-up") giveUp();
+  else if (row === "confirm-new-deal") newDeal();
+});
+b.finishedNew.addEventListener("click", () => newDeal());
+b.finishedStats.addEventListener("click", () => openStats("finished"));
+
+// ---- Start ----
+
+buildTable();
+setWords();
+dealsReady = loadDeals();
+const saved = loadGame(storage);
+const afterUpdate = takeAfterUpdate();
+if (saved) {
+  current = saved;
+  countIfFinished(); // a game that ended just before the page closed is counted now (never twice)
+  if (!afterUpdate) {
+    screen = saved.record.result === null ? "game" : "finished";
+    row = saved.record.result === null ? "normal" : "finished";
+  }
+}
+render();
+dealsReady.then(() => render());
+
+updates = watchForUpdates({
+  onChange: () => {
+    if (screen === "start") render();
+  },
+  canSwitchAtStart: () => screen === "start" && !inProgress(),
+  canReload: () => screen === "start",
+  release: RELEASE.number,
+  startAfter: Promise.all([dealsReady, document.fonts?.ready ?? Promise.resolve()]),
+});

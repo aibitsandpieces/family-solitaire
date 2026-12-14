@@ -1,0 +1,184 @@
+/* The self-hosted fonts (OFL, see the Licences page). Latin only. */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("../vendor/inter@5.3.1/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url("../vendor/inter@5.3.1/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 700; font-display: swap; src: url("../vendor/inter@5.3.1/inter-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 600; font-display: swap; src: url("../vendor/fraunces@5.3.1/fraunces-latin-600-normal.woff2") format("woff2"); }
+
+/* The look: family-chess's "warm club" colours and fonts, calm and the same every time.
+   The table keeps its shape: the card size and every card's place come from the screen size only
+   (100vw and 100svh, never the content around them), as family-chess Phase 2g does for its board.
+   Everything around the table has a fixed height; the message card fills what is left and scrolls
+   inside itself. svh does not follow Chrome's address bar.
+   pitch: the room for one card across, so ten fit side by side with 6 px each side;
+   card: pitch - 2 wide, 1.4 times as tall; rows overlap by half a card;
+   the stock and the waste: 1.5 times a peak card on a phone, 1.2 times on a computer. */
+:root {
+  --bg: #f4efe6;
+  --card: #ffffff;
+  --ink: #2b2a26;
+  --muted: #6b6458;
+  --green: #2f6b4f;
+  --green-dark: #1f4a37;
+  --green-pale: #dcebe2;
+  --border: #d8cfbf;
+  --border-2: #e3d9c6;
+  --gold-pale: #fff4dd;
+  --gold-border: #f0d9a8;
+  --gold-ink: #6b5a33;
+  --vh: 100vh; /* replaced by 100svh below wherever the browser knows it */
+  --pad-y: 12px;
+  --gap: 10px;
+  --inset: 10px; /* the column's text and buttons sit 16 px from the screen's edge */
+  --head-h: 48px;
+  --row: 60px;
+  --panel-h: 128px; /* the message card: a fixed height, scrolling inside itself */
+  --pile: 1.5;
+  --fixed: calc(2 * var(--pad-y) + var(--head-h) + 4 * var(--gap) + var(--row) + var(--panel-h) + 6px);
+  --pitch: min(
+    round(down, (min(100vw, 744px) - 12px) / 10, 1px),
+    round(down, (var(--vh) - var(--fixed)) / (1.4 * (2.5 + var(--pile))), 1px) + 2px
+  );
+  --cw: calc(var(--pitch) - 2px);
+  --ch: round(var(--cw) * 1.4, 1px);
+  --ro: round(down, var(--ch) / 2, 1px);
+  --sw: round(var(--cw) * var(--pile), 1px);
+  --sh: round(var(--ch) * var(--pile), 1px);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+@supports (height: 100svh) { :root { --vh: 100svh; } }
+@media (min-width: 760px) { :root { --pile: 1.2; --row: 64px; } }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+[hidden] { display: none !important; }
+p, h1, dl, dd { margin: 0; }
+a { color: var(--green); }
+:focus-visible { outline: 3px solid var(--green-dark); outline-offset: 2px; }
+
+.layout {
+  height: var(--vh);
+  max-width: 756px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--pad-y) 6px calc(var(--pad-y) + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---- Header ---- */
+.head { flex: none; height: var(--head-h); display: flex; align-items: center; gap: 4px; margin: 0 var(--inset); }
+.icon-button {
+  flex: none; width: 44px; height: 44px; margin-left: -10px; padding: 0; border: 0; border-radius: 12px;
+  background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.icon-button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.head-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.head-title { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-screen="start"] .head-title { font-size: 28px; }
+.head-sub { font-size: 14px; color: var(--muted); }
+.head-sub:empty { display: none; }
+
+/* ---- Start and statistics ---- */
+.start, .stats { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin: 0 var(--inset); max-width: 560px; width: calc(100% - 2 * var(--inset)); align-self: center; }
+.big-button, .small-button, .action {
+  font: inherit; font-weight: 600; color: var(--ink); background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; cursor: pointer; min-height: 44px; min-width: 44px;
+}
+.big-button { min-height: 56px; font-size: 18px; padding: 0 16px; }
+.small-button { padding: 0 16px; }
+.primary { background: var(--green); border-color: var(--green); color: #ffffff; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px 4px 16px; background: var(--card); border: 1px solid var(--border-2); border-radius: 14px; }
+.switch-label { flex: 1; font-weight: 600; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.switch { appearance: none; flex: none; width: 56px; height: 44px; margin: 0; position: relative; cursor: pointer; background: transparent; }
+.switch::before { content: ""; position: absolute; left: 4px; top: 10px; width: 48px; height: 24px; border-radius: 12px; background: var(--border); }
+.switch::after { content: ""; position: absolute; left: 7px; top: 13px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; transition: left 120ms; }
+.switch:checked::before { background: var(--green); }
+.switch:checked::after { left: 31px; }
+.muted { font-size: 14px; color: var(--muted); line-height: 1.35; }
+.offer { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; background: var(--gold-pale); border: 1px solid var(--gold-border); border-radius: 14px; color: var(--gold-ink); font-weight: 600; }
+.offer p { flex: 1; }
+.foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.foot-link { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: flex-end; font-size: 14px; }
+.stats-group { font-weight: 600; }
+.stats-rows { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border-2); border-radius: 14px; padding: 4px 16px; }
+.stats-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-2); }
+.stats-row:last-child { border-bottom: 0; }
+.stats-row dt { color: var(--muted); }
+.stats-row dd { font-weight: 700; }
+
+/* ---- The game: fixed heights from the screen size ---- */
+.play-area { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+/* the table and the piles, in the middle of the room left by the fixed rows */
+.felt { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--gap); }
+.table {
+  flex: none; position: relative; align-self: center;
+  width: calc(10 * var(--pitch)); height: calc(3 * var(--ro) + var(--ch) + 6px);
+}
+.slot {
+  position: absolute; left: calc(var(--x) * var(--pitch) + 1px); top: calc(3px + var(--r) * var(--ro));
+  width: var(--cw); height: var(--ch); padding: 0; border: 0; background: transparent; cursor: pointer;
+  border-radius: calc(var(--cw) * 0.09); touch-action: manipulation;
+}
+.slot[data-face="down"] { cursor: default; }
+.slot[data-face="gone"] { visibility: hidden; }
+.card-svg { display: block; width: 100%; height: 100%; }
+.piles { flex: none; height: var(--sh); display: flex; justify-content: center; gap: calc(var(--sw) * 0.5); }
+.pile-side { position: relative; flex: none; width: var(--sw); height: var(--sh); }
+.pile { flex: none; width: var(--sw); height: var(--sh); padding: 0; border: 0; background: transparent; border-radius: calc(var(--sw) * 0.09); }
+.stock { cursor: pointer; touch-action: manipulation; }
+.stock[data-left="0"] { cursor: default; border: 2px dashed var(--border); }
+.pile-note { position: absolute; right: calc(100% + 10px); bottom: 0; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.panel {
+  flex: none; height: var(--panel-h); overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+  margin: 0 var(--inset); padding: 12px 16px; background: var(--card); border: 1px solid var(--border-2); border-radius: 14px;
+  width: calc(100% - 2 * var(--inset)); max-width: 560px; align-self: center;
+}
+.status { font-size: 16px; line-height: 1.4; font-weight: 600; }
+.actions { flex: none; height: var(--row); display: flex; gap: 8px; align-items: stretch; margin: 0 var(--inset); width: calc(100% - 2 * var(--inset)); max-width: 560px; align-self: center; }
+.action { flex: 1 1 0; padding: 0 6px; font-size: 16px; }
+.action:disabled { color: var(--muted); background: var(--bg); cursor: default; }
+.hint-ring { position: absolute; inset: -3px; border: 3px solid var(--green-dark); border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 2px #ffffff; }
+.pile { position: relative; }
+.flying { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+.flyer { position: fixed; display: block; }
+.slot[data-slot="0"] { --x: 1.5; --r: 0; }
+.slot[data-slot="1"] { --x: 4.5; --r: 0; }
+.slot[data-slot="2"] { --x: 7.5; --r: 0; }
+.slot[data-slot="3"] { --x: 1; --r: 1; }
+.slot[data-slot="4"] { --x: 2; --r: 1; }
+.slot[data-slot="5"] { --x: 4; --r: 1; }
+.slot[data-slot="6"] { --x: 5; --r: 1; }
+.slot[data-slot="7"] { --x: 7; --r: 1; }
+.slot[data-slot="8"] { --x: 8; --r: 1; }
+.slot[data-slot="9"] { --x: 0.5; --r: 2; }
+.slot[data-slot="10"] { --x: 1.5; --r: 2; }
+.slot[data-slot="11"] { --x: 2.5; --r: 2; }
+.slot[data-slot="12"] { --x: 3.5; --r: 2; }
+.slot[data-slot="13"] { --x: 4.5; --r: 2; }
+.slot[data-slot="14"] { --x: 5.5; --r: 2; }
+.slot[data-slot="15"] { --x: 6.5; --r: 2; }
+.slot[data-slot="16"] { --x: 7.5; --r: 2; }
+.slot[data-slot="17"] { --x: 8.5; --r: 2; }
+.slot[data-slot="18"] { --x: 0; --r: 3; }
+.slot[data-slot="19"] { --x: 1; --r: 3; }
+.slot[data-slot="20"] { --x: 2; --r: 3; }
+.slot[data-slot="21"] { --x: 3; --r: 3; }
+.slot[data-slot="22"] { --x: 4; --r: 3; }
+.slot[data-slot="23"] { --x: 5; --r: 3; }
+.slot[data-slot="24"] { --x: 6; --r: 3; }
+.slot[data-slot="25"] { --x: 7; --r: 3; }
+.slot[data-slot="26"] { --x: 8; --r: 3; }
+.slot[data-slot="27"] { --x: 9; --r: 3; }
+
+/* Without round() the sizes are not rounded to whole pixels, but stay the same while a screen is open. */
+@supports not (width: round(down, 10.5px, 1px)) {
+  :root {
+    --pitch: min((min(100vw, 744px) - 12px) / 10, (var(--vh) - var(--fixed)) / (1.4 * (2.5 + var(--pile))) + 2px);
+    --ch: calc(var(--cw) * 1.4);
+    --ro: calc(var(--ch) / 2);
+    --sw: calc(var(--cw) * var(--pile));
+    --sh: calc(var(--ch) * var(--pile));
+  }
+}
