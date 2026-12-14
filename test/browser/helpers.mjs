@@ -21,7 +21,7 @@ export function losingMoves(n, seed = 1) {
   for (let s = seed; s < seed + 500; s += 1) {
     const random = seededRandom(s);
     const g = Game.fromDeal(n);
-    while (g.status === "playing") {
+    for (let step = 0; step < 60 && g.status === "playing"; step += 1) {
       const options = g.playableSlots();
       g.apply(options.length > 0 && random() < 0.7 ? options[Math.floor(random() * options.length)] : g.stockLeft > 0 ? TURN : options[0]);
     }

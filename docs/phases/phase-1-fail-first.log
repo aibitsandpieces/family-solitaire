@@ -1,0 +1,26 @@
+Phase 1 fail-first run, 2026-12-14T22:28:11.447Z, 58 mutations
+
+baseline (unmutated copy, rules, deals and game tests): exit 0
+
+## C1 the king and the ace do not go round
+   file: public/js/deal.js
+   FAILED as expected: node --test test/unit/rules.test.mjs (exit 1)
+     - C1 rules: a face-up card one rank higher or lower than the open card can be played; others cannot
+     - C1 rules: the king and the ace go round: K on A and A on K are allowed, Q on A and 2 on K are not
+     - C1 rules: a face-down card cannot be played even when its rank fits; it turns face up when both covering cards are gone
+     - C1 rules: won when all 28 peak cards are cleared, on a real deal's winning line
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line (exit 1)
+     - C1 game: a legal play clears the card and makes it the open card; a card turns face up when both covering cards are gone; the stock turns its next card
+     - C1 game: undo takes back one move at a time and is counted; it is off with no moves
+     - C1 game: clearing all 28 cards wins; the finished screen keeps the table and says so in plain words
+     - C4 game: Give up needs a confirm tap; Keep playing changes nothing; it is off before the first move
+## C1 a covered card counts as face up when one covering card is gone
+   file: public/js/rules.js
+   FAILED as expected: node --test test/unit/rules.test.mjs (exit 1)
+     - C1 rules: a face-down card cannot be played even when its rank fits; it turns face up when both covering cards are gone
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line (exit 1)
+     - C1 game: with the stock empty and nothing to play, the game ends with "No more moves"
+## C1 the game is never lost
+   file: public/js/rules.js
+   FAILED as expected: node --test test/unit/rules.test.mjs (exit 1)
+     - C1 rules: "No more moves": the stock is empty and nothing can be played; no move is accepted after
