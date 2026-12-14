@@ -109,7 +109,9 @@ for (const size of SIZES) {
     await page.locator("#play").click();
     await expect(table(page)).toHaveAttribute("data-deal", "6");
     // (fresh review 20) the sizes below are measured with the real font, not a fallback
+    // (document.fonts.check alone also says true for a face that failed to load, so each face's status is read too)
     expect(await page.evaluate(() => document.fonts.check('700 20px "Inter"') && document.fonts.check('400 16px "Inter"'))).toBe(true);
+    expect(await page.evaluate(() => ["400", "700"].map((w) => [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Inter" && f.weight === w && f.status === "loaded")))).toEqual([true, true]);
     const first = await boxes(page);
     const steps = [];
     const same = async (step) => {

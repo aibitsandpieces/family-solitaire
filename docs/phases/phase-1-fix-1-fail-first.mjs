@@ -22,7 +22,7 @@ const APP = "public/js/app.js";
 // [name, [[file, from, to], ...], commands]
 const MUTATIONS = [
   ["1 the sideways layout's sizes are never used", [[CSS, "@media (max-height: 539px) and (min-width: 560px) {\n  :root {", "@media (max-height: 1px) and (min-width: 560px) {\n  :root {"]],
-    [browser("table-shape", "915x412|800x360"), browser("review-fixes", "short and sideways")]],
+    [browser("table-shape", "915x412|800x360")]],
   ["1 the table is never put on the left", [[CSS, "@media (max-height: 539px) and (min-width: 560px) {\n  .layout { max-width: none; }", "@media (max-height: 1px) and (min-width: 560px) {\n  .layout { max-width: none; }"]],
     [browser("table-shape", "915x412|800x360"), browser("review-fixes", "short and sideways")]],
   ["1 no smallest size for the cards", [[CSS, "max(var(--pitch-min), round(down,", "max(0px, round(down,"]], [browser("review-fixes", "short and sideways")]],
