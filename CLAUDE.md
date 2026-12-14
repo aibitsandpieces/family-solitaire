@@ -53,7 +53,8 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
 Do not re-argue these. Change one only with the owner's agreement, and date the change.
 
 - 2026-12-14: **Licence.** This project's own code is licensed under the GNU GPL version 3 or later
-  (`LICENSE`), the same as family-chess, so its tested code can be reused. Copied files say where they
+  (`LICENSE`, also shipped as `public/LICENSE.txt` and linked from the Licences page, so it can be read
+  offline; a test checks they are the same), the same as family-chess, so its tested code can be reused. Copied files say where they
   came from (family-chess origin/main f094c9e, or the Phase 2g branch at commit b54ada9). If family-chess
   Phase 2g changes after its review, the two are aligned in a later phase.
 - 2026-12-14: **Stack.** Static files served over HTTP, no build step to play. Plain JavaScript as
@@ -94,7 +95,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   a count of states, never by time: `STEP_LIMIT` = 1,000,000, the same for the deal list, the tests and
   hints, so the answer is the same on every machine. "won" (with its whole line), "lost" (every
   reachable state looked at) or "unknown". It knows the face-down cards and the stock order. "Ways to
-  win" are estimated by the playouts below, not counted.
+  win" are estimated by the playouts below, not counted. Added after the fresh review: it refuses a
+  limit above half the size of its set of states (2^20).
 - 2026-12-14: **Easy deals.** A deal is easy when the solver proves it can be won and a seeded player
   who plays whenever they can (a random playable peak card; the stock only when nothing can be played;
   mulberry32 seeded with 1,000,000 + the deal number) wins at least 100 of 200 games. With "Winnable
@@ -103,22 +105,39 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   after the last; such a deal starts with "This deal can be won.". Off: a random number from 1 to
   1,000,000, with no claim. `npm run deals:check` regenerates the whole file and fails if it differs
   (its own CI job); a unit test rechecks a sample of 100 and replays each winning line through the rules.
+  Changed after the fresh review: with the switch on a deal never comes from outside the list. The
+  list is fetched at the start and again on Play, New deal or Try again, each try given 10 seconds of
+  visible time; while it is on its way Play and Try again are off and the start screen says "Getting
+  the list of winnable deals..."; if it cannot be had, nothing is dealt (a game in progress is kept)
+  and the start screen says "The list of winnable deals could not be loaded." with Try again. "This
+  deal can be won." shows only for a deal picked from the list (`fromList` in the save), not for a
+  listed number that came another way.
 - 2026-12-14: **Hints.** The solver runs from the current position in a Web Worker. Proved win: a ring
   on the first move of its line, "Play the {card}." or "Turn the next card.". Proved loss: "This deal
-  can no longer be won." with Undo and New deal. Anything else (unknown, the worker failing, no answer in
+  cannot be won from here." (changed after the fresh review from "This deal can no longer be won.",
+  which was false for a deal that could never be won) with Undo, New deal and Close; Back and then
+  Continue show that message and row again (the More row and confirms close on leaving). Anything else (unknown, the worker failing, no answer in
   20 s): "No hint found.". Never a guess. Every press counts and the game is then "with hints". A move
-  made while it works cancels it. The game never checks winnability by itself.
+  made while it works cancels it. The game never checks winnability by itself. Changed after the fresh
+  review: the worker is made when a game opens (not at the first hint), so it is the same version as
+  the page. A page can still meet a newer version's worker file (the service worker serves one version
+  at a time), so the worker's messages must stay compatible from version to version, as the save
+  format must: the page sends `{ id, position }` (`Game.position()`) and the worker answers
+  `{ id, status, first, steps }`; only add fields, never change or remove one.
 - 2026-12-14: **Undo.** One action (a play or a turn) at a time, unlimited, counted and saved. None after
   the game has ended.
 - 2026-12-14: **Ending a deal.** A deal counts once a move is made. Give up (off before the first move)
   and New deal in the middle of a game each need a confirm tap; with a move made they count as lost
   ("You gave up."). The finished screen keeps the final table, says the result ("You won. All 28 cards
   cleared in {n} moves.", "No more moves. {n} cards left.", "You gave up. {n} cards left.") and offers
-  New deal and Statistics. A move is a play or a turn; undone moves are not counted.
+  New deal and Statistics. A move is a play or a turn; undone moves are not counted. A deal undone back
+  to no moves counts as not played: Give up is off again and New deal does not count it.
 - 2026-12-14: **Saving.** The game (in progress, or finished until the next deal) in localStorage key
   `family-solitaire:game`, versioned JSON, version 1: `{ version, id, deal, moves, undos, hints,
   result }` (moves: slot numbers 0 to 27 and "s"; result null, "won", "lost" or "gave-up"; id 8 hex
-  characters). Checked field by field and replayed through the rules (every move legal, the result
+  characters). Changed after the fresh review: new games are saved as version 2, version 1's fields
+  plus `fromList` (true when the deal was picked from the list); a version 1 save still loads as it was
+  saved and counts as not from the list (`test/fixtures/game-v1.json` and `game-v2.json`). Checked field by field and replayed through the rules (every move legal, the result
   matching); anything corrupt or unknown is thrown away and a fresh start shown. Every later version
   must keep loading every earlier save version (`test/fixtures/game-v1.json` must always load).
   Settings: `family-solitaire:prefs` version 1 `{ version, winnableOnly, nextIndex }`. A reload opens
@@ -129,6 +148,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   again). A give-up counts as lost. `lastCounted` (the last game id counted) means a reload never counts
   a game twice; a game saved as finished but not yet counted is counted at the next start. Win
   percentage rounded to a whole number. Only free play in Phase 1 (levels add their own groups later).
+  Changed after the fresh review: the numbers are read from storage again before a game is added and
+  when the Statistics screen opens, so another tab or the installed app never has its count overwritten.
   No times recorded, no streaks or days in a row.
 - 2026-12-14: **The table keeps its shape.** Card size and every card's place come from the screen size
   only (100vw and 100svh, with a 100vh fallback), never from the content, and never change while a
@@ -140,10 +161,26 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   53x74; 360x740 and 360x640 32x45 and 48x68; 1280x800 71x99 and 85x119. The card's move to the waste
   is a copy of the card, 150 ms, none under reduced motion. Headless Chromium cannot simulate Chrome's
   address bar.
+  Changed after the fresh review (a phone turned sideways in a Chrome tab shrank the cards to
+  nothing; the portrait lock covers only the installed app): the height's share never takes the pitch
+  below 34 px (a peak card 32x45), and a screen under 540 px high and at least 560 wide puts the table
+  and the piles on the left (the piles 1.2 times a peak card) and the header, the message card (the
+  rest of the height) and the buttons on the right (at least 252 px wide); the start screen's buttons
+  are 48 px high there and the Statistics rows two across. Sizes: 915x412 peak 61x85 and piles 73x102;
+  800x360 49x69 and 59x83; 1280x300 50x70; 640x360 33x46. The width can still make cards smaller:
+  a 320 px wide phone held upright gets 28x39 (ten cards need the width), and a sideways screen
+  under about 612 px wide gets less than 32x45. On a screen under 380 px wide the message card is
+  168 px high, so every long message fits with the info line (tested at seven sizes); words longer than
+  the card show "Scroll down for more." until scrolled to the end. Overscroll is off on the page and on
+  everything that scrolls (no pull-to-refresh in Chrome for Android). The start screen's header is 56
+  px high, so its larger title and the subtitle fit.
 - 2026-12-14: **Tap targets (agreed exception).** Every tap target is at least 44 by 44 px, except the
   peak cards: ten cards side by side need 440 px and the phone is 412 wide, so a peak card's target is
   the whole card (at least 32 by 45 at 360 wide; 38 by 53 at 412), above WCAG 2.2 AA's 24 by 24. Only
-  uncovered face-up cards can be tapped, and they never overlap each other. Tested.
+  uncovered face-up cards can be tapped, and they never overlap each other. Tested. Added after the
+  fresh review: links inside a sentence (the Licences page's own text) may be smaller than 44 px; WCAG
+  2.2 (2.5.8) exempts targets in a sentence. The links that stand alone (Licences on the start and
+  Statistics screens, Back to the game) are at least 44 px high.
 - 2026-12-14: **Cards.** Our own, drawn as SVG in a 100 by 140 box: a "big index" (a face-up peak card
   is never covered): the rank (Inter 700) at 0.56 of the card's width in the upper part, our own suit
   shape below it in a box 0.52 of the width (0.44 was agreed at the clarify gate; raised so the
@@ -172,7 +209,9 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   `family-solitaire-<VERSION>`. A new version installs in the background and waits; it is used only from
   "Version {n} is ready." with "Use it now" on the start screen (never during a game; a game in progress
   is kept and goes on), or at the next start of the app when it opens on the start screen with no game
-  in progress. Saved data is never read or written by the update code or the worker. The update tests
+  in progress. Changed after the fresh review: a switch at the start also sets the start-screen mark,
+  so a switch that comes late never opens straight on a game. Saved data is never read or written by
+  the update code or the worker. The update tests
   run last in their own Playwright project with service workers allowed; every other project blocks them.
 - 2026-12-14: **Test hooks.** Tests reach positions by writing a saved game into localStorage before
   loading, and read state from data attributes. No debug switches or test-only code in the shipped game.
@@ -184,6 +223,9 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   `confirm-give-up`, `confirm-new-deal`, `won`, `lost`, `gave-up`). `#hint` (the ring, moved into the
   hinted card): `data-hint` (a slot number, `stock`, `lost`, `none` or empty). `#actions`: `data-row`.
   `#update-offer`: `data-state` (`ready` or empty). `#stats-rows`: `data-played`, each row `data-row`.
+  Added after the fresh review: `#deal-error` `data-state` (`""`, `loading`, `failed`); `#panel-more`
+  (shown while the card's words go on below). Tests may set Playwright's clock (`page.clock`) for the
+  list's 10 second limit and hold back the solver's answers until they let them go.
   Tests may wrap the browser's Worker (to hold back or replace the solver's answers) and read the service
   worker's state through `navigator.serviceWorker` and `caches`.
 - 2026-12-14: **CI.** Unit and browser tests, the full deal list check and gitleaks (8.30.1, binary with

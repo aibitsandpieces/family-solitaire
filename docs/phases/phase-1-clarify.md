@@ -122,3 +122,55 @@ Measured with throwaway scripts (no files written), with the generator of Q6 and
 
 Not planned stays not planned: playing the same deal again, choosing a deal number, dragging, sound,
 any count of days in a row.
+
+## After the fresh review (2026-12-14)
+
+The fresh review's verdict was "merge after fixes". The overseer's decisions, and what was done:
+
+Real bugs:
+
+1. Short or sideways screens shrank the cards to nothing (915x412 gave 19x27, 800x330 3x4, 1280x300
+   0x0). Now the height's share never takes a peak card below 32x45, and a screen under 540 px high
+   and at least 560 wide puts the table on the left and the header, message card and buttons on the
+   right. Still from the screen size only. C6 sizes 915x412 and 800x360 added (the same steady-box
+   checks). Not fixed: the width can still make cards smaller (320 wide upright: 28x39; sideways under
+   about 612 wide).
+2. A false sentence when `data/deals.json` failed to load. With the switch on, a deal now never comes
+   from outside the list: Play tries the fetch again; if it still fails nothing is dealt and the start
+   screen says "The list of winnable deals could not be loaded." with Try again.
+3. Pull-to-refresh: `overscroll-behavior: none` on html, body and every scrolling box.
+4. Two quick taps on Play could skip a deal: Play is ignored and off while a deal waits for the list,
+   and each try at the list has 10 seconds of visible time, then the message of 2.
+5. Statistics are read from storage again before a game is added (and when the screen opens).
+6. The hint's worker is made when a game opens. CLAUDE.md says its message format must stay
+   compatible, as the save format must.
+
+Nits:
+
+7. "This deal can no longer be won." became "This deal cannot be won from here.".
+8. "This deal can be won." only for a deal picked from the list: saved as `fromList` in save version 2;
+   a version 1 save loads as it was and counts as not from the list.
+9. Chosen: keep the hint. After "This deal cannot be won from here.", Back then Continue show the same
+   message and row (Undo, New deal, Close); the More row and confirms close on leaving.
+10. The message card is 168 px high under 380 px wide; every long message with the info line fits at
+    all seven sizes tested (412x915, 390x844, 360x740, 360x640, 320x568, 915x412, 800x360, and
+    1280x800). Longer words show "Scroll down for more." until scrolled to the end.
+11. The start screen's header is 56 px high.
+12. `public/LICENSE.txt` (the same text as `LICENSE`) is shipped and linked from the Licences page.
+    Inline text links may stay under 44 px (WCAG 2.2, 2.5.8 exempts them); noted in CLAUDE.md.
+13. A start switch also sets the start-screen mark.
+14. CLAUDE.md says a deal undone back to no moves is not counted.
+15. `scripts/post-deploy-check.mjs` also checks a vendored LICENSE is served as text.
+16. The solver refuses a limit above half its set's size (2^20).
+
+Tests:
+
+17. The card-move test waits for `#flying` to be empty with expect, no sleep.
+18. The late-hint test holds the solver's answer until released, no sleeps.
+19. Removed the unit test that read app.js and the worker's source with regular expressions; the
+    browser tests in `test/browser/hint.spec.mjs` cover the behaviour (a proved win, a proved loss,
+    "No hint found." for unknown, a worker error and a worker that cannot start).
+20. The index-size test checks `document.fonts.check` for Inter first.
+21. A unit test builds the cover table from `SLOT_PLACE` and compares it with `COVERED_BY`.
+
+The table stays in the middle of its room; the owner will decide after trying it.
