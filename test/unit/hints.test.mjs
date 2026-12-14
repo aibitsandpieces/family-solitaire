@@ -1,17 +1,14 @@
 // Criterion 3: a hint is always a move from which the solver proves a win, or one of the two exact
-// messages "This deal can no longer be won." and "No hint found."; never anything else.
+// messages "This deal cannot be won from here." and "No hint found."; never anything else.
 // The hint is the first move of the solver's line from the current position (public/js/app.js asks
 // the solver in js/solver-worker.js). Checked here on positions reached by seeded play on real deals.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { Game, TURN } from "../../public/js/rules.js";
 import { seededRandom } from "../../public/js/random.js";
 import { solve } from "../../public/js/solver.js";
-import { HINT } from "../../public/js/words.js";
 import { bruteForce } from "./brute.mjs";
 
-const pub = (f) => readFileSync(new URL(`../../public/${f}`, import.meta.url), "utf8");
 
 // Positions on deals 1 to 40, after seeded play that sometimes turns the stock when it could play.
 function positions() {
@@ -50,17 +47,6 @@ test("C3 hints: from every position the answer is a move after which a win is pr
   assert.ok(won > 50 && lost > 50, `${won} won, ${lost} lost`);
 });
 
-test("C3 hints: the only words a hint can show are the exact ones agreed", () => {
-  assert.equal(HINT.lost, "This deal can no longer be won.");
-  assert.equal(HINT.none, "No hint found.");
-  assert.equal(HINT.turn, "Turn the next card.");
-  assert.equal(HINT.play, "Play the {card}.");
-  // the game shows a played card only when the solver said "won" and the move is legal; "lost" only on
-  // a proved loss; everything else (unknown, a failed worker, no answer in time) is "No hint found."
-  const app = pub("js/app.js");
-  assert.match(app, /answer\?\.status === "won"/);
-  assert.match(app, /answer\?\.status === "lost"/);
-  assert.match(app, /hint = \{ kind: "none" \};/);
-  const worker = pub("js/solver-worker.js");
-  assert.match(worker, /result\.status === "won" && result\.line\.length > 0 \? result\.line\[0\] : null/);
-});
+// (After the Phase 1 fresh review the test that read app.js and the worker's source was removed: the
+// browser tests in test/browser/hint.spec.mjs cover the same behaviour on the real page: a proved win,
+// a proved loss, and "No hint found." for unknown, a worker error and a worker that cannot start.)

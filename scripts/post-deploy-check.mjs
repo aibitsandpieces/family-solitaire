@@ -1,5 +1,5 @@
 // Post-deploy check: loads the game at a URL, starts a deal, plays one legal move and asks for a hint.
-// It also checks the security headers, that the deployed service worker file is served with no
+// It also checks the security headers, that a vendored licence file is served as text, that the deployed service worker file is served with no
 // caching, that the manifest loads, that the worker really installs (one cache of this game holding
 // every file of the deployed list) and that the game loads again with the browser offline.
 // Exits 0 on success, 1 on failure.
@@ -73,9 +73,12 @@ async function check() {
     const manifestResponse = await fetch(new URL("manifest.webmanifest", url), { cache: "no-store" });
     const manifest = manifestResponse.ok ? await manifestResponse.json().catch(() => null) : null;
     const manifestOk = Boolean(manifest?.name === "Family solitaire" && manifest.display === "standalone" && manifest.icons?.length === 4);
+    // the vendored licence files are shown as text (a vercel.json rule), not downloaded
+    const licence = await fetch(new URL("vendor/inter@5.3.1/LICENSE", url), { cache: "no-store" });
+    const licenceText = licence.ok && /^text\/plain/.test(licence.headers.get("content-type") ?? "");
     const offline = await offlineCheck(page, expectedFiles);
     const hintOk = ["hint-play", "hint-turn", "hint-lost", "hint-none"].includes(hint);
-    return { ok: headersOk && hintOk && swNoCache && manifestOk && offline.offlineOk, url, deal, played: slot ?? "s", hint, headersOk, swCacheControl: swCache, swNoCache, manifestOk, ...offline };
+    return { ok: headersOk && hintOk && swNoCache && manifestOk && licenceText && offline.offlineOk, url, deal, played: slot ?? "s", hint, headersOk, swCacheControl: swCache, swNoCache, manifestOk, licenceText, ...offline };
   } finally {
     await browser.close();
   }

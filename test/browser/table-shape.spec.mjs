@@ -15,6 +15,10 @@ export const SIZES = [
   { width: 360, height: 740 },
   { width: 360, height: 640 },
   { width: 1280, height: 800 },
+  // after the Phase 1 fresh review: a phone turned sideways in a Chrome tab and a short window (the
+  // table on the left, the rest on the right)
+  { width: 915, height: 412 },
+  { width: 800, height: 360 },
 ];
 const INTER_CAP_HEIGHT = 1490 / 2048; // Inter's capital height as a share of the font size
 
@@ -48,9 +52,18 @@ async function checkScreen(page, size) {
       const b = el.getBoundingClientRect();
       return { id: el.id || el.className, slot: el.classList.contains("slot"), enabled: !el.disabled, x: b.x, y: b.y, w: b.width, h: b.height };
     });
-    return { outside, targets };
+    const head = document.querySelector(".head");
+    const hb = head.getBoundingClientRect();
+    const headOverflow = head.scrollHeight > head.clientHeight + 0.5
+      || [...head.querySelectorAll("*")].filter(visible).some((el) => {
+        const b = el.getBoundingClientRect();
+        return b.top < hb.top - 0.5 || b.bottom > hb.bottom + 0.5;
+      });
+    return { outside, targets, headOverflow };
   });
   expect(found.outside, `${size.width}x${size.height}: off screen`).toEqual([]);
+  // (fresh review 11) the header holds its title and subtitle: nothing in it goes past its own box
+  expect(found.headOverflow, `${size.width}x${size.height}: the header's words go past it`).toBe(false);
   for (const t of found.targets) {
     if (t.slot) {
       expect(t.w, `${t.id} width`).toBeGreaterThanOrEqual(32);
@@ -95,6 +108,8 @@ for (const size of SIZES) {
     await page.locator("#back").click();
     await page.locator("#play").click();
     await expect(table(page)).toHaveAttribute("data-deal", "6");
+    // (fresh review 20) the sizes below are measured with the real font, not a fallback
+    expect(await page.evaluate(() => document.fonts.check('700 20px "Inter"') && document.fonts.check('400 16px "Inter"'))).toBe(true);
     const first = await boxes(page);
     const steps = [];
     const same = async (step) => {

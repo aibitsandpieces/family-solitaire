@@ -172,7 +172,7 @@ test("C7 updates: a change of version this page did not ask for (another tab) ne
   assert.equal(u.ready(), false);
 });
 
-test("C7 updates: at the start of the app a waiting version is used at once only if the game allows it (and then the game opens as after any reload)", async () => {
+test("C7 updates: at the start of the app a waiting version is used at once only if the game allows it, and then opens on the start screen (fresh review 13)", async () => {
   const allowed = browser({ waiting: worker("installed") });
   watch(allowed, { canSwitchAtStart: () => true, canReload: () => true });
   await settle();
@@ -180,6 +180,9 @@ test("C7 updates: at the start of the app a waiting version is used at once only
   assert.equal(allowed.session.getItem(AFTER_UPDATE_KEY), null);
   allowed.sw.fire("controllerchange");
   assert.equal(allowed.reloads.length, 1);
+  // changed after the Phase 1 fresh review: the start-screen mark is set for a start switch too, so a
+  // switch that comes late never opens straight on a game
+  assert.equal(allowed.session.getItem(AFTER_UPDATE_KEY), "1");
 
   const inGame = browser({ waiting: worker("installed") });
   const { u } = watch(inGame, { canSwitchAtStart: () => false });

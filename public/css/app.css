@@ -11,7 +11,11 @@
    inside itself. svh does not follow Chrome's address bar.
    pitch: the room for one card across, so ten fit side by side with 6 px each side;
    card: pitch - 2 wide, 1.4 times as tall; rows overlap by half a card;
-   the stock and the waste: 1.5 times a peak card on a phone, 1.2 times on a computer. */
+   the stock and the waste: 1.5 times a peak card on a phone, 1.2 times on a computer.
+   After the Phase 1 fresh review: the height's share never takes a peak card below 32 by 45 (a pitch
+   of 34 px), and a screen too short for the column (under 540 px high and at least 560 wide: a phone
+   turned sideways in a Chrome tab, a short window) puts the table on the left and the header, the
+   message card and the buttons on the right. Still from the screen size only. */
 :root {
   --bg: #f4efe6;
   --card: #ffffff;
@@ -32,11 +36,13 @@
   --head-h: 48px;
   --row: 60px;
   --panel-h: 128px; /* the message card: a fixed height, scrolling inside itself */
+  --side: 0px; /* the right-hand column when the table is on the left (see below) */
+  --pitch-min: 34px; /* a peak card is never below 32 by 45 because of the height */
   --pile: 1.5;
   --fixed: calc(2 * var(--pad-y) + var(--head-h) + 4 * var(--gap) + var(--row) + var(--panel-h) + 6px);
   --pitch: min(
-    round(down, (min(100vw, 744px) - 12px) / 10, 1px),
-    round(down, (var(--vh) - var(--fixed)) / (1.4 * (2.5 + var(--pile))), 1px) + 2px
+    round(down, (min(100vw - var(--side), 744px) - 12px) / 10, 1px),
+    max(var(--pitch-min), round(down, (var(--vh) - var(--fixed)) / (1.4 * (2.5 + var(--pile))), 1px) + 2px)
   );
   --cw: calc(var(--pitch) - 2px);
   --ch: round(var(--cw) * 1.4, 1px);
@@ -49,9 +55,20 @@
 }
 @supports (height: 100svh) { :root { --vh: 100svh; } }
 @media (min-width: 760px) { :root { --pile: 1.2; --row: 64px; } }
+/* a narrow phone: room for the longest message and the info line */
+@media (max-width: 379px) { :root { --panel-h: 168px; } }
+/* too short for the column: the table on the left, everything else on the right */
+@media (max-height: 539px) and (min-width: 560px) {
+  :root {
+    --pile: 1.2;
+    --row: 60px;
+    --side: 272px; /* the right-hand column (at least 252) and the gap between the two (20) */
+    --fixed: calc(2 * var(--pad-y) + var(--gap) + 6px); /* the left column holds only the table and the piles */
+  }
+}
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); overscroll-behavior: none; }
 [hidden] { display: none !important; }
 p, h1, dl, dd { margin: 0; }
 a { color: var(--green); }
@@ -76,12 +93,13 @@ a { color: var(--green); }
 .icon-button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .head-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .head-title { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-screen="start"] .head { height: 56px; } /* the larger title and the subtitle fit (fresh review) */
 body[data-screen="start"] .head-title { font-size: 28px; }
 .head-sub { font-size: 14px; color: var(--muted); }
 .head-sub:empty { display: none; }
 
 /* ---- Start and statistics ---- */
-.start, .stats { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin: 0 var(--inset); max-width: 560px; width: calc(100% - 2 * var(--inset)); align-self: center; }
+.start, .stats { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: none; display: flex; flex-direction: column; gap: 12px; margin: 0 var(--inset); max-width: 560px; width: calc(100% - 2 * var(--inset)); align-self: center; }
 .big-button, .small-button, .action {
   font: inherit; font-weight: 600; color: var(--ink); background: var(--card); border: 1px solid var(--border);
   border-radius: 14px; cursor: pointer; min-height: 44px; min-width: 44px;
@@ -131,11 +149,14 @@ body[data-screen="start"] .head-title { font-size: 28px; }
 .stock[data-left="0"] { cursor: default; border: 2px dashed var(--border); }
 .pile-note { position: absolute; right: calc(100% + 10px); bottom: 0; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .panel {
-  flex: none; height: var(--panel-h); overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+  flex: none; height: var(--panel-h); overflow: hidden; display: flex; flex-direction: column; position: relative;
   margin: 0 var(--inset); padding: 12px 16px; background: var(--card); border: 1px solid var(--border-2); border-radius: 14px;
   width: calc(100% - 2 * var(--inset)); max-width: 560px; align-self: center;
 }
 .status { font-size: 16px; line-height: 1.4; font-weight: 600; }
+/* shown only while the card's words go on below what it shows */
+.panel-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: none; display: flex; flex-direction: column; gap: 6px; }
+.panel-more { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 16px 6px; background: var(--card); border-radius: 0 0 14px 14px; font-size: 13px; color: var(--muted); }
 .actions { flex: none; height: var(--row); display: flex; gap: 8px; align-items: stretch; margin: 0 var(--inset); width: calc(100% - 2 * var(--inset)); max-width: 560px; align-self: center; }
 .action { flex: 1 1 0; padding: 0 6px; font-size: 16px; }
 .action:disabled { color: var(--muted); background: var(--bg); cursor: default; }
@@ -175,10 +196,36 @@ body[data-screen="start"] .head-title { font-size: 28px; }
 /* Without round() the sizes are not rounded to whole pixels, but stay the same while a screen is open. */
 @supports not (width: round(down, 10.5px, 1px)) {
   :root {
-    --pitch: min((min(100vw, 744px) - 12px) / 10, (var(--vh) - var(--fixed)) / (1.4 * (2.5 + var(--pile))) + 2px);
+    --pitch: min((min(100vw - var(--side), 744px) - 12px) / 10, max(var(--pitch-min), (var(--vh) - var(--fixed)) / (1.4 * (2.5 + var(--pile))) + 2px));
     --ch: calc(var(--cw) * 1.4);
     --ro: calc(var(--ch) / 2);
     --sw: calc(var(--cw) * var(--pile));
     --sh: calc(var(--ch) * var(--pile));
   }
+}
+
+/* Too short for the column (a phone turned sideways in a Chrome tab, a short window): the table and the
+   piles on the left, the header, the message card and the buttons on the right. The sizes still come
+   from the screen size only. */
+@media (max-height: 539px) and (min-width: 560px) {
+  .layout { max-width: none; }
+  body:is([data-screen="game"], [data-screen="finished"]) .layout {
+    display: grid;
+    grid-template-columns: calc(10 * var(--pitch)) minmax(0, 1fr);
+    grid-template-rows: var(--head-h) minmax(0, 1fr) var(--row);
+    grid-template-areas: "felt head" "felt panel" "felt actions";
+    column-gap: 20px;
+    row-gap: var(--gap);
+    justify-content: center;
+  }
+  body:is([data-screen="game"], [data-screen="finished"]) .play-area { display: contents; }
+  body:is([data-screen="game"], [data-screen="finished"]) .head { grid-area: head; }
+  body:is([data-screen="game"], [data-screen="finished"]) .felt { grid-area: felt; }
+  body:is([data-screen="game"], [data-screen="finished"]) .panel { grid-area: panel; height: auto; max-width: none; width: auto; align-self: stretch; }
+  body:is([data-screen="game"], [data-screen="finished"]) .actions { grid-area: actions; max-width: none; width: auto; align-self: stretch; }
+  .start { gap: 8px; }
+  .big-button { min-height: 48px; }
+  .stats-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .stats-row { padding: 6px 0; }
+  .stats-row:nth-last-child(2) { border-bottom: 0; }
 }

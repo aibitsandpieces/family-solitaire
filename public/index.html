@@ -31,6 +31,10 @@
         <input type="checkbox" role="switch" id="winnable-only" class="switch">
       </div>
       <p id="winnable-note" class="muted"></p>
+      <div id="deal-error" class="offer" data-state="" role="status" hidden>
+        <p id="deal-error-text"></p>
+        <button type="button" id="deal-retry" class="small-button primary" hidden></button>
+      </div>
       <div id="update-offer" class="offer" data-state="" hidden>
         <p id="update-offer-text"></p>
         <button type="button" id="update-use" class="small-button primary"></button>
@@ -53,8 +57,11 @@
       </div>
       </div>
       <div class="panel">
-        <p id="status" class="status" aria-live="polite"></p>
-        <p id="game-info" class="muted"></p>
+        <div id="panel-scroll" class="panel-scroll">
+          <p id="status" class="status" aria-live="polite"></p>
+          <p id="game-info" class="muted"></p>
+        </div>
+        <p id="panel-more" class="panel-more" hidden></p>
       </div>
       <div id="actions" class="actions">
         <button type="button" id="undo" class="action"></button>

@@ -156,27 +156,23 @@ test("C2 game: with \"Winnable deals only\" off, new deals come from every deal 
 
 test("C1 game: a played card moves to the waste in under 200 ms; with reduced motion it does not move at all", async ({ page }) => {
   await startFresh(page);
-  const moved = await page.evaluate(async () => {
-    const seen = [];
-    const watch = new MutationObserver(() => {
-      for (const a of document.getAnimations()) seen.push(a.effect.getTiming().duration);
-    });
-    watch.observe(document.getElementById("flying"), { childList: true });
+  const added = await page.evaluate(() => {
     document.querySelector('#table .slot[data-slot="20"]').click();
-    await new Promise((r) => setTimeout(r, 300));
-    watch.disconnect();
-    return { seen, left: document.getElementById("flying").children.length };
+    // the copy of the card is added at once, with its move
+    return [...document.getElementById("flying").children].flatMap((el) => el.getAnimations().map((a) => a.effect.getTiming().duration));
   });
-  expect(moved.seen.length).toBeGreaterThan(0);
-  expect(Math.max(...moved.seen)).toBeLessThan(200);
-  expect(moved.left).toBe(0);
+  expect(added.length).toBe(1);
+  expect(added[0]).toBeLessThan(200);
+  // the copy is gone once its move is over (waited for, not slept)
+  await expect(page.locator("#flying > *")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   const still = await page.evaluate(async () => {
     let added = 0;
     const watch = new MutationObserver((list) => (added += list.reduce((n, m) => n + m.addedNodes.length, 0)));
     watch.observe(document.getElementById("flying"), { childList: true });
     document.querySelector('#table .slot[data-slot="27"]').click();
-    await new Promise((r) => setTimeout(r, 300));
+    // nothing is added synchronously, and nothing after the next two frames either
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     watch.disconnect();
     return added;
   });

@@ -33,7 +33,10 @@ test("C8 words: the exact sentences agreed at the clarify gate", () => {
   assert.equal(APP.name, "Family solitaire");
   assert.equal(APP.game, "TriPeaks");
   assert.equal(GAME.canWin, "This deal can be won.");
-  assert.equal(HINT.lost, "This deal can no longer be won.");
+  assert.equal(HINT.lost, "This deal cannot be won from here."); // changed after the fresh review (7)
+  assert.equal(WORDS.DEALS.failed, "The list of winnable deals could not be loaded.");
+  assert.equal(WORDS.DEALS.tryAgain, "Try again");
+  assert.equal(GAME.scrollMore, "Scroll down for more.");
   assert.equal(HINT.none, "No hint found.");
   assert.equal(HINT.turn, "Turn the next card.");
   assert.equal(WORDS.fill(HINT.play, { card: WORDS.cardName(26 + 6) }), "Play the 7 of hearts.");

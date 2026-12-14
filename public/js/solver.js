@@ -74,6 +74,8 @@ const BIT = Array.from({ length: PEAK_COUNT }, (_, s) => 2 ** s);
 
 // pos: { peakRanks: [28], stockRanks: [23], cleared, turned, wasteRank } (Game.position()).
 export function solve(pos, { limit = STEP_LIMIT } = {}) {
+  // the set of states would fill up past half its size (and its search slow to a crawl)
+  if (!(Number.isInteger(limit) && limit >= 0 && limit <= SIZE / 2)) throw new RangeError(String(limit));
   const { peakRanks, stockRanks } = pos;
   freshSet();
   let steps = 0;

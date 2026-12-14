@@ -5,12 +5,13 @@ import { Game, TURN } from "./rules.js";
 import { drawBack, drawFace } from "./cards.js";
 import { loadGame, loadPrefs, loadStats, newGameId, newGameRecord, safeStorage, saveGame, savePrefs, saveStats } from "./storage.js";
 import { addGame, winPercent } from "./stats.js";
-import { A11Y, APP, GAME, HINT, RESULT, START, STATS, UPDATE, cardName, fill } from "./words.js";
+import { A11Y, APP, DEALS, GAME, HINT, RESULT, START, STATS, UPDATE, cardName, fill } from "./words.js";
 import { RELEASE } from "./version.js";
 import { versionLine } from "./version-line.js";
 import { takeAfterUpdate, watchForUpdates } from "./updates.js";
 
 export const HINT_TIMEOUT_MS = 20_000;
+export const DEALS_WAIT_MS = 10_000; // visible time allowed for the list of winnable deals
 export const FLY_MS = 150;
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +29,9 @@ const ui = {
   updateOffer: $("update-offer"),
   updateOfferText: $("update-offer-text"),
   updateUse: $("update-use"),
+  dealError: $("deal-error"),
+  dealErrorText: $("deal-error-text"),
+  dealRetry: $("deal-retry"),
   versionLine: $("version-line"),
   licencesLink: $("licences-link"),
   playArea: $("play-area"),
@@ -37,6 +41,8 @@ const ui = {
   waste: $("waste"),
   status: $("status"),
   info: $("game-info"),
+  panelScroll: $("panel-scroll"),
+  panelMore: $("panel-more"),
   hint: $("hint"),
   flying: $("flying"),
   stats: $("stats"),
@@ -73,8 +79,10 @@ const ROWS = {
 const storage = safeStorage(() => window.localStorage);
 let prefs = loadPrefs(storage);
 let stats = loadStats(storage);
-let deals = [];
-let dealSet = new Set();
+let deals = null; // the list of winnable deals, once loaded
+let dealsLoading = null; // the fetch on its way, if any
+let dealing = false; // a new deal is waiting for the list: Play and New deal do nothing meanwhile
+let dealState = ""; // the start screen's line about the list: "", "loading" or "failed"
 let current = null; // { record, game }
 let screen = "start"; // start | game | finished | stats
 let statsFrom = "start";
@@ -90,28 +98,63 @@ const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)
 const inProgress = () => Boolean(current && current.record.result === null);
 
 // ---- The deal list (public/data/deals.json, made by scripts/find-deals.mjs) ----
+// With "Winnable deals only" on, a deal never comes from outside the list: if the list cannot be had
+// within DEALS_WAIT_MS of visible time, nothing is dealt and the start screen says so plainly.
 
-async function loadDeals() {
+// Resolves after ms of time while the page is visible (phones pause hidden pages).
+function visibleDelay(ms) {
+  return new Promise((resolve) => {
+    let left = ms;
+    let last = performance.now();
+    const tick = () => {
+      const now = performance.now();
+      if (document.visibilityState === "visible") left -= now - last;
+      last = now;
+      if (left <= 0) {
+        clearInterval(timer);
+        document.removeEventListener("visibilitychange", reset);
+        resolve();
+      }
+    };
+    const reset = () => {
+      tick();
+      last = performance.now();
+    };
+    const timer = setInterval(tick, 200);
+    document.addEventListener("visibilitychange", reset);
+  });
+}
+
+async function fetchDeals() {
   try {
     const response = await fetch("data/deals.json");
     const data = await response.json();
     const list = data?.deals;
-    if (!Array.isArray(list) || !list.every((n, i) => isDealNumber(n) && (i === 0 || n > list[i - 1]))) return;
+    if (!Array.isArray(list) || list.length === 0 || !list.every((n, i) => isDealNumber(n) && (i === 0 || n > list[i - 1]))) return false;
     deals = list;
-    dealSet = new Set(list);
+    return true;
   } catch {
-    // without the list, new deals are picked from every deal number and make no claim
+    return false;
   }
 }
 
-function nextDealNumber() {
-  if (prefs.winnableOnly && deals.length > 0) {
-    const index = prefs.nextIndex % deals.length;
-    prefs = { ...prefs, nextIndex: (index + 1) % deals.length };
-    savePrefs(storage, prefs);
-    return deals[index];
+// True once the list is here; asks again each time it is called after a failure.
+function loadDeals() {
+  if (deals) return Promise.resolve(true);
+  if (!dealsLoading) {
+    dealsLoading = Promise.race([fetchDeals(), visibleDelay(DEALS_WAIT_MS).then(() => false)]).then((ok) => {
+      dealsLoading = null;
+      return ok;
+    });
   }
-  return 1 + Math.floor(Math.random() * DEAL_MAX);
+  return dealsLoading;
+}
+
+function nextListedDeal() {
+  const index = prefs.nextIndex % deals.length;
+  prefs = { ...prefs, nextIndex: (index + 1) % deals.length };
+  savePrefs(storage, prefs);
+  return deals[index];
 }
 
 // ---- Building the page ----
@@ -135,6 +178,8 @@ function setWords() {
   ui.openStats.textContent = START.stats;
   ui.winnableLabel.textContent = START.winnableOnly;
   ui.updateUse.textContent = UPDATE.useNow;
+  ui.dealRetry.textContent = DEALS.tryAgain;
+  ui.panelMore.textContent = GAME.scrollMore;
   ui.licencesLink.textContent = START.licences;
   ui.statsLicencesLink.textContent = START.licences;
   ui.versionLine.textContent = versionLine(RELEASE);
@@ -230,7 +275,8 @@ function statusText() {
     return { key: "hint-none", text: HINT.none };
   }
   if (message) return message;
-  if (game.moves.length === 0 && dealSet.has(record.deal)) return { key: "can-win", text: `${GAME.canWin} ${GAME.prompt}` };
+  // only for a deal picked from the list (a version 1 save has no fromList: not from the list)
+  if (game.moves.length === 0 && record.fromList === true) return { key: "can-win", text: `${GAME.canWin} ${GAME.prompt}` };
   return { key: "prompt", text: GAME.prompt };
 }
 
@@ -267,9 +313,18 @@ function renderGame() {
   ui.info.textContent = fill(GAME.info, { moves: game.moves.length, undos: record.undos, hints: record.hints });
   renderHintRing();
   renderActions();
+  updateMore();
+}
+
+// "Scroll down for more." while the card's words go on below what it shows.
+function updateMore() {
+  const box = ui.panelScroll;
+  const more = box.scrollHeight > box.clientHeight + 1 && box.scrollTop + box.clientHeight < box.scrollHeight - 1;
+  ui.panelMore.hidden = !more;
 }
 
 function renderStats() {
+  stats = loadStats(storage); // another tab or the installed app may have counted a game since
   const g = stats.free;
   ui.statsNone.hidden = g.played > 0;
   ui.statsRows.hidden = g.played === 0;
@@ -309,6 +364,8 @@ function renderOffer() {
 
 function render() {
   ui.body.dataset.screen = screen;
+  // the hint's worker is made when a game opens, so its code is the same version as this page's
+  if (screen === "game" && inProgress()) solverWorker();
   renderOffer();
   const board = screen === "game" || screen === "finished";
   ui.start.hidden = screen !== "start";
@@ -319,6 +376,12 @@ function render() {
     ui.title.textContent = APP.name;
     ui.sub.textContent = APP.game;
     ui.play.textContent = inProgress() ? START.continue : START.play;
+    ui.play.disabled = dealing;
+    ui.dealError.dataset.state = dealState;
+    ui.dealError.hidden = dealState === "";
+    ui.dealErrorText.textContent = dealState === "failed" ? DEALS.failed : DEALS.loading;
+    ui.dealRetry.hidden = dealState !== "failed";
+    ui.dealRetry.disabled = dealing;
     ui.winnableOnly.checked = prefs.winnableOnly;
     ui.winnableNote.textContent = prefs.winnableOnly ? START.winnableOnNote : START.winnableOffNote;
   } else if (board) {
@@ -364,10 +427,12 @@ function save() {
   saveGame(storage, current.record);
 }
 
+// The statistics are read from storage again first, so a newer count from another tab or the installed
+// app is never overwritten by this page's older copy.
 function countIfFinished() {
-  const before = stats;
-  stats = addGame(stats, current.record);
-  if (stats !== before) saveStats(storage, stats);
+  const fresh = loadStats(storage);
+  stats = addGame(fresh, current.record);
+  if (stats !== fresh) saveStats(storage, stats);
 }
 
 function afterMove() {
@@ -498,8 +563,8 @@ async function askHint() {
 
 // ---- Starting, ending and leaving deals ----
 
-function startDeal(n) {
-  current = { record: newGameRecord(n, newGameId()), game: Game.fromDeal(n) };
+function startDeal(n, fromList) {
+  current = { record: newGameRecord(n, newGameId(), fromList), game: Game.fromDeal(n) };
   hint = null;
   hintAsk += 1;
   message = null;
@@ -509,16 +574,31 @@ function startDeal(n) {
   render();
 }
 
-let dealsReady = Promise.resolve();
-
 async function newDeal() {
-  await dealsReady;
+  if (dealing) return; // a second tap while the list is on its way is ignored
+  dealing = true;
+  const fromList = prefs.winnableOnly;
+  if (fromList && !deals) {
+    dealState = "loading";
+    render();
+  }
+  const ready = !fromList || (await loadDeals());
+  dealing = false;
+  if (!ready) {
+    // nothing is dealt: the game in progress (if any) is kept, and the start screen says why
+    dealState = "failed";
+    row = hint?.kind === "lost" ? "hint-lost" : "normal";
+    screen = "start";
+    render();
+    return;
+  }
+  dealState = "";
   if (inProgress() && current.game.moves.length > 0) {
     current.record.result = "gave-up";
     save();
     countIfFinished();
   }
-  startDeal(nextDealNumber());
+  startDeal(fromList ? nextListedDeal() : 1 + Math.floor(Math.random() * DEAL_MAX), fromList);
 }
 
 function giveUp() {
@@ -551,12 +631,22 @@ function goBack() {
 
 ui.back.addEventListener("click", goBack);
 ui.play.addEventListener("click", () => {
+  if (dealing) return;
   if (inProgress()) {
     screen = "game";
-    row = "normal";
+    // the More row and confirms close on leaving; a "cannot be won" hint comes back with its row
+    row = hint?.kind === "lost" ? "hint-lost" : "normal";
     render();
   } else newDeal();
 });
+ui.dealRetry.addEventListener("click", () => newDeal());
+ui.panelScroll.addEventListener("scroll", updateMore);
+if (typeof ResizeObserver === "function") {
+  const watch = new ResizeObserver(updateMore);
+  watch.observe(ui.status);
+  watch.observe(ui.info);
+  watch.observe(ui.panelScroll);
+}
 ui.openStats.addEventListener("click", () => openStats("start"));
 ui.winnableOnly.addEventListener("change", () => {
   prefs = { ...prefs, winnableOnly: ui.winnableOnly.checked };
@@ -606,7 +696,7 @@ b.finishedStats.addEventListener("click", () => openStats("finished"));
 
 buildTable();
 setWords();
-dealsReady = loadDeals();
+const dealsReady = loadDeals();
 const saved = loadGame(storage);
 const afterUpdate = takeAfterUpdate();
 if (saved) {
@@ -618,7 +708,6 @@ if (saved) {
   }
 }
 render();
-dealsReady.then(() => render());
 
 updates = watchForUpdates({
   onChange: renderOffer,

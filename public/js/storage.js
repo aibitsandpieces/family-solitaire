@@ -63,6 +63,9 @@ export const hasExactKeys = (o, keys) => o !== null && typeof o === "object" && 
 
 // ---- The game in progress (or the finished game, until the next deal) ----
 // Version 1: { version: 1, id, deal, moves, undos, hints, result }.
+// Version 2 (after the Phase 1 fresh review): version 1's fields plus fromList (true when the deal was
+// picked from the list of winnable deals). New games are saved as version 2; a version 1 save still
+// loads, as it was saved (no fromList: not from the list).
 
 export function newGameId(random = globalThis.crypto) {
   const bytes = new Uint8Array(4);
@@ -70,14 +73,19 @@ export function newGameId(random = globalThis.crypto) {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function newGameRecord(deal, id) {
-  return { version: 1, id, deal, moves: [], undos: 0, hints: 0, result: null };
+export function newGameRecord(deal, id, fromList = false) {
+  return { version: 2, id, deal, moves: [], undos: 0, hints: 0, result: null, fromList: Boolean(fromList) };
 }
+
+const V1_KEYS = ["version", "id", "deal", "moves", "undos", "hints", "result"];
 
 // Returns { record, game } for a saved game that is exactly right, or null.
 export function checkGameRecord(data) {
-  if (!hasExactKeys(data, ["version", "id", "deal", "moves", "undos", "hints", "result"])) return null;
-  if (data.version !== 1) return null;
+  if (data?.version === 1) {
+    if (!hasExactKeys(data, V1_KEYS)) return null;
+  } else if (data?.version === 2) {
+    if (!hasExactKeys(data, [...V1_KEYS, "fromList"]) || typeof data.fromList !== "boolean") return null;
+  } else return null;
   if (typeof data.id !== "string" || !/^[0-9a-f]{8}$/.test(data.id)) return null;
   if (!isDealNumber(data.deal)) return null;
   if (!Array.isArray(data.moves) || data.moves.length > MAX_MOVES || !data.moves.every(isMove)) return null;
@@ -94,7 +102,8 @@ export function checkGameRecord(data) {
   if (data.result === "won" && status !== "won") return null;
   if (data.result === "lost" && status !== "lost") return null;
   if (data.result === "gave-up" && (status !== "playing" || data.moves.length === 0)) return null;
-  const record = { version: 1, id: data.id, deal: data.deal, moves: [...data.moves], undos: data.undos, hints: data.hints, result: data.result };
+  const record = { version: data.version, id: data.id, deal: data.deal, moves: [...data.moves], undos: data.undos, hints: data.hints, result: data.result };
+  if (data.version === 2) record.fromList = data.fromList;
   return { record, game };
 }
 

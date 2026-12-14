@@ -164,7 +164,9 @@ export function watchForUpdates({
         registration = existing;
         // if Chrome holds the switch back, the page still
         // registers below and keeps watching for versions, as after any start
-        if (canSwitchAtStart()) useNow({ start: false });
+        // (family-solitaire, after its Phase 1 fresh review) the start-screen mark is set for a start
+        // switch too, so a switch that comes late never opens straight on a game
+        if (canSwitchAtStart()) useNow();
       }
       registration = await sw.register("sw.js", { updateViaCache: "none" });
       follow(registration.waiting);

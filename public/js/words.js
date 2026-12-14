@@ -31,6 +31,7 @@ export const GAME = {
   stockLeft: "{n} left",
   stockEmpty: "None left",
   info: "Moves {moves}, undos {undos}, hints {hints}",
+  scrollMore: "Scroll down for more.",
   undo: "Undo",
   hint: "Hint",
   more: "More",
@@ -44,11 +45,18 @@ export const GAME = {
   confirmNewDealFresh: "Start a new deal?",
 };
 
+// The list of winnable deals (public/data/deals.json), when it is slow or cannot be loaded.
+export const DEALS = {
+  loading: "Getting the list of winnable deals...",
+  failed: "The list of winnable deals could not be loaded.",
+  tryAgain: "Try again",
+};
+
 export const HINT = {
   looking: "Looking for a hint...",
   play: "Play the {card}.",
   turn: "Turn the next card.",
-  lost: "This deal can no longer be won.",
+  lost: "This deal cannot be won from here.",
   none: "No hint found.",
 };
 
