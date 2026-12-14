@@ -44,8 +44,8 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
   `npm run deals:check`), the service worker list (`npm run sw`), the icons (`npm run icons`) and the
   post-deploy check.
 - `assets/icons/`: the icons' SVG sources and `made-from.json` (never shipped).
-- `test/unit/`: Node unit tests. `test/browser/`: Playwright. `test/fixtures/`: fixture deals and a
-  version 1 save, with `SOURCE.md`.
+- `test/unit/`: Node unit tests. `test/browser/`: Playwright. `test/fixtures/`: fixture deals and the
+  version 1 and version 2 saves, with `SOURCE.md`.
 - `docs/phases/`: each phase's clarify answers, fail-first script and log, test output and screens.
 
 ## Locked decisions
