@@ -1,0 +1,32 @@
+{
+  "name": "family-solitaire",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A calm TriPeaks solitaire game for one family.",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "deals": "node scripts/find-deals.mjs",
+    "deals:check": "node scripts/find-deals.mjs --check",
+    "sw": "node scripts/build-sw.mjs",
+    "icons": "node scripts/build-icons.mjs",
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "node --test \"test/unit/**/*.test.mjs\"",
+    "test:browser": "playwright test",
+    "post-deploy-check": "node scripts/post-deploy-check.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aibitsandpieces/family-solitaire.git"
+  },
+  "devDependencies": {
+    "@fontsource/fraunces": "5.3.1",
+    "@fontsource/inter": "5.3.1",
+    "@playwright/test": "1.65.2"
+  }
+}
