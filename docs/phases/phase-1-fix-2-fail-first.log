@@ -1,0 +1,43 @@
+Phase 1 fix round 2 fail-first run, 2026-12-14T23:39:49.871Z, 9 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## A a cancelled deal goes on when the list comes
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "Keep playing cancels" (exit 1)
+     - C4 deals (second fix round, A): Keep playing cancels a New deal that waits for the list; when the list comes, the same deal goes on and nothing is counted
+## A cancelling does nothing
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "Keep playing cancels" (exit 1)
+     - C4 deals (second fix round, A): Keep playing cancels a New deal that waits for the list; when the list comes, the same deal goes on and nothing is counted
+## A no words while a deal waits on the game screen
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "Keep playing cancels" (exit 1)
+     - C4 deals (second fix round, A): Keep playing cancels a New deal that waits for the list; when the list comes, the same deal goes on and nothing is counted
+## A the confirm button stays on while a deal waits
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "Keep playing cancels" (exit 1)
+     - C4 deals (second fix round, A): Keep playing cancels a New deal that waits for the list; when the list comes, the same deal goes on and nothing is counted
+## A Try again beside a game in progress
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "Try again is never offered" (exit 1)
+     - C4 deals (second fix round, A): after the list fails, Try again is never offered beside a game in progress, so it can never give the game up
+## A Continue keeps the failure's words
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "Try again is never offered" (exit 1)
+     - C4 deals (second fix round, A): after the list fails, Try again is never offered beside a game in progress, so it can never give the game up
+## B no rule for very short upright screens
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "360x500" (exit 1)
+     - C6 table shape at 360x500: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## B piles 1.2 times a peak card (the stock under 44 px)
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "360x500" (exit 1)
+     - C6 table shape at 360x500: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## D the statistics are always taken from storage
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "storage (full|blocked)" (exit 1)
+     - C5 statistics (second fix round, D): with storage full, games are still counted for the session
+     - C5 statistics (second fix round, D): with storage blocked, games are still counted for the session
+
+Every mutation was caught by the tests named for it.
