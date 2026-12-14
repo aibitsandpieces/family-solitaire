@@ -2,3 +2,7 @@ scanned deals 1 to 13479: 13106 winnable, 373 not winnable, 0 undecided (step li
 most steps: 725967 (to find a win 546642, to prove a loss 725967)
 easy deals kept: 5000 (37.1 per cent of the deals scanned), last 13479; 132.4 s
 wrote public/data/deals.json
+
+== npm run deals:check (2026-12-14)
+easy deals kept: 5000 (37.1 per cent of the deals scanned), last 13479; 152.2 s
+public/data/deals.json is up to date
