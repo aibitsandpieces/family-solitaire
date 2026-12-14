@@ -297,8 +297,19 @@ function renderStats() {
   }
 }
 
+// The offer of a new version: its state is kept up to date on every screen, but it is shown only on the
+// start screen, never during a game.
+function renderOffer() {
+  const ready = updates.ready();
+  ui.updateOffer.dataset.state = ready ? "ready" : "";
+  ui.updateOffer.hidden = !ready || screen !== "start";
+  const n = ready ? updates.waitingNumber?.() ?? null : null;
+  ui.updateOfferText.textContent = n === null ? UPDATE.ready : fill(UPDATE.readyNumber, { n });
+}
+
 function render() {
   ui.body.dataset.screen = screen;
+  renderOffer();
   const board = screen === "game" || screen === "finished";
   ui.start.hidden = screen !== "start";
   ui.playArea.hidden = !board;
@@ -310,11 +321,6 @@ function render() {
     ui.play.textContent = inProgress() ? START.continue : START.play;
     ui.winnableOnly.checked = prefs.winnableOnly;
     ui.winnableNote.textContent = prefs.winnableOnly ? START.winnableOnNote : START.winnableOffNote;
-    const ready = updates.ready();
-    ui.updateOffer.dataset.state = ready ? "ready" : "";
-    ui.updateOffer.hidden = !ready;
-    const n = ready ? updates.waitingNumber?.() ?? null : null;
-    ui.updateOfferText.textContent = n === null ? UPDATE.ready : fill(UPDATE.readyNumber, { n });
   } else if (board) {
     ui.title.textContent = fill(GAME.title, { n: current.record.deal });
     ui.sub.textContent = "";
@@ -615,9 +621,7 @@ render();
 dealsReady.then(() => render());
 
 updates = watchForUpdates({
-  onChange: () => {
-    if (screen === "start") render();
-  },
+  onChange: renderOffer,
   canSwitchAtStart: () => screen === "start" && !inProgress(),
   canReload: () => screen === "start",
   release: RELEASE.number,
