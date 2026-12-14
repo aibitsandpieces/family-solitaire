@@ -20,7 +20,7 @@ export class Game {
     this.turned = 0; // how many stock cards have been turned
     this.waste = [layout.waste]; // bottom first; the last is the open card
     for (const move of moves) {
-      if (!this.apply(move)) throw new Error(`illegal move ${JSON.stringify(move)}`);
+      if (!this.apply(move)) throw new Error(`illegal-move:${JSON.stringify(move)}`);
     }
   }
 

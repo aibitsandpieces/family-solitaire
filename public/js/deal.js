@@ -58,7 +58,7 @@ export function isDealNumber(n) {
 
 // The shuffled cards for deal number n.
 export function shuffledCards(n) {
-  if (!isDealNumber(n)) throw new Error(`not a deal number: ${n}`);
+  if (!isDealNumber(n)) throw new RangeError(String(n)); // not a deal number
   const cards = Array.from({ length: 52 }, (_, i) => i);
   const random = seededRandom(n);
   for (let i = 51; i > 0; i -= 1) {
