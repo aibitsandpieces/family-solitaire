@@ -38,7 +38,7 @@ const MUTATIONS = [
   ["C2 the CI no longer checks the whole deal list", ".github/workflows/ci.yml", "      - run: npm run deals:check", "      - run: echo skipped", [unit("ci")]],
   ["C3 the hint is the solver's second move", "public/js/solver-worker.js", "result.line.length > 0 ? result.line[0] : null", "result.line.length > 1 ? result.line[1] : null", [unit("hints"), browser("hint")]],
   ["C3 a proved loss is shown as no hint", "public/js/app.js", '    hint = { kind: "lost" };\n    row = "hint-lost";', '    hint = { kind: "none" };', [browser("hint")]],
-  ["C3 an undecided search is shown as a loss", "public/js/app.js", '  } else {\n    hint = { kind: "none" };\n  }', '  } else {\n    hint = { kind: "lost" };\n    row = "hint-lost";\n  }', [unit("hints"), browser("hint")]],
+  ["C3 an undecided search is shown as a loss", "public/js/app.js", '  } else {\n    hint = { kind: "none" };\n  }', '  } else {\n    hint = { kind: "lost" };\n    row = "hint-lost";\n  }', [browser("hint")]],
   ["C3 a late hint is shown after the player has moved", "public/js/app.js", "if (mine !== hintAsk || !inProgress()) return; // the player moved meanwhile", "if (!inProgress()) return;", [browser("hint")]],
   ["C3 a hint press is not counted", "public/js/app.js", "  current.record.hints += 1;\n  save();", "  save();", [browser("hint")]],
   ["C4 a saved result is not checked against the moves", "public/js/storage.js", 'if (data.result === "won" && status !== "won") return null;', "", [unit("storage")]],
@@ -62,7 +62,8 @@ const MUTATIONS = [
   ["C7 the worker list is out of date", "public/sw.js", "const PREFIX = \"family-solitaire-\";", "const PREFIX = \"family-solitaire-\"; // edited by hand", [unit("app-sw")], { noSw: true }],
   ["C7 the worker does not serve its cache", "public/sw.js", "    const kept = await cache.match(key);\n    if (kept) return kept;", "    const kept = null;", [unit("app-sw"), browser("z-offline-play", "offline app")]],
   ["C7 the worker takes over without being asked", "public/sw.js", 'if (event.data === "use-now") event.waitUntil(self.skipWaiting());', "event.waitUntil(self.skipWaiting());", [unit("app-sw")]],
-  ["C7 the update is offered during a game", "public/js/app.js", 'ui.updateOffer.hidden = !ready || screen !== "start";', "ui.updateOffer.hidden = !ready;", [browser("z-offline-update", "offline app")]],
+  ["C7 the update is offered during a game (the offer moved out of the start screen and shown whenever ready)", "public/js/app.js", 'ui.updateOffer.hidden = !ready || screen !== "start";', "ui.updateOffer.hidden = !ready;", [browser("z-offline-update", "offline app")],
+    { also: [["public/index.html", '      <div id="update-offer" class="offer" data-state="" hidden>', '      </section><section>\n      <div id="update-offer" class="offer" data-state="" hidden>']] }],
   ["C7 a waiting version is switched to at start with a game in progress", "public/js/app.js", 'canSwitchAtStart: () => screen === "start" && !inProgress(),', "canSwitchAtStart: () => true,", [browser("z-offline-update", "offline app")]],
   ["C7 updates ignore the agreed moment", "public/js/updates.js", "if (canSwitchAtStart()) useNow({ start: false });", "useNow({ start: false });", [unit("app-updates")]],
   ["C7 the manifest has another name", "public/manifest.webmanifest", '"name": "Family solitaire",', '"name": "Solitaire",', [unit("app-manifest")]],
@@ -104,6 +105,14 @@ for (const [name, file, from, to, commands, options = {}] of MUTATIONS) {
   }
   const sw = readFileSync(join(copy, "public/sw.js"), "utf8");
   writeFileSync(path, original.replace(from, to));
+  // a mutation may need a second change (in another file) to take effect
+  const also = (options.also ?? []).map(([f, a, b]) => {
+    const p = join(copy, f);
+    const text = readFileSync(p, "utf8");
+    if (!text.includes(a)) throw new Error(`${name}: ${f}: text not found`);
+    writeFileSync(p, text.replace(a, b));
+    return [p, text];
+  });
   if (file.startsWith("public/") && !options.noSw) execSync("node scripts/build-sw.mjs", { cwd: copy, stdio: "ignore" });
   console.log(`## ${name}\n   file: ${file}`);
   for (const command of commands) {
@@ -114,6 +123,7 @@ for (const [name, file, from, to, commands, options = {}] of MUTATIONS) {
     for (const t of r.failed.slice(0, 4)) console.log(`     - ${t}`);
   }
   writeFileSync(path, original);
+  for (const [p, text] of also) writeFileSync(p, text);
   writeFileSync(join(copy, "public/sw.js"), sw);
 }
 rmSync(copy, { recursive: true, force: true });

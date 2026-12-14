@@ -38,6 +38,7 @@ test("C1 game: a legal play clears the card and makes it the open card; a card t
   const card20 = await slot(page, 20).getAttribute("data-card");
   await move(page, 20);
   await expect(slot(page, 20)).toHaveAttribute("data-face", "gone");
+  await expect(slot(page, 10)).toHaveAttribute("data-face", "down"); // one covering card is still there
   await expect(page.locator("#waste")).toHaveAttribute("data-card", card20);
   await playMoves(page, [27, 19]);
   await expect(slot(page, 10)).toHaveAttribute("data-face", "up");

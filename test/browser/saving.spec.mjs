@@ -75,31 +75,38 @@ async function statsRows(page) {
   return page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#stats-rows .stats-row")].map((r) => [r.dataset.row, r.querySelector("dd").textContent])));
 }
 
-test("C5 statistics: scripted games (a clean win, a win with a hint and an undo, a loss, a give-up) are counted right, and a reload never counts one twice", async ({ page }) => {
+test("C5 statistics: scripted games (a clean win, a win with a hint, a win with an undo, a loss, a give-up and a deal left by New deal) are counted right, and a reload never counts one twice", async ({ page }) => {
   await openWith(page, {});
   await page.locator("#open-stats").click();
   await expect(page.locator("#stats-none")).toHaveText("No games yet.");
-  // a clean win
-  await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, -1), { id: "00000001" }) });
-  await move(page, DEAL6_LINE.at(-1));
-  await expect(table(page)).toHaveAttribute("data-state", "won");
-  await page.reload();
-  // a win with a hint and an undo
-  await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [GAME_KEY, record(6, DEAL6_LINE.slice(0, -1), { id: "00000002", undos: 1, hints: 1 })]);
-  await page.reload();
-  await move(page, DEAL6_LINE.at(-1));
-  await expect(table(page)).toHaveAttribute("data-state", "won");
+  const winFrom = async (id, extra) => {
+    await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [GAME_KEY, record(6, DEAL6_LINE.slice(0, -1), { id, ...extra })]);
+    await page.reload();
+    await move(page, DEAL6_LINE.at(-1));
+    await expect(table(page)).toHaveAttribute("data-state", "won");
+    await page.reload();
+  };
+  await winFrom("00000001", {}); // clean
+  await winFrom("00000002", { hints: 1 }); // with a hint
+  await winFrom("00000003", { undos: 1 }); // with an undo
   // a loss
   const losing = losingMoves(139);
-  await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [GAME_KEY, record(139, losing.slice(0, -1), { id: "00000003" })]);
+  await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [GAME_KEY, record(139, losing.slice(0, -1), { id: "00000004" })]);
   await page.reload();
   await move(page, losing.at(-1));
   await expect(table(page)).toHaveAttribute("data-state", "lost");
   await page.reload();
   await page.reload();
-  // a give-up through New deal mid-game, and one with no moves (not counted)
+  // a give-up through Give up
   await page.locator("#finished-new").click();
-  await playMoves(page, [20]);
+  await playMoves(page, ["s"]);
+  await page.locator("#more").click();
+  await page.locator("#give-up").click();
+  await page.locator("#confirm-yes").click();
+  await expect(table(page)).toHaveAttribute("data-state", "gave-up");
+  // a deal left by New deal mid-game, and one with no moves (not counted)
+  await page.locator("#finished-new").click();
+  await playMoves(page, ["s"]);
   await page.locator("#more").click();
   await page.locator("#new-deal").click();
   await page.locator("#confirm-yes").click();
@@ -107,10 +114,10 @@ test("C5 statistics: scripted games (a clean win, a win with a hint and an undo,
   await page.locator("#new-deal").click();
   await page.locator("#confirm-yes").click();
   const rows = await statsRows(page);
-  expect(rows).toEqual({ played: "4", won: "2", lost: "2", percent: "50%", fewest: String(DEAL6_LINE.length), clean: "1" });
+  expect(rows).toEqual({ played: "6", won: "3", lost: "3", percent: "50%", fewest: String(DEAL6_LINE.length), clean: "1" });
   await expect(page.locator("#stats-note")).toHaveText("A game given up counts as lost.");
   await page.reload();
-  expect((await savedStats(page)).free).toEqual({ played: 4, won: 2, lost: 2, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
+  expect((await savedStats(page)).free).toEqual({ played: 6, won: 3, lost: 3, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
 });
 
 test("C5 statistics: a game that ended just before the page closed (saved as finished, not yet counted) is counted once on the next start", async ({ page }) => {

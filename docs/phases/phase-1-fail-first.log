@@ -1,26 +1,311 @@
-Phase 1 fail-first run, 2026-12-14T22:28:11.447Z, 58 mutations
+Phase 1 fail-first run, 2026-12-14T22:39:31.960Z, 58 mutations
 
 baseline (unmutated copy, rules, deals and game tests): exit 0
 
 ## C1 the king and the ace do not go round
    file: public/js/deal.js
-   FAILED as expected: node --test test/unit/rules.test.mjs (exit 1)
+   FAILED as expected: node --test --test-timeout=200000 test/unit/rules.test.mjs (exit 1)
      - C1 rules: a face-up card one rank higher or lower than the open card can be played; others cannot
      - C1 rules: the king and the ace go round: K on A and A on K are allowed, Q on A and 2 on K are not
      - C1 rules: a face-down card cannot be played even when its rank fits; it turns face up when both covering cards are gone
      - C1 rules: won when all 28 peak cards are cleared, on a real deal's winning line
-   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line (exit 1)
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
      - C1 game: a legal play clears the card and makes it the open card; a card turns face up when both covering cards are gone; the stock turns its next card
      - C1 game: undo takes back one move at a time and is counted; it is off with no moves
      - C1 game: clearing all 28 cards wins; the finished screen keeps the table and says so in plain words
      - C4 game: Give up needs a confirm tap; Keep playing changes nothing; it is off before the first move
 ## C1 a covered card counts as face up when one covering card is gone
    file: public/js/rules.js
-   FAILED as expected: node --test test/unit/rules.test.mjs (exit 1)
+   FAILED as expected: node --test --test-timeout=200000 test/unit/rules.test.mjs (exit 1)
      - C1 rules: a face-down card cannot be played even when its rank fits; it turns face up when both covering cards are gone
-   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line (exit 1)
-     - C1 game: with the stock empty and nothing to play, the game ends with "No more moves"
+   NOT CAUGHT: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 0)
 ## C1 the game is never lost
    file: public/js/rules.js
-   FAILED as expected: node --test test/unit/rules.test.mjs (exit 1)
+   FAILED as expected: node --test --test-timeout=200000 test/unit/rules.test.mjs (exit 1)
      - C1 rules: "No more moves": the stock is empty and nothing can be played; no move is accepted after
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C1 game: with the stock empty and nothing to play, the game ends with "No more moves"
+## C1 the stock turns without moving its card to the waste
+   file: public/js/rules.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/rules.test.mjs (exit 1)
+     - C1 rules: tapping the stock turns its next card onto the waste; nothing to turn once it is empty
+     - C1 rules: won when all 28 peak cards are cleared, on a real deal's winning line
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C1 game: clearing all 28 cards wins; the finished screen keeps the table and says so in plain words
+## C1 undo takes back two moves
+   file: public/js/rules.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/rules.test.mjs (exit 1)
+     - C1 rules: undo takes back exactly the last move, a play or a turn
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C1 game: undo takes back one move at a time and is counted; it is off with no moves
+## C1 the card moves to the waste in 400 ms
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C1 game: a played card moves to the waste in under 200 ms; with reduced motion it does not move at all
+## C1 the card moves even when the device asks for reduced motion
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C1 game: a played card moves to the waste in under 200 ms; with reduced motion it does not move at all
+## C2 the shuffle stops one place early
+   file: public/js/deal.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/deals.test.mjs (exit 1)
+     - C2 deals: the same number always gives the same 52 cards (fixed snapshots of deals 1 and 1,000,000)
+     - C2 solver: the fixture deals get exactly the same answer, line and step count on every run
+     - C2 solver: the unwinnable fixture deals are proved lost, and an independent search over the rules agrees, state for state
+     - C2 deal list: public/data/deals.json is the committed format: 5,000 easy deal numbers, ascending, with its rule
+## C2 the first waste card is taken from the stock's place
+   file: public/js/deal.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/deals.test.mjs (exit 1)
+     - C2 deals: the same number always gives the same 52 cards (fixed snapshots of deals 1 and 1,000,000)
+     - C2 solver: the fixture deals get exactly the same answer, line and step count on every run
+     - C2 solver: the unwinnable fixture deals are proved lost, and an independent search over the rules agrees, state for state
+     - C2 easy rule: proved winnable and the seeded player wins at least 100 of 200 games
+## C2 the solver tries the stock before the peak cards
+   file: public/js/solver.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/deals.test.mjs (exit 1)
+     - C2 solver: the fixture deals get exactly the same answer, line and step count on every run
+## C2 the solver forgets the waste rank in its states (wrong proofs)
+   file: public/js/solver.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/deals.test.mjs (exit 1)
+     - C2 solver: the fixture deals get exactly the same answer, line and step count on every run
+     - C2 solver: the unwinnable fixture deals are proved lost, and an independent search over the rules agrees, state for state
+   FAILED as expected: node --test --test-timeout=200000 test/unit/hints.test.mjs (exit 1)
+     - C3 hints: from every position the answer is a move after which a win is proved, or a proved loss; the brute-force search agrees
+## C2 reaching the limit is reported as lost
+   file: public/js/solver.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/deals.test.mjs (exit 1)
+     - C2 solver: with too small a limit it says "unknown", never won or lost
+## C2 the easy rule needs only 50 wins
+   file: public/js/solver.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/deals.test.mjs (exit 1)
+     - C2 easy rule: proved winnable and the seeded player wins at least 100 of 200 games
+     - C2 deal list: public/data/deals.json is the committed format: 5,000 easy deal numbers, ascending, with its rule
+## C2 a deal that is not easy slips into the list
+   file: public/data/deals.json
+   FAILED as expected: node --test --test-timeout=200000 test/unit/deals.test.mjs (exit 1)
+     - C2 deal list: public/data/deals.json is the committed format: 5,000 easy deal numbers, ascending, with its rule
+     - C2 deal list: a sample of 100 listed deals (every 50th) is solved again: each is won, its line replays to a win through the rules, and it passes the easy rule
+## C2 with winnable deals only off the list is still used
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C2 game: with "Winnable deals only" off, new deals come from every deal number and make no claim
+## C2 a deal from the list does not say it can be won
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C1 game: the start screen; Play deals the first listed deal, which says it can be won; only the bottom row is face up
+## C2 the CI no longer checks the whole deal list
+   file: .github/workflows/ci.yml
+   FAILED as expected: node --test --test-timeout=200000 test/unit/ci.test.mjs (exit 1)
+     - C2 workflows: CI runs the unit and browser tests, the full deal list check, and gitleaks (pinned, checksum checked)
+## C3 the hint is the solver's second move
+   file: public/js/solver-worker.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/hints.test.mjs (exit 1)
+     - C3 hints: the only words a hint can show are the exact ones agreed
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C3 hint: on positions of real deals the hint is a legal move after which the deal is proved winnable
+## C3 a proved loss is shown as no hint
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C3 hint: when the deal can no longer be won it says so exactly, with Undo and New deal
+## C3 an undecided search is shown as a loss
+   file: public/js/app.js
+   NOT CAUGHT: node --test --test-timeout=200000 test/unit/hints.test.mjs (exit 0)
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C3 hint: when the solver cannot decide, or its worker fails or never answers, the hint says only "No hint found."
+## C3 a late hint is shown after the player has moved
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C3 hint: a move made while the hint is being worked out cancels it; the late answer is never shown
+## C3 a hint press is not counted
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C3 hint: on positions of real deals the hint is a legal move after which the deal is proved winnable
+     - C3 hint: when the solver cannot decide, or its worker fails or never answers, the hint says only "No hint found."
+## C4 a saved result is not checked against the moves
+   file: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/storage.test.mjs (exit 1)
+     - C4 saving: anything corrupt or unknown is thrown away and the game starts fresh
+## C4 negative undo counts are accepted
+   file: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/storage.test.mjs (exit 1)
+     - C4 saving: anything corrupt or unknown is thrown away and the game starts fresh
+     - C4 saving: settings: winnable deals only is on by default; a bad value is thrown away
+## C4 the saved game keeps unknown fields
+   file: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/storage.test.mjs (exit 1)
+     - C4 saving: anything corrupt or unknown is thrown away and the game starts fresh
+   FAILED as expected: npx playwright test test/browser/saving.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C4 saving: a corrupt or unknown save is thrown away and a fresh start is shown
+## C4 undo is not counted
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C1 game: undo takes back one move at a time and is counted; it is off with no moves
+   FAILED as expected: npx playwright test test/browser/saving.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C4 saving: a game reloaded mid-way is exactly as it was, undo and hint counts included
+## C4 Give up needs no confirm
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C4 game: Give up needs a confirm tap; Keep playing changes nothing; it is off before the first move
+## C4 New deal needs no confirm
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C4 game: New deal mid-game needs a confirm tap and then deals the next listed deal
+## C4 the back arrow loses the game
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/saving.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C4 saving: the back arrow keeps the game; the start screen then says Continue and goes back to it
+## C5 a game is counted again on every reload
+   file: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C5 statistics: the same game is never counted twice; a game with no moves or still going is not counted
+   FAILED as expected: npx playwright test test/browser/saving.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C5 statistics: scripted games (a clean win, a win with a hint and an undo, a loss, a give-up) are counted right, and a reload never counts one twice
+     - C5 statistics: a game that ended just before the page closed (saved as finished, not yet counted) is counted once on the next start
+## C5 a win with hints counts as clean
+   file: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C5 statistics: scripted games give the right numbers
+   NOT CAUGHT: npx playwright test test/browser/saving.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 0)
+## C5 fewest moves keeps the largest
+   file: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C5 statistics: scripted games give the right numbers
+     - C5 statistics: fewest moves keeps the smallest win; win percentage is a whole number
+## C5 a game given up is not counted
+   file: public/js/app.js
+   NOT CAUGHT: npx playwright test test/browser/saving.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 0)
+## C5 a game ended before the page closed is never counted
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/saving.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C5 statistics: a game that ended just before the page closed (saved as finished, not yet counted) is counted once on the next start
+## C6 the message card grows with its text, moving the table
+   file: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C6 table shape at 412x915: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 390x844: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x740: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## C6 a cleared card's place collapses
+   file: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C6 table shape at 412x915: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 390x844: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x740: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## C6 the Licences link is a small target
+   file: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C6 table shape at 412x915: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 390x844: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x740: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## C6 the rank is drawn too small
+   file: public/js/cards.js
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C6 table shape at 390x844: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x740: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## C6 the suit is drawn too small
+   file: public/js/cards.js
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C6 table shape at 390x844: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x740: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## C6 the table is wider than the phone
+   file: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C6 table shape at 412x915: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 390x844: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x740: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## C7 the worker list is out of date
+   file: public/sw.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-sw.test.mjs (exit 1)
+     - C7 service worker: the committed sw.js is up to date with public/ (run npm run sw after changing any file)
+     - C7 service worker: the list is every file under public/ except sw.js itself, each with its SHA-256
+## C7 the worker does not serve its cache
+   file: public/sw.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-sw.test.mjs (exit 1)
+     - C7 worker rules: listed same-site files come from the cache (the page for the start address too); anything else is left to the network
+   FAILED as expected: npx playwright test test/browser/z-offline-play.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C7 offline: after one visit the game, a hint (its worker), a whole won deal, the statistics and the Licences page all work with no network
+## C7 the worker takes over without being asked
+   file: public/sw.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-sw.test.mjs (exit 1)
+     - C7 worker rules: install keeps every file after checking its hash; vendored files may come from the browser's own copy, the rest are asked of the server; no skipWaiting
+     - C7 worker rules: a file that does not match is asked for once more straight from the server; if it still does not match the install fails
+     - C7 worker rules: activate removes only this game's caches of other versions, then looks after the open pages
+     - C7 worker rules: a new version takes over only on the game's "use-now" message
+## C7 the update is offered during a game
+   file: public/js/app.js
+   NOT CAUGHT: npx playwright test test/browser/z-offline-update.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=200000 (exit 0)
+## C7 a waiting version is switched to at start with a game in progress
+   file: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/z-offline-update.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C7 update: with a game in progress a new version is not used when the page loads again; once the app is closed and opened, the saved game goes on in the new version
+## C7 updates ignore the agreed moment
+   file: public/js/updates.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-updates.test.mjs (exit 1)
+     - C7 updates: "Use it now" tells the waiting version to take over, marks the next start for the start screen, and reloads only when the new version is in charge
+     - C7 updates: when the new version takes over late, after the player started a game or opened something, the page is not loaded again and no mark is left
+     - C7 updates: at the start of the app a waiting version is used at once only if the game allows it (and then the game opens as after any reload)
+## C7 the manifest has another name
+   file: public/manifest.webmanifest
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-manifest.test.mjs (exit 1)
+     - C7 manifest: name "Family solitaire", start address, standalone display, portrait, the look's colours
+     - C8 manifest words: they are the templates file's APP words and the page's title, in the house style
+## C7 an icon source changed without npm run icons
+   file: assets/icons/icon.svg
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-manifest.test.mjs (exit 1)
+     - C7 icons: drawn from the committed SVGs (made-from.json matches them), plain shapes of our own, no picture or text from elsewhere
+## C8 a word with an em dash
+   file: public/js/words.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/words.test.mjs (exit 1)
+     - C8 words: the house style: no em or en dashes, UK spelling, short plain sentences, no banned names, no timers, scores or streaks
+     - C8 words: the exact sentences agreed at the clarify gate
+## C8 words written in the game's code
+   file: public/js/app.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/words.test.mjs (exit 1)
+     - C8 words: no other shipped code holds words of its own
+## C8 text set as HTML
+   file: public/js/app.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/words.test.mjs (exit 1)
+     - C8 words: text is set with textContent, never as HTML
+## C8 a banned name
+   file: public/js/words.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/names.test.mjs (exit 1)
+     - C8 names: no shipped file uses Microsoft's names or its solitaire feature names
+   FAILED as expected: node --test --test-timeout=200000 test/unit/words.test.mjs (exit 1)
+     - C8 words: the house style: no em or en dashes, UK spelling, short plain sentences, no banned names, no timers, scores or streaks
+     - C8 words: the exact sentences agreed at the clarify gate
+## C8 the policy allows inline scripts
+   file: vercel.json
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-headers.test.mjs (exit 1)
+     - C8 headers: real responses from the local server
+     - C8 headers: the Content Security Policy allows scripts, workers, styles, fonts and images from this site only, with no inline code, no wasm and no framing; nosniff, no referrer
+## C8 the page asks another site for a font
+   file: public/index.html
+   FAILED as expected: npx playwright test test/browser/security.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C8 security: a whole game, a hint, statistics and the Licences page: no policy violation, no request to another site, the headers on every page
+## C8 a font file differs from its package
+   file: public/vendor/inter@5.3.1/LICENSE
+   FAILED as expected: node --test --test-timeout=200000 test/unit/fonts.test.mjs (exit 1)
+     - C8 fonts: the vendored font files match the pinned Fontsource packages exactly, with their OFL licence
+## C8 an action not pinned to a SHA
+   file: .github/workflows/ci.yml
+   FAILED as expected: node --test --test-timeout=200000 test/unit/ci.test.mjs (exit 1)
+     - C8 workflows: every action is pinned to a full commit SHA with its version in a comment
+## C9 the version number is 2
+   file: public/js/version.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/release.test.mjs (exit 1)
+     - C9 version: the release number is a whole number of 1 or more and the date is a real date; this is Version 1
+   FAILED as expected: npx playwright test test/browser/version.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C9 version: the start screen and the Statistics screen show the same version line from version.js
+## C9 the date is written the US way
+   file: public/js/version-line.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/release.test.mjs (exit 1)
+     - C9 version: the line reads "Version 1, 14 December 2026" from the templates' words, for any date
+   FAILED as expected: npx playwright test test/browser/version.spec.mjs --project "game" --no-deps --reporter=line --global-timeout=200000 (exit 1)
+     - C9 version: the start screen and the Statistics screen show the same version line from version.js
+
+SOME MUTATIONS WERE NOT CAUGHT.
