@@ -18,7 +18,9 @@ test("C8 headers: vercel.json serves /sw.js with no caching and keeps the vendor
   const rule = vercel.headers.find((r) => r.source === "/sw.js");
   assert.deepEqual(rule?.headers, [{ key: "Cache-Control", value: NO_CACHE }]);
   assert.deepEqual(vercel.headers.find((r) => r.source === "/vendor/(.*)")?.headers, [{ key: "Cache-Control", value: IMMUTABLE }]);
-  assert.equal(vercel.headers.length, 3);
+  // the vendored licence files (named LICENSE, with no extension) are shown as text, not downloaded
+  assert.deepEqual(vercel.headers.find((r) => r.source === "/vendor/(.*)/LICENSE")?.headers, [{ key: "Content-Type", value: "text/plain; charset=utf-8" }]);
+  assert.equal(vercel.headers.length, 4);
 });
 
 test("C8 headers: the local server's rules (read from vercel.json) give the same answer for every kind of file", () => {
@@ -49,6 +51,7 @@ test("C8 headers: real responses from the local server", async () => {
     assert.equal(manifest.headers.get("cache-control"), "public, max-age=0, must-revalidate");
     assert.equal((await get("icons/icon-192.png")).headers.get("content-type"), "image/png");
     assert.equal((await get("vendor/inter@5.3.1/inter-latin-400-normal.woff2")).headers.get("cache-control"), IMMUTABLE);
+    assert.equal((await get("vendor/inter@5.3.1/LICENSE")).headers.get("content-type"), "text/plain; charset=utf-8");
     assert.equal((await get("")).headers.get("cache-control"), "public, max-age=0, must-revalidate");
   } finally {
     server.close();

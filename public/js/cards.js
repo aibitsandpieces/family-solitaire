@@ -1,7 +1,9 @@
 // Our own cards, drawn as SVG (no images, no fonts' suit symbols, so they look the same everywhere).
 // Every card is drawn in a 100 by 140 box and scaled to the card's size on screen.
 // The face is a "big index": a face-up peak card is never covered, so the rank is drawn large in the
-// upper part and the suit large below it. Rank: 0.56 of the card's width; suit: 0.44 of it.
+// upper part and the suit large below it. Rank: 0.56 of the card's width; suit: drawn in a box 0.52 of
+// it (0.44 was agreed at the clarify gate; raised so the narrowest suit, the diamond, is 13 px wide at
+// 360 wide).
 // The words (the rank marks) come from words.js.
 import { RANK_MARKS } from "./words.js";
 
@@ -12,14 +14,14 @@ export const BACK_GREEN = "#2f6b4f";
 export const CREAM = "#f4efe6";
 export const EDGE = "#d8cfbf";
 export const RANK_SIZE = 56; // in the 100-wide box
-export const SUIT_SIZE = 44;
+export const SUIT_SIZE = 52;
 
 // The suit shapes, each drawn by us in a 100 by 100 box.
 export const SUIT_PATHS = [
   // clubs: three leaves and a stem
   "M50 4a21 21 0 0 1 17.5 32.6A21 21 0 1 1 57 70c1 12 5 21 13 28H30c8-7 12-16 13-28A21 21 0 1 1 32.5 36.6 21 21 0 0 1 50 4Z",
   // diamonds
-  "M50 2 86 50 50 98 14 50Z",
+  "M50 2 90 50 50 98 10 50Z",
   // hearts
   "M50 94C22 70 3 52 3 31 3 15 15 4 29 4c9 0 17 5 21 13 4-8 12-13 21-13 14 0 26 11 26 27 0 21-19 39-47 63Z",
   // spades
@@ -52,7 +54,7 @@ export function drawFace(card) {
   text.textContent = RANK_MARKS[rank];
   svg.append(text);
   const scale = SUIT_SIZE / 100;
-  const g = el("g", { transform: `translate(${50 - SUIT_SIZE / 2} ${78}) scale(${scale})`, class: "suit" });
+  const g = el("g", { transform: `translate(${50 - SUIT_SIZE / 2} ${76}) scale(${scale})`, class: "suit" });
   g.append(el("path", { d: SUIT_PATHS[suit], fill: colour }));
   svg.append(g);
   return svg;
