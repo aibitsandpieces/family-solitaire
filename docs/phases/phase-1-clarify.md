@@ -153,7 +153,7 @@ Nits:
 9. Chosen: keep the hint. After "This deal cannot be won from here.", Back then Continue show the same
    message and row (Undo, New deal, Close); the More row and confirms close on leaving.
 10. The message card is 168 px high under 380 px wide; every long message with the info line fits at
-    all seven sizes tested (412x915, 390x844, 360x740, 360x640, 320x568, 915x412, 800x360, and
+    all eight sizes tested (412x915, 390x844, 360x740, 360x640, 320x568, 915x412, 800x360, and
     1280x800). Longer words show "Scroll down for more." until scrolled to the end.
 11. The start screen's header is 56 px high.
 12. `public/LICENSE.txt` (the same text as `LICENSE`) is shipped and linked from the Licences page.

@@ -187,4 +187,14 @@ test("C6 table (fresh review 1): on short and sideways screens a peak card is ne
     expect(r.h, `${width}x${height}`).toBeGreaterThanOrEqual(45);
     expect(r.inside, `${width}x${height}: on screen`).toBe(true);
   }
+  // a phone held upright but short (a split screen): the column does not fit, but the cards keep their
+  // smallest size and the table stays on screen
+  await page.setViewportSize({ width: 412, height: 480 });
+  await openWith(page, { [GAME_KEY]: record(6, []) });
+  const short = await page.evaluate(() => {
+    const card = document.querySelector('#table .slot[data-slot="18"]').getBoundingClientRect();
+    const t = document.getElementById("table").getBoundingClientRect();
+    return { w: card.width, h: card.height, inside: t.top >= 0 && t.left >= 0 && t.right <= innerWidth && t.bottom <= innerHeight };
+  });
+  expect(short).toEqual({ w: 32, h: 45, inside: true });
 });

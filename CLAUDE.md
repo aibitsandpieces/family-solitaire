@@ -170,7 +170,7 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   800x360 49x69 and 59x83; 1280x300 50x70; 640x360 33x46. The width can still make cards smaller:
   a 320 px wide phone held upright gets 28x39 (ten cards need the width), and a sideways screen
   under about 612 px wide gets less than 32x45. On a screen under 380 px wide the message card is
-  168 px high, so every long message fits with the info line (tested at seven sizes); words longer than
+  168 px high, so every long message fits with the info line (tested at eight sizes); words longer than
   the card show "Scroll down for more." until scrolled to the end. Overscroll is off on the page and on
   everything that scrolls (no pull-to-refresh in Chrome for Android). The start screen's header is 56
   px high, so its larger title and the subtitle fit.
