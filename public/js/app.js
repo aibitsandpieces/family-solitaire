@@ -230,12 +230,12 @@ function drawStock(left) {
   }
   for (let i = left - 1; i >= 1; i -= 1) {
     const edge = document.createElement("span");
-    edge.className = "stock-card stock-edge";
+    edge.classList.add("stock-card", "stock-edge");
     edge.style.setProperty("--i", String(i));
     box.append(edge);
   }
   const top = document.createElement("span");
-  top.className = "stock-card stock-top";
+  top.classList.add("stock-card", "stock-top");
   top.style.setProperty("--i", "0");
   top.append(drawBack());
   box.append(top);

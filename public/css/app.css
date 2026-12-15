@@ -60,7 +60,7 @@
 }
 @supports (height: 100svh) { :root { --vh: 100svh; } }
 /* a very short phone held upright: a smaller tools bar */
-@media (max-height: 529px) and (max-width: 559px) { :root { --bar: 110px; } }
+@media (max-height: 529px) and (max-width: 559px) { :root { --bar: 126px; } } /* the two-line message, the info line and the buttons, no slack */
 /* too short for the column: the table on the left, the tools on the right, always open */
 @media (max-height: 539px) and (min-width: 560px) {
   :root { --side: 272px; --below: 8px; --block-at: 0.5; }
@@ -178,7 +178,6 @@ body[data-screen="start"] .head-sub { font-size: 16px; font-weight: 400; color: 
 .action { flex: 1 1 0; padding: 0 4px; font-size: 15px; }
 .action:disabled { opacity: 0.45; cursor: default; }
 body[data-screen="finished"] .tools-tab { visibility: hidden; }
-@media (max-height: 529px) and (max-width: 559px) { .status { height: 1.3em; white-space: nowrap; text-overflow: ellipsis; } }
 @media (prefers-reduced-motion: reduce) { .tools { transition: none; } }
 .flying { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 .flyer { position: fixed; display: block; }
@@ -193,7 +192,15 @@ body[data-screen="finished"] .tools-tab { visibility: hidden; }
   .tools-body { height: auto; border-radius: 14px 14px 0 0; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; }
   .status { height: 3.9em; }
-  .start { gap: 8px; }
+  /* the start screen in two columns: the buttons, and the switch with its note */
+  body[data-screen="start"] .subline { padding-top: 8px; }
+  body[data-screen="start"] .head-title { font-size: 26px; }
+  .start { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 8px 16px; padding-top: 10px; }
+  #play { grid-column: 1; grid-row: 1; }
+  #open-stats { grid-column: 1; grid-row: 2; }
+  .start .switch-row { grid-column: 2; grid-row: 1; }
+  #winnable-note { grid-column: 2; grid-row: 2; align-self: center; }
+  #deal-error, #update-offer, .start .foot { grid-column: 1 / -1; }
   .big-button { min-height: 48px; }
   .stats-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
   .stats-row { padding: 6px 0; }

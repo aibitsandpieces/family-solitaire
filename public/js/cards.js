@@ -17,11 +17,11 @@ export const BACK_BLUE = "#1f4e9c";
 export const LATTICE = "#5a86cf";
 export const EDGE = "#c9c2b5";
 export const RANK_SIZE = 52; // in the 100-wide box
-export const CORNER_SUIT = 31;
-export const CENTRE_SUIT = 60;
+export const CORNER_SUIT = 32;
+export const CENTRE_SUIT = 64;
 export const ACE_SUIT = 74;
-export const COURT_LETTER = 50;
-export const COURT_SUIT = 28;
+export const COURT_LETTER = 56;
+export const COURT_SUIT = 32;
 
 // The suit shapes, each drawn by us in a 100 by 100 box.
 export const SUIT_PATHS = [
@@ -66,18 +66,18 @@ export function drawFace(card) {
   });
   text.textContent = RANK_MARKS[rank];
   svg.append(text);
-  svg.append(suit(s, 66, 6, CORNER_SUIT, "corner-suit"));
+  svg.append(suit(s, 65, 6, CORNER_SUIT, "corner-suit"));
   if (rank >= 10) {
     // Jack, Queen, King: a big letter and a medium suit in a thin frame
     svg.append(el("rect", { x: 12, y: 54, width: 76, height: 88, rx: 6, fill: "none", stroke: colour, "stroke-width": 2.5 }));
-    const letter = el("text", { x: 50, y: 108, "text-anchor": "middle", "font-family": "Fraunces, Georgia, serif", "font-weight": 600, "font-size": COURT_LETTER, fill: colour, class: "court" });
+    const letter = el("text", { x: 50, y: 104, "text-anchor": "middle", "font-family": "Fraunces, Georgia, serif", "font-weight": 600, "font-size": COURT_LETTER, fill: colour, class: "court" });
     letter.textContent = RANK_MARKS[rank];
     svg.append(letter);
-    svg.append(suit(s, 50 - COURT_SUIT / 2, 112, COURT_SUIT, "suit"));
+    svg.append(suit(s, 50 - COURT_SUIT / 2, 108, COURT_SUIT, "suit"));
   } else if (rank === 0) {
     svg.append(suit(s, 50 - ACE_SUIT / 2, 66, ACE_SUIT, "suit"));
   } else {
-    svg.append(suit(s, 50 - CENTRE_SUIT / 2, 72, CENTRE_SUIT, "suit"));
+    svg.append(suit(s, 50 - CENTRE_SUIT / 2, 70, CENTRE_SUIT, "suit"));
   }
   return svg;
 }
