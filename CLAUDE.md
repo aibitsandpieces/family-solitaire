@@ -630,19 +630,18 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     their moves). `family-solitaire:score` stays exactly as Version 4 reads it: only its XP grows now (a
     level game's score too); its free play best, total and count stay as they were, no longer shown.
     The new scale has `family-solitaire:scoring` version 1 `{ version, best, total, scored, streak, bands,
-    counted }` (free play and level games together; the newest copy has more games scored). Streaks are
+    lastFree, lastLevel }` (free play and level games together; the newest copy has more games scored;
+    the shape changed after the fresh review, see below). Streaks are
     rewarded by the points alone: no new animation or words in play, nothing in the header.
   - Statistics: free play's rows (Games played, Won, Lost, Win percentage, Fewest moves to win, Won
     without hints or undo, Total XP; best and average went to Scores), then "Scores": Best score,
-    Average score, Games scored, "Longest run of cards", "Games scoring 20,000 or more", "... 40,000 ...",
+    Average score, Games scored, "Longest streak" (changed after the fresh review, see below), "Games scoring 20,000 or more", "... 40,000 ...",
     "... 60,000 ..." with "Scores from Version 5 use the new scoring."; then "Levels": Boards played,
     Boards won, Boards lost, Levels finished, Weeks with all four levels finished, Best level total,
     Levels reaching 60,000, "{name} this week" for each level begun, with "Milestones: 20,000 after board
     1, 40,000 after boards 1 and 2, 60,000 after all three."; "This board" beside "This deal". A level's
     total is the sum of its boards' best winning scores this week; the milestones are never needed for
-    anything and nothing is said when one is missed. **Flagged:** the owner's "Longest streak" reads
-    "Longest run of cards", because the words test bans "streak" and "in a row" (the Phase 1 rule
-    against winning streaks); the test was not changed.
+    anything and nothing is said when one is missed.
   - Words: every new word in `words.js`; "Achievements" banned (an Xbox feature name); no screen says
     challenge, event, badge or quest, or shows a clock (tested).
   - Hooks: `body` `data-screen` `levels` and `level-done`, `data-kind` (`free`, `level`), `data-theme`,
@@ -671,6 +670,37 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     for deal 6, and only the XP growing in `family-solitaire:score`); `phase-4.spec.mjs`'s free play row
     list without best and average; `z-offline-v1.spec.mjs` and `z-offline-v2.spec.mjs` take their score
     steps from the new version's own `score.js`.
+- 2026-12-15: **After the Phase 5 fresh review** (verdict "merge after fixes"; the fix round).
+  - Counting (the blocker): a finished game stays saved in its own key until the next game of its kind,
+    and free play and level games shared the score store's list of the last 20 ids, so after 20 games of
+    the other kind a reload added the saved game's XP and Scores again. Now each stream's own guard
+    decides: free play's statistics (`lastCounted`) and the levels' store (`counted`, level games only);
+    the XP is added only when that guard counts the game now (and the score store's own list agrees);
+    `family-solitaire:scoring` (new in this version, so its shape could still change) keeps a last id
+    for each stream, `lastFree` and `lastLevel`, in place of its list. Tested both ways (one game of a
+    kind, 20 of the other, reloads).
+  - The new week's words: counting a level game of a closed week leaves the store in its own week (only
+    a game of this week moves it and ticks a board), so the Levels screen says "A new week has begun,
+    with new boards for every level." after a board won across Sunday midnight and when a week's store
+    with ticks and its won game are opened in the next week. The words also come when only a level game
+    of an older week was played; the moved store is saved so they are said once.
+  - After the week's end, Restart (with no question), Try again, Next board, Next level and the switch
+    question's Start go to the Levels screen and its new-week words; `startBoard` refuses a level that
+    is not open this week. An unfinished board of the closed week goes quietly, as before.
+  - Known (as N1): a free play game finished under Version 4 and still saved at Version 5's first start
+    is added to the new Scores group on the new scale (`lastFree` is empty); its XP is not added twice
+    (Version 4 counted it in the statistics, whose `lastCounted` decides).
+  - Statistics: "Total XP" shows in the Scores group when free play has no games (only level games),
+    so it always shows, once; "This board" shows only while its board's week lasts.
+  - The level-complete screen says "You can choose it in Settings." after "New card back: {name}." and
+    after "New table: {name}.".
+  - The owner's word: the row is "Longest streak" (he calls a run of cards a streak and was told we would
+    use his word). Agreed test edit: `words.test.mjs` allows exactly that row's words and still bans
+    "streak" everywhere else, with "in a row", "daily" and the rest; the ban was against streaks of days
+    or wins, not runs of cards.
+  - Screenshots are small JPEGs at one pixel per CSS pixel (`phase-5-screens.mjs`); the PNGs were
+    replaced in a new commit (history unchanged). Future phases do the same.
+  - The week's-end test now asserts the new-week words its title claims.
 - 2026-12-14: **CI.** Unit and browser tests, the full deal list check (and since Phase 5 the levels'
   list check) and gitleaks (8.30.1, binary with
   its SHA-256 checked) on every push and pull request. Actions pinned to commit SHAs with the version in
