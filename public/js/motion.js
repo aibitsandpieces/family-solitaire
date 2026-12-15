@@ -28,6 +28,7 @@ export const MOTION = {
 const FACE = (card) => ({ kind: "face", card });
 const BACK = { kind: "back" };
 const EMPTY = { kind: "empty" };
+const TURNING = { kind: "turning" }; // the place's card is turning over: its turning copy stands for it
 
 // What every element shows in a game state.
 export function snapshot(game) {
@@ -92,9 +93,10 @@ export function createMotion(view) {
 
   const shown = [{ opacity: 1 }, { opacity: 1 }];
 
-  // A still copy of state at key, from `from` to `to`.
+  // A still copy of state at key, from `from` to `to` (an empty place too: a clear box, so that at every
+  // moment exactly one thing stands for each place, the real element or one copy).
   function still(key, state, from, to) {
-    if (to <= from || state.kind === "empty") return;
+    if (to <= from || state.kind === "turning") return;
     animate(copy(key, state, "still"), shown, from, to - from);
   }
 
@@ -103,7 +105,7 @@ export function createMotion(view) {
     const a = view.rect(fromKey);
     const b = view.rect(toKey);
     const box = document.createElement("div");
-    box.className = "copy";
+    box.classList.add("copy", "copy-glide");
     box.dataset.motion = motion;
     for (const [p, v] of [["left", b.left], ["top", b.top], ["width", b.width], ["height", b.height]]) box.style.setProperty(p, `${v}px`);
     view.layer.append(box);
@@ -140,7 +142,10 @@ export function createMotion(view) {
       if (!changes.has(key)) changes.set(key, []);
       changes.get(key).push({ t, state });
     };
-    const moving = []; // functions that make the moving copies, once the still copies are in
+    // functions that make the moving copies, once the still copies are in: the cards turning over
+    // first, then the gliding cards, so a gliding card is always drawn above a card turning over
+    const turns = [];
+    const glides = [];
     let t0 = 0;
     for (const step of steps) {
       const B = snapshot(step.before);
@@ -154,7 +159,7 @@ export function createMotion(view) {
         const to = step.undo ? "stock-top" : "waste";
         const faceUp = step.undo ? B.waste : A.waste;
         const sides = step.undo ? [faceUp, BACK] : [BACK, faceUp];
-        moving.push(() => glide(from, to, (box) => turnOver(box, sides[0], sides[1], start, D), start, D, step.undo ? "undo" : "turn"));
+        glides.push(() => glide(from, to, (box) => turnOver(box, sides[0], sides[1], start, D), start, D, step.undo ? "undo" : "turn"));
         if (step.undo) {
           change("waste", start, A.waste);
           change("stock", start + D, A.stock);
@@ -165,7 +170,7 @@ export function createMotion(view) {
       } else {
         const key = `slot:${step.move}`;
         const card = step.after.layout.peak[step.move];
-        moving.push(() => glide(step.undo ? "waste" : key, step.undo ? key : "waste", (box) => {
+        glides.push(() => glide(step.undo ? "waste" : key, step.undo ? key : "waste", (box) => {
           box.dataset.show = String(card);
           box.append(view.drawFace(card));
         }, start, D, step.undo ? "undo" : "play"));
@@ -188,9 +193,9 @@ export function createMotion(view) {
         const key = `slot:${s}`;
         const at = start + i * gap;
         i += 1;
-        change(key, at, EMPTY);
+        change(key, at, TURNING);
         change(key, at + R, after);
-        moving.push(() => {
+        turns.push(() => {
           const box = copy(key, EMPTY, step.undo ? "undo" : "reveal");
           animate(box, shown, at, R);
           turnOver(box, before, after, at, R);
@@ -210,7 +215,7 @@ export function createMotion(view) {
       const end = from;
       if (end > 0) animate(view.element(key), [{ opacity: 0 }, { opacity: 0 }], 0, end);
     }
-    for (const make of moving) make();
+    for (const make of [...turns, ...glides]) make();
     view.body.dataset.moving = "true";
     const mine = generation;
     Promise.all(running.map((a) => a.finished.catch(() => null))).then(() => {

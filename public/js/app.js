@@ -349,7 +349,7 @@ function renderActions() {
   ui.buttons.undo.disabled = back;
   ui.buttons.undoFive.disabled = back;
   // off while a hint is worked out, and after "This deal cannot be won from here." until something changes
-  ui.buttons.hint.disabled = !playing || hint?.kind === "looking" || hint?.kind === "lost";
+  ui.buttons.hint.disabled = !playing || hint?.kind === "looking" || hint?.kind === "lost" || dealing;
   // while a new deal waits for the list, New game and Statistics are off; in the confirm row only
   // Keep playing can be pressed
   ui.buttons.newGame.disabled = dealing;
@@ -605,7 +605,7 @@ function tapStock() {
 // up by the number taken back; the pictures play the steps back one after another.
 function undoMoves(n) {
   motion.finishAll();
-  if (!inProgress() || current.game.moves.length === 0) return;
+  if (!inProgress() || current.game.moves.length === 0 || row !== "normal") return;
   const { game, record } = current;
   const steps = [];
   for (let i = 0; i < n && game.moves.length > 0; i += 1) {
@@ -664,7 +664,8 @@ function askSolver(position) {
 
 async function askHint() {
   motion.finishAll();
-  if (!inProgress() || hint?.kind === "looking" || hint?.kind === "lost") return;
+  if (!inProgress() || hint?.kind === "looking" || hint?.kind === "lost" || row !== "normal") return;
+  cancelWaitingDeal(); // a deal still waiting for the list is dropped
   current.record.hints += 1;
   save();
   notTouching = false;
@@ -779,9 +780,12 @@ ui.updateUse.addEventListener("click", () => {
   if (screen === "start" && updates.useNow()) render();
 });
 ui.stock.addEventListener("click", tapStock);
+// A change of the screen's size moves every box: the pictures still running are ended first.
 window.matchMedia?.(SIDEWAYS).addEventListener?.("change", () => {
+  motion.finishAll();
   if (screen === "game" || screen === "finished") render();
 });
+window.addEventListener("resize", () => motion.finishAll());
 const b = ui.buttons;
 b.undo.addEventListener("click", () => undoMoves(1));
 b.undoFive.addEventListener("click", () => undoMoves(UNDO_MANY));
