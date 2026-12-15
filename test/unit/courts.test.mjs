@@ -15,8 +15,8 @@ const root = new URL("../../", import.meta.url).pathname;
 const vendor = join(root, "public", "vendor");
 
 const MADE = {
-  "cardmeister@0ce99ba/LICENSE": "28d4bf8429720a5661f1016abf284ffacdfb4fba18af84bd9799d4bfa751c827",
-  "cardmeister@0ce99ba/SOURCE.txt": "83f7ea8347b17f76567fac966b174f4451d6bd67889802f1768cd02e6d1d0d2a",
+  "cardmeister@0ce99ba/LICENSE": "c606c86ce433ca347c51809eadf23e2c4c1f576348b326b8e325a3a0323fc367",
+  "cardmeister@0ce99ba/SOURCE.txt": "dd58ec4e151dfa2f12a4de01aa0ccabdc1c9cdcd16af1ccad1bcd743c9a54d77",
   "cardmeister@0ce99ba/jc.svg": "0be07c183a6b62fabdd8da17204a8791fccb4eb78ed9653a704c4fe655eb4fa7",
   "cardmeister@0ce99ba/jd.svg": "8bc4f680067091d427f1c90a09498c657b8d65033cc347ac4d3046e0e4e106fa",
   "cardmeister@0ce99ba/jh.svg": "56368d6f03c6e2b126acfbbb8fc3b57498fd5f1cf19d119a70a69d7561a34540",

@@ -36,7 +36,7 @@ export const SETTINGS = {
   classic: "Classic",
   classicNote: "The peaks lower down, with a band across the table.",
   compact: "Compact",
-  compactNote: "The peaks higher up, with the cards to turn in a small box under them.",
+  compactNote: "The peaks higher up, with the waste card and the cards to turn in a small box under them.",
   cards: "Cards",
   modern: "Modern",
   traditional: "Traditional",

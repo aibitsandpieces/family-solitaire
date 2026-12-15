@@ -475,7 +475,9 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     Traditional, each with its King, Queen and Jack of hearts). A choice is saved at once in
     `family-solitaire:look` version 1 `{ version, layout, deck }` (a new key, per "Stores across
     versions"), checked field by field; missing or wrong means Classic and Modern (a wrong one is
-    removed); written only when the player chooses. The look is read when the page loads and changed
+    removed); written only when the player chooses. Because Version 4's code removes a look store it
+    cannot read, a later version must never add a new layout or deck value to this key: a new value
+    goes in a new key (added after the Phase 4 fresh review, 2026-12-15). The look is read when the page loads and changed
     only on the Settings screen, so an open game screen never changes; a game in progress shows the new
     look when it is continued.
   - Compact (`body[data-layout="compact"]`, upright and on a computer; sideways it is Classic's layout):

@@ -6,7 +6,7 @@ Files read (SHA-256):
   package.json 0c4e75489da917f92f078d787fdc4647c434891432c0182dae4ea51510c0f52c
 
 The court pictures of CardMeister, by Danny Engelman; the original artist of these cards is Adrian
-Kennard (his 2018 CC0 cards, through CardMeister's copy only). CardMeister draws its cards with its
+Kennard (his CC0 cards, through CardMeister's copy only). CardMeister draws its cards with its
 script at run time; scripts/extract-courts.mjs ran it once at build time and kept only the top half
 of each court picture. The script is not shipped.
 Changes: the deck's own corner indexes, suit signs and frame removed, cropped, numbers rounded,

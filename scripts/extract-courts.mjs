@@ -5,7 +5,7 @@
 // Modern: CardMeister, github.com/cardmeister/cardmeister.github.io at commit 0ce99ba7. Only its own
 // files are read: elements.cardmeister.full.js (the drawings), README.md (the Unlicense text) and
 // package.json. Never its revk/ folder, and nothing from Adrian Kennard's own repositories (the
-// owner's rule): CardMeister's art started from Adrian Kennard's 2018 CC0 cards, used here only
+// owner's rule): CardMeister's art started from Adrian Kennard's CC0 cards, used here only
 // through CardMeister's copy on those terms. CardMeister builds its cards at run time, so its script
 // is run once here, in the Playwright Chromium, and each court's SVG is taken out of the data: URL it
 // writes. Its script is never shipped.
@@ -430,7 +430,7 @@ function licenceText(deck, files) {
       "CardMeister (github.com/cardmeister/cardmeister.github.io, commit",
       `${DECKS.modern.commit}), by Danny Engelman.`,
       "Its README gives this licence, the Unlicense; its package.json says \"license\": \"CC0\".",
-      "Its README says the art started from the CC0 card generator by Adrian Kennard (2018).",
+      "Its README says the art started from the CC0 card generator by Adrian Kennard.",
       "",
       block[1].trimEnd(),
       "",
@@ -470,7 +470,7 @@ function sourceText(deck) {
   if (deck === "modern") {
     lines.push(
       "The court pictures of CardMeister, by Danny Engelman; the original artist of these cards is Adrian",
-      "Kennard (his 2018 CC0 cards, through CardMeister's copy only). CardMeister draws its cards with its",
+      "Kennard (his CC0 cards, through CardMeister's copy only). CardMeister draws its cards with its",
       "script at run time; scripts/extract-courts.mjs ran it once at build time and kept only the top half",
       "of each court picture. The script is not shipped.",
     );
