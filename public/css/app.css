@@ -208,11 +208,9 @@ body[data-screen="finished"] .tools-tab { visibility: hidden; }
   body[data-screen="finished"] .tools-tab { display: none; }
   body[data-screen="finished"] .tools-body { height: calc(var(--tab) + var(--bar)); }
   body[data-screen="finished"] .status { height: 38px; white-space: normal; }
-  /* the start and Statistics screens closer together, so the start screen fits down to 400 px high */
+  /* a smaller title on the start screen, so it fits down to 400 px high */
   body[data-screen="start"] .subline { padding-top: 6px; }
   body[data-screen="start"] .head-title { font-size: 26px; }
-  .start, .stats { gap: 8px; padding: 10px 16px; }
-  .big-button { min-height: 48px; }
 }
 @media (max-height: 469px) and (max-width: 339px) { .status { font-size: 13px; } }
 .flying { position: fixed; inset: 0; pointer-events: none; z-index: 10; }

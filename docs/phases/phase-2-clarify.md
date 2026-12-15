@@ -154,8 +154,8 @@ The review's verdict: merge after fixes. It stays Version 2. What was done:
    screen's bar takes the tab's room). The block may also rise into the top room by the pixel or two
    that rounding takes. The open bar now covers no card down to 394 px high; below that it can cover
    the bottom of the band (recorded in CLAUDE.md as known). The tab is in the overlap check, and
-   412x430, 360x450 and 412x400 are in the shape test. The start and Statistics screens are closer
-   together there, so the start screen fits at 412x400.
+   412x430, 360x450 and 412x400 are in the shape test. The start screen's title is smaller there
+   (26 px), so the start screen fits at 412x400.
 5. The stores: Version 1's code deletes stores it cannot read. The game save stays version 2 (the score
    is worked out from the moves, never saved; the version 3 and its fixture are gone), the statistics
    stay version 1 exactly, and XP and the scores moved to a new key, `family-solitaire:score` (version

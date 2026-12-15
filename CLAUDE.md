@@ -293,7 +293,7 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     px high (fix round, 2026-12-15) it gets the slim layout: a 48 px header strip, gap 6, band padding
     4, top room 4, and an 80 px bar with a one-line message (14 px, 13 under 340 wide), no info line
     and 44 px buttons; the finished screen's bar takes the tab's room for its two-line result; the
-    start and Statistics screens are closer together. So the open bar never covers a card down to 394
+    start screen's title is smaller (26 px). So the open bar never covers a card down to 394
     px high (the cards at 32x48). Known: below 394 px high on a phone held upright the open bar can
     cover the bottom of the band. `test/browser/table-shape.spec.mjs` checks every box through a
     scripted game at the brief's seven sizes, 360x500, 412x430, 360x450 and 412x400: nothing moves,

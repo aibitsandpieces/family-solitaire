@@ -92,6 +92,8 @@ test("C6 shake (fix round 7): with reduced motion a card that does not fit gets 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await openWith(page, { [GAME_KEY]: record(6, []) });
+  // the page's clock stands still from here; only runFor moves it
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   const g = Game.fromDeal(6);
   const s = [...Array(28).keys()].find((n) => g.isFaceUp(n) && !g.canPlay(n));
   const card = page.locator(`#table .slot[data-slot="${s}"]`);
