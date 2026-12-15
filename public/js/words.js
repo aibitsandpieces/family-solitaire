@@ -23,6 +23,7 @@ export const HEADER = {
 
 export const START = {
   play: "Play",
+  levels: "Levels", // (Phase 5)
   continue: "Continue",
   stats: "Statistics",
   settings: "Settings",
@@ -40,6 +41,77 @@ export const SETTINGS = {
   cards: "Cards",
   modern: "Modern",
   traditional: "Traditional",
+  // (Phase 5) the theme, the card back and the table
+  theme: "Theme",
+  back: "Card back",
+  blue: "Blue",
+  backRow: "Level {n}",
+  backLocked: "Finish level {n} in any week to unlock these four.",
+  table: "Table",
+  tableLocked: "Finish all four levels in a week to unlock the next table.",
+  allTables: "Every table is unlocked.",
+};
+
+// (Phase 5) The four themes: each one's name and its four levels' names (the card backs are named after
+// them too), in the order of THEMES in levels.js.
+export const THEMES = {
+  mountain: { name: "A walk up a mountain", levels: ["Foothills", "Valley", "Ridge", "Summit"] },
+  seasons: { name: "The seasons", levels: ["Spring", "Summer", "Autumn", "Winter"] },
+  day: { name: "Through the day", levels: ["Dawn", "Morning", "Afternoon", "Evening"] },
+  garden: { name: "A garden growing", levels: ["Seed", "Sprout", "Bloom", "Orchard"] },
+};
+
+// (Phase 5) The tables, in the order of TABLES in levels.js.
+export const TABLE_NAMES = {
+  green: "Classic green",
+  blue: "Deep blue",
+  burgundy: "Burgundy",
+  teal: "Teal",
+  charcoal: "Charcoal",
+  walnut: "Walnut wood",
+};
+
+// (Phase 5) The Levels screen and the level games.
+export const LEVELS = {
+  title: "Levels",
+  level: "Level {n}: {name}",
+  open: "Open",
+  finished: "Finished",
+  opensAfter: "Opens when {name} is finished.",
+  board: "Board {n}",
+  boardWon: "Board {n}, won",
+  boardPlaying: "Board {n}, in progress",
+  ends: "Open until the end of Sunday, UK time.",
+  daysLeft: "{n} days left, counting today.",
+  lastDay: "Today is the last day of this week's levels.",
+  weekDone: "All four levels finished this week.",
+  newWeek: "A new week has begun, with new boards for every level.",
+  gameTitle: "Level {n}: {name}, board {b} of 3",
+  switchBoard: "Start board {b} of {name}? Your game on board {old} will end.",
+  start: "Start",
+  keepIt: "Keep it",
+  restart: "Restart",
+  confirmRestart: "Start this board again?",
+  nextBoard: "Next board",
+  tryAgain: "Try again",
+  levels: "Levels",
+};
+
+// (Phase 5) The screen after a level is finished.
+export const LEVEL_DONE = {
+  title: "Level {n} finished: {name}",
+  newBack: "New card back: {name}.",
+  everyTheme: "Card back {n} is now unlocked in every theme.",
+  hadBack: "You unlocked this card back in an earlier week.",
+  xp: "{n} XP added.",
+  weekDone: "All four levels finished this week.",
+  weekXp: "{n} more XP added.",
+  newTable: "New table: {name}.",
+  allTables: "Every table is already unlocked.",
+  boardScore: "Score for this board: {n}.",
+  levelTotal: "Level total: {n}.",
+  nextLevel: "Next level",
+  backToLevels: "Back to levels",
 };
 
 export const GAME = {
@@ -99,6 +171,28 @@ export const STATS = {
   moves: "Moves",
   undos: "Undos",
   hints: "Hints",
+  // (Phase 5) the level games, a group of their own
+  levels: "Levels",
+  boardsPlayed: "Boards played",
+  boardsWon: "Boards won",
+  boardsLost: "Boards lost",
+  levelsFinished: "Levels finished",
+  weeksDone: "Weeks with all four levels finished",
+  bestTotal: "Best level total",
+  reached: "Levels reaching 60,000",
+  levelThisWeek: "{name} this week",
+  milestones: "Milestones: 20,000 after board 1, 40,000 after boards 1 and 2, 60,000 after all three.",
+  // (Phase 5 addendum) the scores on the new scale, free play and levels together
+  scores: "Scores",
+  gamesScored: "Games scored",
+  // (the words test bans "streak" and "in a row", the Phase 1 rule against winning streaks; the owner's
+  // card streak is said as a run of cards: flagged in the Phase 5 report)
+  streak: "Longest run of cards",
+  band: "Games scoring {n} or more",
+  newScoring: "Scores from Version 5 use the new scoring.",
+  thisBoard: "This board",
+  level: "Level",
+  board: "Board",
 };
 
 export const UPDATE = {
@@ -122,6 +216,7 @@ export const A11Y = {
   stockEmpty: "No cards left to turn",
   waste: "Open card: {card}",
   table: "The three peaks",
+  locked: "Locked",
 };
 
 // "the 7 of hearts", "the queen of spades"
