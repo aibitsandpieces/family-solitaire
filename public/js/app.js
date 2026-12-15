@@ -678,7 +678,7 @@ function fillRows(list, rows) {
 }
 
 // A large choice: a radio covering the whole choice, its mark, its words and (optionally) a picture.
-function choiceLabel(name, value, words, { checked, disabled, picture, cls = ["choice"] }) {
+function choiceLabel(name, value, words, { checked, disabled, picture, cls = ["option"] }) {
   const label = document.createElement("label");
   label.classList.add(...cls);
   label.dataset.value = value;
@@ -774,7 +774,7 @@ function renderSettings() {
     swatch.className = "table-swatch";
     swatch.dataset.table = t;
     swatch.setAttribute("aria-hidden", "true");
-    return choiceLabel("table", t, TABLE_NAMES[t], { checked: shown.table === t, disabled: !tableUnlocked(levelStore, t), picture: swatch, cls: ["choice", "table-choice"] });
+    return choiceLabel("table", t, TABLE_NAMES[t], { checked: shown.table === t, disabled: !tableUnlocked(levelStore, t), picture: swatch, cls: ["option", "table-choice"] });
   }));
   const allTables = levelStore.weeks >= TABLES.length - 1;
   ui.tableNote.textContent = allTables ? SETTINGS.allTables : SETTINGS.tableLocked;
