@@ -116,3 +116,48 @@ that list the start screen's buttons or check its fit gain Levels. (c) The Phase
 "playing the same deal again" and "levels" change in CLAUDE.md (level boards can be replayed; free play
 still cannot). (d) The screens that scroll gain Levels and the level-complete screen. (e) Release or
 version tests that pin 4 move to 5. Each edit made is listed exactly in CLAUDE.md and the report.
+
+## Addendum 1: the owner's new scoring, streaks and milestones (15 December 2026)
+
+The owner asked, through the overseer: "find out MS scoring and replicate", streaks rewarded the same
+way, and score milestones of 20,000, 40,000 and 60,000, "just a mental milestone, would be nice to
+include in statistics". The overseer's points and the builder's choices where it was asked to propose:
+
+1. **Scoring from Version 5** (the well-known TriPeaks scoring; rules of scoring are nobody's art or
+   names): the k-th card of a streak scores 100 + 200 x (k - 1), so a streak of n cards scores
+   100 x n x n; turning a stock card ends the streak; clearing a peak (its top card, slot 0, 1 or 2)
+   scores 500 for the first peak cleared in the game, 1,000 for the second and 5,000 for the third; no
+   bonus for stock cards left; no penalties. The most a deal can score is 84,900. In `SCORE` in
+   `score.js`, still worked out from the moves only.
+2. **The stores.** `family-solitaire:score` stays exactly as Version 4 reads it: the XP keeps adding
+   (now bigger numbers); its free play best, total and count stay as they were and are no longer shown.
+   The new scale has a new key, `family-solitaire:scoring` version 1 `{ version, best, total, scored,
+   streak, bands, counted }` (best score, total and games scored for the average, the longest streak
+   ever, the games in each band, and the last 20 game ids), checked field by field, the newest copy
+   (more games scored) wins. Free play and level games both count in it. Statistics shows it in a group
+   of its own, "Scores", with the muted line "Scores from Version 5 use the new scoring."
+3. **Streaks** are rewarded by the rising points. "Longest streak" is on Statistics (free play and
+   levels together). No new animation, pop-up or message; the header does not show the current streak
+   (the default, agreed).
+4. **Level milestones.** A level's total is the sum of its three boards' best winning scores this week;
+   the milestones 20,000 after board 1, 40,000 after boards 1 and 2, 60,000 after all three. The levels
+   store gets `scores` (each ticked board's best winning score this week), `bestTotal` and `reached`
+   (levels whose total reached 60,000, counted once a level a week). Statistics' Levels group shows
+   "Best level total", "Levels reaching 60,000", this week's total of each level ("{name} this week"),
+   and the muted line "Milestones: 20,000 after board 1, 40,000 after boards 1 and 2, 60,000 after all
+   three." The level-complete screen says "Level total: {n}." Never needed to open or unlock anything;
+   nothing is said when one is missed.
+5. **XP rewards** scale with the new points: 5,000 XP a level and 10,000 more for all four in a week.
+6. **Tests** as listed; earlier tests that pin the old SCORE values or the old store's free play
+   updates are changed only as agreed edits, listed in CLAUDE.md.
+
+## Addendum 2: won, lost and score bands on Statistics (15 December 2026)
+
+The owner: "stats should include how many games won/lost and how many hit 20k, 40k, 60k."
+
+1. Free play keeps Played, Won, Lost. The Levels group shows "Boards played", "Boards won" and "Boards
+   lost" (a lost board ended "No more moves"; restarted or left boards are not counted).
+2. In `family-solitaire:scoring` (`bands`), from Version 5 on, free play and level games together:
+   "Games scoring 20,000 or more", "Games scoring 40,000 or more", "Games scoring 60,000 or more" (a
+   game counts in every band it reaches, won or lost).
+3. The level milestones stay: "Levels reaching 60,000" and "Best level total".
