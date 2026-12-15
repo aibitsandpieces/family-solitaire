@@ -1,4 +1,4 @@
-Phase 2 fail-first run, 2026-12-15T01:53:41.747Z, 34 mutations
+Phase 2 fail-first run, 2026-12-15T02:04:46.987Z, 37 mutations
 
 baseline (unmutated copy, the new and strengthened tests): exit 0
 
@@ -150,6 +150,18 @@ baseline (unmutated copy, the new and strengthened tests): exit 0
      - C9 version: the release number is a whole number of 1 or more and the date is a real date; this is Version 2 (Phase 2)
    FAILED as expected: npx playwright test test/browser/version.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 (exit 1)
      - C9 version: the start screen and the Statistics screen show the same version line from version.js
+## C7 Version 2 throws away a version 2 save (the game in progress from Version 1)
+   files: public/js/storage.js
+   FAILED as expected: npx playwright test test/browser/z-offline-v1.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C7 update (Phase 2): from Version 1 to Version 2 through "Use it now"; the game in progress goes on with its score, the old statistics keep their numbers with XP 0, and Version 2 then plays offline
+## C7 Version 2 throws away a version 1 statistics store
+   files: public/js/stats.js
+   FAILED as expected: npx playwright test test/browser/z-offline-v1.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C7 update (Phase 2): from Version 1 to Version 2 through "Use it now"; the game in progress goes on with its score, the old statistics keep their numbers with XP 0, and Version 2 then plays offline
+## C7 the worker keeps no new version waiting (it takes over at once)
+   files: public/sw.js
+   FAILED as expected: npx playwright test test/browser/z-offline-v1.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C7 update (Phase 2): from Version 1 to Version 2 through "Use it now"; the game in progress goes on with its score, the old statistics keep their numbers with XP 0, and Version 2 then plays offline
 ## the XP's words changed
    files: public/js/words.js
    FAILED as expected: node --test --test-timeout=200000 test/unit/words.test.mjs (exit 1)

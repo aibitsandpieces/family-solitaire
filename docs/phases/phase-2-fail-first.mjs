@@ -20,10 +20,13 @@ for (const f of files) cpSync(join(root, f), join(copy, f));
 symlinkSync(join(root, "node_modules"), join(copy, "node_modules"));
 // (node_modules is a link here, which the .gitignore's "node_modules/" does not match)
 execSync("git init -q && echo node_modules >> .git/info/exclude && git add -A", { cwd: copy });
+// (Version 1's commit, which the update test takes its files from)
+execSync(`git fetch -q ${JSON.stringify(root)} 89f94bb55046253ff3c4ffcc2353f9f3b8eb1866`, { cwd: copy });
 const stage = () => execSync("git add -A", { cwd: copy });
 
 const unit = (name) => `node --test --test-timeout=200000 test/unit/${name}.test.mjs`;
 const browser = (name, grep = "") => `npx playwright test test/browser/${name}.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000${grep ? ` -g "${grep}"` : ""}`;
+const offline = (name) => `npx playwright test test/browser/${name}.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000`;
 const CSS = "public/css/app.css";
 const APP = "public/js/app.js";
 const SCORE = "public/js/score.js";
@@ -70,6 +73,9 @@ const MUTATIONS = [
   ["C3 a hint's words are not announced", [[APP, "  if (ui.announce.textContent !== words) ui.announce.textContent = words;\n", ""]], [browser("hint", "on positions of real deals")]],
   ["C3 Statistics without the best score", [[APP, "    [\"best\", STATS.best, none(g.bestScore, number)],\n", ""]], [browser("saving", "scripted games")]],
   ["Version 1 left as it was", [[VERSION, "number: 2,", "number: 1,"]], [unit("release"), browser("version")]],
+  ["C7 Version 2 throws away a version 2 save (the game in progress from Version 1)", [[STORAGE, "  } else if (data?.version === 2) {\n    if (!hasExactKeys(data, [...V1_KEYS, \"fromList\"]) || typeof data.fromList !== \"boolean\") return null;\n", ""]], [offline("z-offline-v1")]],
+  ["C7 Version 2 throws away a version 1 statistics store", [[STATS, "  if (version === 1) {\n    if (!keysAre(data, [\"version\", \"free\", \"lastCounted\"])) return null;\n  } else if", "  if"]], [offline("z-offline-v1")]],
+  ["C7 the worker keeps no new version waiting (it takes over at once)", [["public/sw.js", "self.addEventListener(\"install\", (event) => {", "self.addEventListener(\"install\", (event) => {\n  self.skipWaiting();"]], [offline("z-offline-v1")]],
   ["the XP's words changed", [[WORDS, 'xp: "{n} XP",', 'xp: "{n} points",']], [unit("words")]],
 ];
 function run(command) {
@@ -83,7 +89,7 @@ function run(command) {
 
 let allCaught = true;
 console.log(`Phase 2 fail-first run, ${new Date().toISOString()}, ${MUTATIONS.length} mutations\n`);
-const base = run(`${unit("score")} && ${unit("stats")} && ${unit("look")} && ${unit("app-manifest")} && ${unit("release")} && ${unit("words")} && ${browser("phase-2")} && ${browser("table-shape")} && ${browser("review-fixes", "Phase 2|never below")}`);
+const base = run(`${unit("score")} && ${unit("stats")} && ${unit("look")} && ${unit("app-manifest")} && ${unit("release")} && ${unit("words")} && ${browser("phase-2")} && ${browser("table-shape")} && ${browser("review-fixes", "Phase 2|never below")} && ${offline("z-offline-v1")}`);
 console.log(`baseline (unmutated copy, the new and strengthened tests): exit ${base.code}\n`);
 for (const t of base.failed) console.log(`  baseline failure: ${t}`);
 if (base.code !== 0) allCaught = false;
