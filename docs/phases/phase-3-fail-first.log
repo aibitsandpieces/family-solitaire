@@ -1,0 +1,111 @@
+Phase 3 fail-first run, 2026-12-15T07:36:31.123Z, 24 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## Undo 5 counts one undo
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C2 Undo 5" (exit 1)
+     - C2 Undo 5 (Phase 3): takes back the last five moves, counts five undos and gives back exactly the score; fewer when fewer were made; off with nothing to undo and after the end
+## Undo 5 takes back four
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C2 Undo 5" (exit 1)
+     - C2 Undo 5 (Phase 3): takes back the last five moves, counts five undos and gives back exactly the score; fewer when fewer were made; off with nothing to undo and after the end
+## Undo 5 on with nothing to undo
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C2 Undo 5" (exit 1)
+     - C2 Undo 5 (Phase 3): takes back the last five moves, counts five undos and gives back exactly the score; fewer when fewer were made; off with nothing to undo and after the end
+## the old failure words back
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-3.test.mjs (exit 1)
+     - C3 words (Phase 3): words.js, the page and the Licences page never say winnable or solvable
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C3 words" (exit 1)
+     - C3 words (Phase 3): no screen says "winnable" or "solvable", through a scripted run (start, game, hints, a question, a failure, the finished game, Statistics)
+## a tap during a picture is ignored
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "ten quick taps" (exit 1)
+     - C1 taps (Phase 3): ten quick taps in a row, Undo 5 among them, are all applied at once, with nothing lost or delayed
+## Undo 5's pictures go on under the next tap
+   files: public/js/app.js, public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "during Undo 5" (exit 1)
+     - C1 taps (Phase 3, the overseer's addition): a tap during Undo 5's steps is applied at once, and the steps' pictures end at that moment
+## a slower glide (400 ms)
+   files: public/js/motion.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-3.test.mjs (exit 1)
+     - C4 animations (Phase 3): every timing lives in MOTION, with the agreed values; no other code or style sets one
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "about 250 ms" (exit 1)
+     - C1 game: a played card glides to the waste in about 250 ms; with reduced motion it does not move at all
+## the waste shows the new card at once (Version 2's way)
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "a play glides" (exit 1)
+     - C4 animations (Phase 3): a play glides 250 ms while the waste keeps its old card; freed cards turn over in 200 ms, the second 60 ms later; only transform and opacity move
+## both freed cards turn over together
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "a play glides" (exit 1)
+     - C4 animations (Phase 3): a play glides 250 ms while the waste keeps its old card; freed cards turn over in 200 ms, the second 60 ms later; only transform and opacity move
+## Undo 5's steps all at once
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "undo glides" (exit 1)
+     - C4 animations (Phase 3): undo glides the card back in 250 ms and turns covered cards face down again; Undo 5 plays its steps back one after another, 90 ms each
+## a still copy animates a box property
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "a play glides" (exit 1)
+     - C4 animations (Phase 3): a play glides 250 ms while the waste keeps its old card; freed cards turn over in 200 ms, the second 60 ms later; only transform and opacity move
+## the real card is pushed aside instead of hidden
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "412x915" (exit 1)
+     - C6 table shape at 412x915: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## pictures with reduced motion
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "reduced motion" (exit 1)
+     - C5 reduced motion (Phase 3): with reduced motion nothing animates at all: plays, turns, reveals, undo, Undo 5, a hint and a win
+## the hint's ring appears without its fade
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "a win is calm" (exit 1)
+     - C4 animations (Phase 3): a win is calm: the last card glides, then the result fades in; the hint's ring fades in
+## the result appears without its fade
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "a win is calm" (exit 1)
+     - C4 animations (Phase 3): a win is calm: the last card glides, then the result fades in; the hint's ring fades in
+## a duration written as a number
+   files: public/js/app.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-3.test.mjs (exit 1)
+     - C4 animations (Phase 3): every timing lives in MOTION, with the agreed values; no other code or style sets one
+## a transition in the stylesheet
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-3.test.mjs (exit 1)
+     - C4 animations (Phase 3): every timing lives in MOTION, with the agreed values; no other code or style sets one
+## the felt keeps no room for the panel
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "412x400|412x430|360x500" (exit 1)
+     - C6 table shape at 360x500: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+     - C6 table shape at 412x430: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+     - C6 table shape at 412x400: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## New game asks with no move made
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "New game mid-game" (exit 1)
+     - C4 game: New game mid-game needs a confirm tap, counts the deal as lost and deals the next listed deal; Keep playing changes nothing; with no move made it deals at once
+## New game does not count the deal as lost
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "New game mid-game" (exit 1)
+     - C4 game: New game mid-game needs a confirm tap, counts the deal as lost and deals the next listed deal; Keep playing changes nothing; with no move made it deals at once
+## prefs written back with the switch on
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "fresh review 8" (exit 1)
+     - C2 deals (fresh review 8, Phase 3): prefs saved with the switch off still load; every new deal comes from the list; the switch's value is written back as found
+## the game save raised to version 3 in place
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/compat.test.mjs (exit 1)
+     - C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves during a game and deletes or changes nothing
+     - C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves after a finished game and deletes or changes nothing
+     - C7 stores (Phase 3): Version 2's storage code reads everything Version 3 saves during a game and deletes or changes nothing
+     - C7 stores (Phase 3): Version 2's storage code reads everything Version 3 saves after a finished game and deletes or changes nothing
+## the new version takes over at once (no waiting, no offer)
+   files: public/sw.js
+   FAILED as expected: npx playwright test test/browser/z-offline-v2.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C7 update (Phase 3): from Version 2 to Version 3 through "Use it now"; the game, the statistics, XP and prefs are kept; the game goes on with Undo 5 and the panel; Version 3 then plays offline
+## the slim finished result on one line
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "tools bar \(Phase 2\) at 412x400" (exit 1)
+     - C6 tools bar (Phase 2) at 412x400: every message fits in the bar's line, whole, without moving anything
+
+Every mutation was caught by the tests named for it.

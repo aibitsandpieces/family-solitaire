@@ -20,6 +20,10 @@ committed): a felt table with a header strip, our new cards and blue back, the w
 stock in a band, a tools bar that slides up from a tab, no message box, a score and XP, and new icons
 for both games.
 
+Phase 3 (Version 3), after the owner played Version 2 on his Pixel: buttons always at the bottom (Undo,
+Undo 5, Hint, New game; Give up went), no words about winnable deals, and smoother animations (cards
+glide and turn over; pictures only, never in the way of a tap).
+
 Out of scope until a later phase says otherwise: levels (Phase 1b, all easy), Spider, Klondike,
 Pyramid, harder deals, a deal of the day, sound, timers, streaks or days in a row, accounts,
 servers, AI, an APK, dragging, playing the same deal again, choosing a deal number, a four-colour deck.
@@ -39,6 +43,7 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
   - `public/js/storage.js`: what is kept on the device; `public/js/stats.js`: the statistics.
   - `public/js/words.js`: every word the game shows. One file only.
   - `public/js/cards.js`: our own cards, drawn as SVG.
+  - `public/js/motion.js`: the animations and every timing (`MOTION`), Phase 3.
   - `public/js/app.js`: the screens.
   - `public/js/version.js` (the release number and date, one place) and `public/js/version-line.js`.
   - `public/sw.js` (the service worker: hand-written, with one block written by
@@ -104,7 +109,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   reachable state looked at) or "unknown". It knows the face-down cards and the stock order. "Ways to
   win" are estimated by the playouts below, not counted. Added after the fresh review: it refuses a
   limit above half the size of its set of states (2^20).
-- 2026-12-14: **Easy deals.** A deal is easy when the solver proves it can be won and a seeded player
+- 2026-12-14: **Easy deals.** (Changed 2026-12-15 by Phase 3: the switch, random deals and every word
+  about winnable deals are gone; every deal comes from the list. See "Version 3" below.) A deal is easy when the solver proves it can be won and a seeded player
   who plays whenever they can (a random playable peak card; the stock only when nothing can be played;
   mulberry32 seeded with 1,000,000 + the deal number) wins at least 100 of 200 games. With "Winnable
   deals only" on (the default), new deals are the next number in `public/data/deals.json` (the first
@@ -137,9 +143,10 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   at a time), so the worker's messages must stay compatible from version to version, as the save
   format must: the page sends `{ id, position }` (`Game.position()`) and the worker answers
   `{ id, status, first, steps }`; only add fields, never change or remove one.
-- 2026-12-14: **Undo.** One action (a play or a turn) at a time, unlimited, counted and saved. None after
+- 2026-12-14: **Undo.** (Phase 3 adds Undo 5, see below.) One action (a play or a turn) at a time, unlimited, counted and saved. None after
   the game has ended.
-- 2026-12-14: **Ending a deal.** A deal counts once a move is made. Give up (off before the first move)
+- 2026-12-14: **Ending a deal.** (Changed 2026-12-15 by Phase 3: Give up went; New game replaces New
+  deal. See "Version 3" below.) A deal counts once a move is made. Give up (off before the first move)
   and New deal in the middle of a game each need a confirm tap; with a move made they count as lost
   ("You gave up."). The finished screen keeps the final table, says the result ("You won. All 28 cards
   cleared in {n} moves.", "No more moves. {n} cards left.", "You gave up. {n} cards left.") and offers
@@ -155,7 +162,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   must keep loading every earlier save version (`test/fixtures/game-v1.json` must always load).
   Settings: `family-solitaire:prefs` version 1 `{ version, winnableOnly, nextIndex }`. A reload opens
   the game in progress or the finished game; the back arrow keeps the game and the start screen's Play
-  then reads "Continue". Phase 2 keeps version 2 (see "Score and XP" and "Stores across versions"
+  then reads "Continue". Phase 3 keeps the prefs store exactly: it ignores `winnableOnly` (the switch is
+  gone) and writes it back as it found it. Phase 2 keeps version 2 (see "Score and XP" and "Stores across versions"
   below).
 - 2026-12-14: **Statistics.** `family-solitaire:stats` version 1 `{ version, free: { played, won, lost,
   fewestMoves, wonClean }, lastCounted }`, never trimmed, checked field by field (a corrupt store starts
@@ -264,7 +272,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   no words. Fix round: `.slot.no-fit` (the reduced-motion cue) and `#stats-score-note`; tests may read
   `family-solitaire:score`. The words no longer shown were removed from `words.js` (the hooks' keys
   stay).
-- 2026-12-15: **The felt table (Phase 2).** Rules agreed at the clarify gate, then the owner's change
+- 2026-12-15: **The felt table (Phase 2).** (Phase 3 replaced the tools bar with the panel and changed
+  the short layout's numbers: see "Version 3" below.) Rules agreed at the clarify gate, then the owner's change
   ("The message box can be removed."): `docs/phases/phase-2-clarify.md`.
   - Felt: a radial gradient from #2a7339 in the middle to #20592c and #17431f at the edges, white words
     (#e3ece4 for quieter ones); the header strip rgba(0,0,0,0.30), the band 0.20, glass (the XP pill,
@@ -300,7 +309,7 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     nothing off screen, nothing overlaps (the tab included). The header (fix round): the XP pill and
     the score never shrink and use figures of one width, with smaller tiers under 440, 380 and 340 px
     wide, so 9,999,999 XP and a score of 5,510 show whole at 320, 360, 390 and 412 wide (tested).
-  - Tools: a 64x44 tab at the bottom centre opens a bar (Undo, Hint, New deal, Give up, a two-line
+  - Tools (changed 2026-12-15 by Phase 3: the tab and the bar went, see "Version 3"): a 64x44 tab at the bottom centre opens a bar (Undo, Hint, New deal, Give up, a two-line
     message line and the info line) sliding up over the empty felt in 200 ms (none with reduced
     motion); it never covers or moves a card and keeps its height for every message (tested at twelve
     sizes, 320x568 and the short phones included; the results on the finished screen). It is inert while closed and stays open until the tab is tapped; it opens by itself
@@ -363,6 +372,55 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   older versions read. `test/unit/compat.test.mjs` runs Version 1's own storage code (from 89f94bb, by
   `git archive`) against everything Version 2 saves, during a game and after one, and checks that
   nothing is deleted or changed.
+- 2026-12-15: **Version 3 (Phase 3).** Rules agreed at the clarify gate: `docs/phases/phase-3-clarify.md`.
+  - The panel: the tab and the sliding bar went. A fixed panel at the bottom, always there: the message
+    line (two lines, 15 px), the info line (13 px) and a row of four equal buttons, Undo, Undo 5, Hint,
+    New game, on the bar's dark background; 142 px high (126 on a phone upright under 530 px high).
+    The felt keeps the panel's height free under the band, so nothing ever covers or moves a card.
+    Under 470 px high upright: a slim panel, 90 px (a one-line message at 14 px, 13 under 340 wide, no
+    info line, a 52 px row; the finished result in two 13 px lines over a 44 px row), a 48 px strip and
+    tighter room round the band: no card is covered down to 360 px high (cards 32x48); below that, known,
+    the panel can cover the bottom of the band. Sideways: the panel in the right column (message, info,
+    a 2x2 grid); the start screen's Play and Statistics side by side. Sizes are unchanged from Phase 2
+    except 412x430 and 412x400, which now get 38x57 cards.
+  - Rows: Undo, Undo 5, Hint, New game; a question (its words above, then "New game" in cream and "Keep
+    playing"); finished: New game and Statistics. After "This deal cannot be won from here." Hint is
+    off until something changes ("Close" went). While a deal waits for the list New game and
+    Statistics are off, and in a question only Keep playing works.
+  - New game: with a move made it asks "Start a new game? This deal counts as lost.", then counts the
+    deal as lost (saved as "gave-up", as New deal did) and deals the next game at once; with no move
+    made it deals at once with no question (a change from Phase 1). Old saves ending "gave-up" still
+    load and say "You gave up. n cards left.". The Statistics note: "A game left with New game counts
+    as lost.".
+  - Undo 5 takes back the last five moves, or as many as there are, in one tap: the undo count goes up
+    by the number taken back, the score is worked out from the moves, a hint is cancelled; off with no
+    moves and after the end. Read out as "Undo 5, the last 5 moves".
+  - No words about winnability: the switch, its notes and the loading words went; while the list loads
+    Play and New game are simply off; if it cannot be had: "The deals could not be loaded." with "Try
+    again". Every new deal is the next from the list (all proved winnable and easy). "This deal cannot
+    be won from here." stays as a hint's answer. A test checks no screen says "winnable" or
+    "solvable".
+  - The animations (`public/js/motion.js`, every timing in `MOTION`): pictures only. The state and every
+    real box change at the tap; whatever moves is a copy in the fixed `#flying` layer, and the real
+    elements under the copies are hidden with an opacity animation for just that time. Only transform
+    and opacity animate. A play glides 250 ms on cubic-bezier(.2, .7, .2, 1) and the waste keeps its
+    old card until it lands; a stock turn slides 250 ms, turning face up at its middle; a freed card
+    turns over in 200 ms from the tap, a second one 60 ms later; undo glides back 250 ms and turns
+    covered cards face down; Undo 5 plays its steps back one after another, 90 ms each; the hint's ring
+    fades in over 150 ms; a win: the last card glides, then the result fades in over 300 ms. Every
+    animation of a tap is made at the tap (with delays), and every tap first finishes them all, so a
+    tap is never lost or delayed. Reduced motion: nothing moves or fades (the no-fit outline stays).
+    `docs/phases/phase-3-record.mjs` records any version frame by frame; the before and after strips and
+    MP4s are in `docs/phases/phase-3-screens/`.
+  - Hooks: `#panel`, `#undo-five`, `#new-game`, `#finished-new-game`, the status key `confirm-new-game`
+    (`confirm-give-up`, `confirm-new-deal`, `can-win`, `#give-up`, `#new-deal`, `#close-more`,
+    `#finished-new`, `#tools`, `#tools-tab` and `#tools-body` went); the copies in `#flying` have
+    `data-motion` (`play`, `turn`, `reveal`, `undo`, `still`) and `data-show` (a card number, `back`,
+    `empty` or `stock<n>`); `body` `data-moving` while copies run.
+  - Updates: `test/browser/z-offline-v2.spec.mjs` serves Version 2's own files (8de7475), then Version 3,
+    and proves the update keeps the game, the statistics, the score store and prefs (the 1 to 2 test now
+    serves Version 2's own files too); `compat.test.mjs` also runs Version 2's storage code against
+    Version 3's data.
 - 2026-12-14: **CI.** Unit and browser tests, the full deal list check and gitleaks (8.30.1, binary with
   its SHA-256 checked) on every push and pull request. Actions pinned to commit SHAs with the version in
   a comment; Dependabot keeps them and the npm packages up to date.
