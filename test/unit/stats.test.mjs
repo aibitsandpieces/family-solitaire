@@ -59,7 +59,7 @@ test("C5 statistics: the store is checked field by field; impossible numbers are
 test("C3 XP (Phase 2): each finished game's score is added once to the score store, with the best and the average score; the store is checked field by field", async () => {
   const { addScore, averageScore, checkScores, emptyScores } = await import("../../public/js/stats.js");
   let s = emptyScores();
-  assert.deepEqual(s, { version: 1, xp: 0, free: { bestScore: null, scoreTotal: 0, scored: 0 }, lastCounted: null });
+  assert.deepEqual(s, { version: 1, xp: 0, free: { bestScore: null, scoreTotal: 0, scored: 0 }, counted: [] });
   assert.equal(averageScore(s.free), null);
   const a = game("000000a1", "won", LINE);
   s = addScore(s, a, 1010);
@@ -68,7 +68,7 @@ test("C3 XP (Phase 2): each finished game's score is added once to the score sto
   s = addScore(s, game("000000a2", "gave-up", [20]), 10);
   s = addScore(s, game("000000a3", "lost", Array(23).fill("s")), 0);
   assert.equal(s.xp, 1020);
-  assert.equal(s.lastCounted, "000000a3");
+  assert.deepEqual(s.counted, ["000000a1", "000000a2", "000000a3"]);
   assert.deepEqual(s.free, { bestScore: 1010, scoreTotal: 1020, scored: 3 });
   assert.equal(averageScore(s.free), 340);
   assert.deepEqual(checkScores(JSON.parse(JSON.stringify(s))), s);
@@ -81,7 +81,11 @@ test("C3 XP (Phase 2): each finished game's score is added once to the score sto
     { ...s, free: { ...s.free, bestScore: 2000 } },
     { ...s, free: { ...s.free, scored: 0 } },
     { ...s, free: (({ scored, ...rest }) => rest)(s.free) },
-    { ...s, lastCounted: "nothex!!" },
+    { ...s, counted: ["nothex!!"] },
+    { ...s, counted: ["000000a1", "000000a1"] },
+    { ...s, counted: Array.from({ length: 21 }, (_, i) => i.toString(16).padStart(8, "0")) },
+    { ...s, counted: "000000a3" },
+    (({ counted, ...rest }) => ({ ...rest, lastCounted: "000000a3" }))(s),
     (({ xp, ...rest }) => rest)(s),
     { ...s, extra: 1 },
   ]) assert.equal(checkScores(bad), null, JSON.stringify(bad));
@@ -90,4 +94,28 @@ test("C3 XP (Phase 2): each finished game's score is added once to the score sto
   assert.deepEqual(Object.keys(stats).sort(), ["free", "lastCounted", "version"]);
   assert.equal(stats.version, 1);
   assert.deepEqual(Object.keys(stats.free).sort(), ["fewestMoves", "lost", "played", "wonClean", "won"].sort());
+});
+
+// Re-check R2: one game held open in two clients (two tabs, or a tab and the installed app). Client A
+// finishes it, then plays and finishes another; client B, still showing the first game, finishes it too.
+// A guard that kept only the last id would add the first game twice; the last 20 ids add it once.
+test("C3 XP (re-check R2): a game finished in two clients adds its score to the XP once", async () => {
+  const { addScore, checkScores, emptyScores, COUNTED_KEPT } = await import("../../public/js/stats.js");
+  const shared = game("0000c0de", "won", LINE);
+  let stored = emptyScores();
+  stored = addScore(stored, shared, 1010); // client A finishes the shared game
+  stored = addScore(stored, game("0000a002", "gave-up", [20]), 10); // client A, its next game
+  const fromB = addScore(stored, shared, 1010); // client B finishes the same game later
+  assert.equal(fromB, stored, "the shared game is not added again");
+  assert.equal(fromB.xp, 1020);
+  assert.equal(fromB.free.scored, 2);
+  // the ids kept are the last COUNTED_KEPT, oldest dropped first
+  assert.equal(COUNTED_KEPT, 20);
+  let s = emptyScores();
+  for (let i = 0; i < 25; i += 1) s = addScore(s, game(i.toString(16).padStart(8, "0"), "gave-up", [20]), 10);
+  assert.equal(s.counted.length, 20);
+  assert.equal(s.counted[0], "00000005");
+  assert.equal(s.counted.at(-1), "00000018");
+  assert.deepEqual(checkScores(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(addScore(s, game("00000018", "gave-up", [20]), 10), s);
 });

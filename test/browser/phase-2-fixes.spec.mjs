@@ -55,7 +55,7 @@ test("C4 deals (fix round 2): New deal on the finished screen with no list goes 
 for (const width of [320, 360, 390, 412]) {
   test(`C3 header (fix round 3) at ${width} px wide: 9,999,999 XP and a score of 5,510 show whole, with nothing cut or past the screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 568 });
-    const scores = { version: 1, xp: 9_999_999, free: { bestScore: 1010, scoreTotal: 1010, scored: 1 }, lastCounted: "ffffffff" };
+    const scores = { version: 1, xp: 9_999_999, free: { bestScore: 1010, scoreTotal: 1010, scored: 1 }, counted: ["ffffffff"] };
     await openWith(page, { [GAME_KEY]: record(1_000_000, []), [SCORE_KEY]: scores });
     await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
     await expect(page.locator("#xp-text")).toHaveText("9,999,999 XP");
@@ -157,4 +157,47 @@ test("C5 statistics (fix round 15): under the score rows a plain line says XP an
   await expect(page.locator("#stats-score-note")).toHaveClass(/\bmuted\b/);
   const [rows, note] = await page.evaluate(() => ["stats-rows", "stats-score-note"].map((id) => document.getElementById(id).getBoundingClientRect()));
   expect(note.top).toBeGreaterThanOrEqual(rows.bottom);
+});
+
+// Re-check R1: while a new deal waits for the list, the finished screen's Statistics is off (as New deal
+// is), and opening Statistics from the start screen drops the waiting deal.
+async function holdList(page) {
+  let release;
+  const held = new Promise((r) => (release = r));
+  await page.route("**/data/deals.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  return () => release();
+}
+
+test("C4 deals (re-check R1): while a new deal waits for the list, the finished screen's Statistics is off; the deal goes on when the list comes", async ({ page }) => {
+  const release = await holdList(page);
+  await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
+  await expect(page.locator("#finished-stats")).toBeEnabled();
+  await page.locator("#finished-new").click();
+  await expect(page.locator("#finished-new")).toBeDisabled();
+  await expect(page.locator("#finished-stats")).toBeDisabled();
+  release();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
+  await expect(table(page)).toHaveAttribute("data-moves", "0");
+  await expect(table(page)).toHaveAttribute("data-state", "playing");
+});
+
+test("C4 deals (re-check R1): opening Statistics while a deal waits for the list drops the deal; nothing is dealt when the list comes", async ({ page }) => {
+  const release = await holdList(page);
+  await openWith(page, {});
+  await page.locator("#play").click();
+  await expect(page.locator("#deal-error")).toHaveAttribute("data-state", "loading");
+  await page.locator("#open-stats").click();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "stats");
+  release();
+  await page.waitForResponse("**/data/deals.json");
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "stats");
+  expect(await page.evaluate((k) => localStorage.getItem(k), GAME_KEY)).toBeNull();
+  await page.locator("#back").click();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
+  await expect(page.locator("#deal-error")).toBeHidden();
+  await expect(page.locator("#play")).toBeEnabled();
 });

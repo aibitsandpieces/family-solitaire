@@ -105,7 +105,7 @@ test("C5 statistics (fresh review 5): a game counted in another tab is never ove
   await expect(table(page)).toHaveAttribute("data-state", "gave-up");
   expect((await savedStats(page)).free).toEqual({ played: 2, won: 1, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
   // (Phase 2: tab B's 10 points added to tab A's 1,010, in the score store)
-  expect(await savedScores(page)).toEqual({ version: 1, xp: 1020, free: { bestScore: 1010, scoreTotal: 1020, scored: 2 }, lastCounted: "0000000b" });
+  expect(await savedScores(page)).toEqual({ version: 1, xp: 1020, free: { bestScore: 1010, scoreTotal: 1020, scored: 2 }, counted: ["0000000a", "0000000b"] });
   await expect(page.locator("#xp-text")).toHaveText("1,020 XP");
   await page.locator("#finished-stats").click();
   await expect(page.locator('#stats-rows [data-row="played"] dd')).toHaveText("2");

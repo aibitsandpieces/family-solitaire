@@ -122,7 +122,12 @@ test("C5 statistics: scripted games (a clean win, a win with a hint, a win with 
   await page.reload();
   expect((await savedStats(page)).free).toEqual({ played: 6, won: 3, lost: 3, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
   // (Phase 2 fix round: XP and the scores in their own store)
-  expect(await savedScores(page)).toEqual({ version: 1, xp, free: { bestScore: 1010, scoreTotal: xp, scored: 6 }, lastCounted: (await savedStats(page)).lastCounted });
+  const scores = await savedScores(page);
+  expect(scores).toMatchObject({ version: 1, xp, free: { bestScore: 1010, scoreTotal: xp, scored: 6 } });
+  // (re-check R2: the last games counted, oldest first; six games, six ids)
+  expect(scores.counted).toHaveLength(6);
+  expect(new Set(scores.counted).size).toBe(6);
+  expect(scores.counted.at(-1)).toBe((await savedStats(page)).lastCounted);
 });
 
 test("C5 statistics: a game that ended just before the page closed (saved as finished, not yet counted) is counted once on the next start", async ({ page }) => {
@@ -131,7 +136,7 @@ test("C5 statistics: a game that ended just before the page closed (saved as fin
   await page.reload();
   await page.reload();
   expect((await savedStats(page)).free).toEqual({ played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0 });
-  expect(await savedScores(page)).toEqual({ version: 1, xp: 10, free: { bestScore: 10, scoreTotal: 10, scored: 1 }, lastCounted: "00000009" });
+  expect(await savedScores(page)).toEqual({ version: 1, xp: 10, free: { bestScore: 10, scoreTotal: 10, scored: 1 }, counted: ["00000009"] });
   expect((await savedStats(page)).lastCounted).toBe("00000009");
   await expect(slot(page, 20)).toHaveAttribute("data-face", "gone");
 });
