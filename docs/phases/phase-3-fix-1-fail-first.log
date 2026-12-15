@@ -1,0 +1,50 @@
+Phase 3 fix round fail-first run, 2026-12-15T07:58:14.719Z, 11 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## 1 the gliding copies made first, under the turning ones
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "drawn above" (exit 1)
+     - C4 animations (fix round 1): a gliding card is always drawn above every card turning over, on a play and on an undo
+## 2 no pictures at all (the shape test must not pass emptily)
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "412x915" (exit 1)
+     - C6 table shape at 412x915: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## 3 an empty place has no copy while its card is away
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "stepped 8 ms" (exit 1)
+     - C4 animations (fix round 3): stepped 8 ms at a time, every place shows exactly one thing (the real card or one copy) and a turning card one side
+## 3 a turning place also keeps a clear copy
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "stepped 8 ms" (exit 1)
+     - C4 animations (fix round 3): stepped 8 ms at a time, every place shows exactly one thing (the real card or one copy) and a turning card one side
+## 3 the copies are never taken away
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "after quick taps" (exit 1)
+     - C4 animations (fix round 3): after quick taps and a wait, #flying is empty and every card, the waste, the stock and the message are fully shown
+## 4 a taller slim panel
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "360x356" (exit 1)
+     - C6 table shape at 360x356: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## 5 no smallest tier for the buttons
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "one line" (exit 1)
+     - C1 buttons (fix round 5): every button's words stay on one line at 320, 360, 390 and 412 px wide, in every row
+## 6 Undo works behind a question
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "do nothing while a question" (exit 1)
+     - C1 rows (fix rounds 6 and 8): Undo and Undo 5 do nothing while a question shows; Hint is off while a deal waits for the list
+## 7 a resize leaves the pictures running
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "size ends the pictures" (exit 1)
+     - C4 animations (fix round 7): a change of the window's size ends the pictures at once
+## 8 Hint on while a deal waits
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "do nothing while a question" (exit 1)
+     - C1 rows (fix rounds 6 and 8): Undo and Undo 5 do nothing while a question shows; Hint is off while a deal waits for the list
+## 9 the slim finished row with no room to spare
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "2 px to spare" (exit 1)
+     - C1 panel (fix round 9): the slim finished row keeps 2 px to spare
+
+Every mutation was caught by the tests named for it.
