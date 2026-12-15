@@ -3,8 +3,9 @@
 // file holds words of its own.
 
 export const APP = {
-  name: "Family solitaire",
-  shortName: "Family solitaire",
+  // (Phase 4, the owner's choice on 15 December 2026: the home-screen app is called just "Solitaire")
+  name: "Solitaire",
+  shortName: "Solitaire",
   description: "A calm TriPeaks solitaire game.",
   game: "TriPeaks",
 };

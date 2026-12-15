@@ -74,7 +74,7 @@ async function check() {
     const expectedFiles = sw.ok ? listedFiles(await sw.text()) : 0;
     const manifestResponse = await fetch(new URL("manifest.webmanifest", url), { cache: "no-store" });
     const manifest = manifestResponse.ok ? await manifestResponse.json().catch(() => null) : null;
-    const manifestOk = Boolean(manifest?.name === "Family solitaire" && manifest.display === "standalone" && manifest.icons?.length === 4);
+    const manifestOk = Boolean(manifest?.name === "Solitaire" && manifest.display === "standalone" && manifest.icons?.length === 4);
     // the vendored licence files are shown as text (a vercel.json rule), not downloaded
     const licence = await fetch(new URL("vendor/inter@5.3.1/LICENSE", url), { cache: "no-store" });
     const licenceText = licence.ok && /^text\/plain/.test(licence.headers.get("content-type") ?? "");
