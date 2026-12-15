@@ -181,3 +181,17 @@ Changes to earlier tests in this round, all following from the fixes: the score,
 and review-fixes unit tests went back to Version 1's versions where the save and the statistics went
 back to their Version 1 shape, with a new score store test; the browser tests read XP from the score
 store; the message test checks the results on the finished screen (where they show).
+
+## After the re-check (2026-12-15)
+
+The re-check's verdict: merge, after two small fixes, done before release because the score store's
+shape is new:
+
+- R1: while a new deal waits for the list, the finished screen's Statistics is off (as New deal is),
+  and opening Statistics calls cancelWaitingDeal(), so a deal waiting from the start screen is dropped.
+- R2: `family-solitaire:score` (still version 1, not yet released) keeps the ids of the last 20 games
+  added (`counted`, oldest first) instead of one `lastCounted`, so a game finished in two clients adds
+  its XP once. The statistics keep Version 1's shape, so their double count across two clients is
+  recorded in CLAUDE.md as known.
+- N1: recorded in CLAUDE.md: a game finished under Version 1 and still on screen at the update gets its
+  score added at Version 2's first start. N2 and N3 are left, as asked.

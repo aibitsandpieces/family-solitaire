@@ -311,7 +311,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     round): a deal being dealt, the result, a confirm question, a hint, then the list's failure; the
     failure's line is cleared by Give up, Hint, Undo and any move. A New deal that cannot get the list
     on the finished screen goes to the start screen, which says why with Try again (as in Version 1);
-    the finished game stays saved.
+    the finished game stays saved. While a deal waits for the list, the finished screen's New deal and
+    Statistics are off, and opening Statistics from anywhere drops the waiting deal (re-check R1).
   - No message box (the owner's change): "This deal can be won." is no longer shown on the table; a
     card that does not fit gives no words, only a 150 ms shake of its drawing (with reduced motion: no
     movement, a 3 px dark outline on the card for 300 ms; neither is announced); a hint that plays or turns shows the ring alone, its words in `#announce` (aria-live) for
@@ -342,10 +343,16 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   never saved, only worked out from the moves (a version 3 with the score was tried during the build
   and dropped before release). Statistics (changed in the fix round): `family-solitaire:stats` stays
   version 1 exactly; XP and the scores are in a new key, `family-solitaire:score` version 1 `{ version,
-  xp, free: { bestScore, scoreTotal, scored }, lastCounted }`, checked field by field (a corrupt one
-  starts again), with its own lastCounted guard and the newest copy (more games scored) used, under the
-  same rules as the statistics: a finished game with a move is added to both, once each, at the same
-  moment. Missing: XP 0 and no scores (games before Version 2 kept none). XP may be more than free
+  xp, free: { bestScore, scoreTotal, scored }, counted }`, checked field by field (a corrupt one starts
+  again), with the newest copy (more games scored) used, under the same rules as the statistics: a
+  finished game with a move is added to both at the same moment. `counted` (re-check R2, before
+  release) is the ids of the last 20 games added, oldest first, so a game held open in two clients (two
+  tabs, or a tab and the installed app) and finished in both adds its score once. Known: the
+  statistics keep Version 1's shape with one `lastCounted`, so that same game can be counted twice in
+  the statistics (played, won or lost) when another game was counted in between; the XP is not.
+  Known (N1): a game finished under Version 1 and still on screen when Version 2 takes over is counted
+  in the score store at Version 2's first start (it is still the saved finished game), so its score
+  is added to the XP then. Missing: XP 0 and no scores (games before Version 2 kept none). XP may be more than free
   play's total (levels will add theirs). Statistics shows total XP, best score and average score
   (rounded) under the Phase 1 rows, with the muted line "XP and scores are counted from Version 2 on."
   "score" is no longer a banned word. Version 2.
