@@ -367,6 +367,7 @@ function renderActions() {
   // while a new deal waits for the list, only Keep playing can be pressed in the confirm row
   ui.buttons.confirmYes.disabled = dealing;
   ui.buttons.finishedNew.disabled = dealing;
+  ui.buttons.finishedStats.disabled = dealing; // (re-check R1) off while a deal waits, as New deal is
   $("actions").dataset.row = row;
   const open = barOpen();
   ui.tools.dataset.open = String(open);
@@ -757,6 +758,7 @@ function giveUp() {
 }
 
 function openStats(from) {
+  cancelWaitingDeal(); // leaving for Statistics drops a deal still waiting for the list
   statsFrom = from;
   screen = "stats";
   render();
