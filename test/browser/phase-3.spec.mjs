@@ -323,7 +323,8 @@ test("C1 buttons (fix round 5): every button's words stay on one line at 320, 36
     rows.push(await oneLine());
     await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
     rows.push(await oneLine());
-    expect(rows.map((r) => r.map((b) => b.words))).toEqual([["Undo", "Undo 5", "Hint", "New game"], ["New game", "Keep playing"], ["New game", "Statistics"]]);
+    // (Phase 4, agreed: the new order of the first row)
+    expect(rows.map((r) => r.map((b) => b.words))).toEqual([["New game", "Hint", "Undo 5", "Undo"], ["New game", "Keep playing"], ["New game", "Statistics"]]);
     for (const b of rows.flat()) expect(b.fits, `${b.words} at ${width}`).toBe(true);
   }
 });

@@ -81,11 +81,11 @@ test("C2 deals (fresh review 4): a list that never comes is given up after 10 se
 
 test("C6 look (fresh review 3): no pull-to-refresh: overscroll is off on the page and on everything that scrolls", async ({ page }) => {
   await openWith(page, {});
-  const found = await page.evaluate(() => ["html", "body", ".start", ".stats"].map((sel) => [sel, getComputedStyle(document.querySelector(sel)).overscrollBehaviorY]));
-  expect(found).toEqual([["html", "none"], ["body", "none"], [".start", "none"], [".stats", "none"]]);
+  const found = await page.evaluate(() => ["html", "body", ".start", ".stats", ".settings"].map((sel) => [sel, getComputedStyle(document.querySelector(sel)).overscrollBehaviorY]));
+  expect(found).toEqual([["html", "none"], ["body", "none"], [".start", "none"], [".stats", "none"], [".settings", "none"]]); // (Phase 4: Settings)
   // and these are the only things that scroll
   const scrollers = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((el) => ["auto", "scroll"].includes(getComputedStyle(el).overflowY)).map((el) => el.id || el.className));
-  expect(scrollers.sort()).toEqual(["start", "stats"]); // (Phase 2: the message card is gone)
+  expect(scrollers.sort()).toEqual(["settings", "start", "stats"]); // (Phase 2: the message card is gone; Phase 4: Settings)
 });
 
 test("C5 statistics (fresh review 5): a game counted in another tab is never overwritten by this tab's older numbers", async ({ page, context }) => {
@@ -141,20 +141,19 @@ const RESULTS = [
   `${fill(RESULT.gaveUp, { left: 27 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
 ];
 
-// Sets each text as the panel's message and checks that it fits its line whole, and that the line, the
-// info line (when shown) and the buttons (at least 44 px) fit the panel (Phase 3: the panel).
+// Sets each text as the panel's message and checks that it fits its line whole, and that the line and
+// the buttons (at least 44 px) fit the panel (Phase 3: the panel; Phase 4, agreed: the info line went).
 async function checkMessages(page, texts) {
   const bar = await page.locator("#panel").boundingBox();
   for (const text of texts) {
-    const r = await page.evaluate(([t, info]) => {
+    const r = await page.evaluate(([t]) => {
       const status = document.getElementById("status");
       status.textContent = t;
-      document.getElementById("game-info").textContent = info;
       const body = document.getElementById("panel");
       const buttons = document.getElementById("actions").getBoundingClientRect();
       const inBar = body.scrollHeight <= body.clientHeight + 0.5 && buttons.bottom <= body.getBoundingClientRect().bottom + 0.5 && buttons.height >= 44;
       return { fits: status.scrollHeight <= status.clientHeight + 0.5 && status.scrollWidth <= status.clientWidth + 0.5 && inBar };
-    }, [text, fill(GAME.info, { moves: 51, undos: 999, hints: 999 })]);
+    }, [text]);
     expect(r.fits, `${text}`).toBe(true);
     expect(await page.locator("#panel").boundingBox()).toEqual(bar);
   }

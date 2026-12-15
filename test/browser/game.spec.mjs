@@ -4,7 +4,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { Game } from "../../public/js/rules.js";
-import { DEAL6_LINE, losingMoves, move, openTools, openWith, playMoves, record, savedGame, slot, startFresh, table, tool, PREFS_KEY, GAME_KEY } from "./helpers.mjs";
+import { DEAL6_LINE, dealRows, GAME_KEY, losingMoves, move, openTools, openWith, playMoves, PREFS_KEY, record, savedGame, slot, startFresh, table, tool } from "./helpers.mjs";
 import { scoreOf } from "../../public/js/score.js";
 
 const LIST = JSON.parse(readFileSync(new URL("../../public/data/deals.json", import.meta.url), "utf8")).deals;
@@ -76,7 +76,8 @@ test("C1 game: undo takes back one move at a time and is counted; it is off with
   await expect(table(page)).toHaveAttribute("data-moves", "1");
   await expect(slot(page, 27)).toHaveAttribute("data-face", "up");
   await expect(table(page)).toHaveAttribute("data-undos", "1");
-  await expect(page.locator("#game-info")).toHaveText("Moves 1, undos 1, hints 0");
+  // (Phase 4, agreed: the info line went; its numbers are on Statistics' "This deal" rows)
+  expect(await dealRows(page)).toEqual({ deal: "6", moves: "1", undos: "1", hints: "0" });
   expect((await savedGame(page)).undos).toBe(1);
 });
 

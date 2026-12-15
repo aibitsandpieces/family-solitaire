@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { Game } from "../../public/js/rules.js";
 import { scoreOf } from "../../public/js/score.js";
-import { DEAL6_LINE, GAME_KEY, losingMoves, move, openWith, playMoves, record, savedGame, savedScores, savedStats, slot, startFresh, table, tool } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, dealRows, losingMoves, move, openWith, playMoves, record, savedGame, savedScores, savedStats, slot, startFresh, table, tool } from "./helpers.mjs";
 
 const V1 = JSON.parse(readFileSync(new URL("../fixtures/game-v1.json", import.meta.url), "utf8"));
 
@@ -15,7 +15,6 @@ async function snapshot(page) {
     slots: [...document.querySelectorAll("#table .slot")].map((s) => `${s.dataset.face}:${s.dataset.card ?? ""}`),
     stock: document.getElementById("stock").dataset.left,
     waste: document.getElementById("waste").dataset.card,
-    info: document.getElementById("game-info").textContent,
     screen: document.body.dataset.screen,
   }));
 }
@@ -30,9 +29,13 @@ test("C4 saving: a game reloaded mid-way is exactly as it was, undo and hint cou
   const before = await snapshot(page);
   expect(before.table.undos).toBe("1");
   expect(before.table.hints).toBe("1");
+  // (Phase 4, agreed: the info line went; its numbers are on Statistics' "This deal" rows)
+  const rows = await dealRows(page);
+  expect(rows).toEqual({ deal: "6", moves: "9", undos: "1", hints: "1" });
   await page.reload();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
   expect(await snapshot(page)).toEqual(before);
+  expect(await dealRows(page)).toEqual(rows);
 });
 
 test("C4 saving: the committed version 1 save loads as it was saved", async ({ page }) => {
@@ -40,7 +43,7 @@ test("C4 saving: the committed version 1 save loads as it was saved", async ({ p
   await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
   await expect(table(page)).toHaveAttribute("data-deal", "6");
   await expect(table(page)).toHaveAttribute("data-moves", String(V1.moves.length));
-  await expect(page.locator("#game-info")).toHaveText(`Moves ${V1.moves.length}, undos 2, hints 1`);
+  expect(await dealRows(page)).toEqual({ deal: "6", moves: String(V1.moves.length), undos: "2", hints: "1" }); // (Phase 4, agreed)
   expect(await savedGame(page)).toEqual(V1);
 });
 
