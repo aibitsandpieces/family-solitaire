@@ -249,6 +249,23 @@ test("C2 week's end (Phase 5): an unfinished level game of a closed week found l
   expect(await page.locator("body").innerText()).not.toMatch(/lost|gave up|sorry|missed|expired/i);
 });
 
+test("C2 week's end (Phase 5): a board left unfinished on screen across the week's end is removed quietly when the player goes back to the levels, counted nowhere", async ({ page }) => {
+  await at(page, "2027-01-10T23:50:00Z");
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1]]) });
+  await openLevels(page);
+  await boardButton(page, 1, 2).click();
+  await playMoves(page, ["s", "s"]);
+  await at(page, "2027-01-11T00:01:00Z");
+  await playMoves(page, ["s"]); // the game goes on, uninterrupted
+  await page.locator("#back").click();
+  await expect(page.locator("#levels")).toHaveAttribute("data-week", "4");
+  await expect(page.locator("#levels-new-week")).toHaveText(LEVELS.newWeek);
+  expect(await read(page, LEVEL_GAME_KEY)).toBeNull();
+  expect((await readJson(page, LEVELS_KEY)).games.played).toBe(0);
+  expect(await read(page, SCORING_KEY)).toBeNull();
+  await expect(boardButton(page, 1, 2)).toHaveAttribute("data-playing", "false");
+});
+
 // ---- C3: themes change names and look, never progress ----
 
 test("C3 themes (Phase 5): switching theme mid-week changes the level names, the pictures and the game's line; the progress stays byte for byte", async ({ page }) => {

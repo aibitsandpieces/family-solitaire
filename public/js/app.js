@@ -1456,6 +1456,7 @@ function goBack() {
   if (screen === "stats") screen = statsFrom;
   else if ((board && isLevel()) || screen === "level-done") {
     markLevelScreen(false);
+    current = null; // (a level game of a closed week, left unfinished, is then removed by catchUpWeek)
     newWeekNote = catchUpWeek() || newWeekNote;
     screen = "levels";
   } else {
@@ -1471,6 +1472,7 @@ function toLevels() {
   if (flushCelebration()) return;
   stopCelebrations();
   markLevelScreen(false);
+  current = null;
   newWeekNote = catchUpWeek() || newWeekNote;
   screen = "levels";
   render();
