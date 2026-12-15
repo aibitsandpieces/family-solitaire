@@ -9,14 +9,13 @@ import { DEAL6_LINE, GAME_KEY, PREFS_KEY, move, openTools, openWith, playMoves, 
 const V1 = JSON.parse(readFileSync(new URL("../fixtures/game-v1.json", import.meta.url), "utf8"));
 const errorBox = (page) => page.locator("#deal-error");
 
-test("C2 deals (fresh review 2): when the list of winnable deals cannot be loaded, nothing is dealt and the start screen says so; Try again deals once it can", async ({ page }) => {
+test("C2 deals (fresh review 2): when the list of deals cannot be loaded, nothing is dealt and the start screen says so; Try again deals once it can", async ({ page }) => {
   let blocked = true;
   await page.route("**/data/deals.json", (route) => (blocked ? route.abort() : route.continue()));
   await openWith(page, {});
-  await expect(page.locator("#winnable-only")).toBeChecked();
   await page.locator("#play").click();
   await expect(errorBox(page)).toHaveAttribute("data-state", "failed");
-  await expect(page.locator("#deal-error-text")).toHaveText("The list of winnable deals could not be loaded.");
+  await expect(page.locator("#deal-error-text")).toHaveText("The deals could not be loaded."); // (Phase 3 words)
   await expect(page.locator("#deal-retry")).toHaveText("Try again");
   await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
   expect(await page.evaluate((k) => localStorage.getItem(k), GAME_KEY)).toBeNull(); // nothing dealt
@@ -27,16 +26,15 @@ test("C2 deals (fresh review 2): when the list of winnable deals cannot be loade
   await page.locator("#deal-retry").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
   await expect(table(page)).toHaveAttribute("data-deal", "6");
-  await expect(page.locator("#status")).toHaveAttribute("data-message", "can-win");
+  await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt"); // (Phase 3: "can-win" went)
   await playMoves(page, [20]);
   blocked = true;
   await page.reload();
-  await tool(page, "new-deal");
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
-  // (Phase 2, the owner's change: on the game screen the failure is said in the tools bar)
+  // (Phase 2, the owner's change: on the game screen the failure is said in the message line)
   await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
-  await expect(page.locator("#status")).toHaveText("The list of winnable deals could not be loaded.");
-  await expect(page.locator("#tools")).toHaveAttribute("data-open", "true");
+  await expect(page.locator("#status")).toHaveText("The deals could not be loaded.");
   await page.locator("#back").click();
   await expect(errorBox(page)).toHaveAttribute("data-state", "failed");
   await expect(page.locator("#play")).toHaveText("Continue");
@@ -61,7 +59,7 @@ test("C2 deals (fresh review 4): two quick taps on Play while the list is on its
   });
   await expect(page.locator("#play")).toBeDisabled();
   await expect(errorBox(page)).toHaveAttribute("data-state", "loading");
-  await expect(page.locator("#deal-error-text")).toHaveText("Getting the list of winnable deals...");
+  await expect(errorBox(page)).toBeHidden(); // (Phase 3: Play simply waits, turned off, with no words)
   release();
   await expect(table(page)).toHaveAttribute("data-deal", "6");
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).nextIndex, PREFS_KEY)).toBe(1);
@@ -99,31 +97,34 @@ test("C5 statistics (fresh review 5): a game counted in another tab is never ove
   await move(other, DEAL6_LINE.at(-1));
   await expect(other.locator("#table")).toHaveAttribute("data-state", "won");
   expect((await savedStats(page)).free.played).toBe(1);
-  // tab B gives up its own game
-  await tool(page, "give-up");
+  // tab B leaves its own game with New game (Phase 3: Give up went), which counts it as lost
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
-  await expect(table(page)).toHaveAttribute("data-state", "gave-up");
+  await expect(table(page)).toHaveAttribute("data-moves", "0");
   expect((await savedStats(page)).free).toEqual({ played: 2, won: 1, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
   // (Phase 2: tab B's 10 points added to tab A's 1,010, in the score store)
   expect(await savedScores(page)).toEqual({ version: 1, xp: 1020, free: { bestScore: 1010, scoreTotal: 1020, scored: 2 }, counted: ["0000000a", "0000000b"] });
   await expect(page.locator("#xp-text")).toHaveText("1,020 XP");
-  await page.locator("#finished-stats").click();
+  await page.locator("#back").click();
+  await page.locator("#open-stats").click();
   await expect(page.locator('#stats-rows [data-row="played"] dd')).toHaveText("2");
 });
 
-test("C2 deals (fresh review 8): \"This deal can be won.\" only for a deal picked from the list, even when another way gives a listed number", async ({ page }) => {
-  // switch off: a random number that happens to be in the list (6) makes no claim
-  await page.addInitScript(() => (Math.random = () => 5.5 / 1_000_000));
+// (Phase 3: the switch and random deals went, and so did "This deal can be won." and its hook. What is
+// left of this test: old prefs with the switch off still load, deals then come from the list, and the
+// prefs keep the switch's value as they found it; old saves load with fromList as saved.)
+test("C2 deals (fresh review 8, Phase 3): prefs saved with the switch off still load; every new deal comes from the list; the switch's value is written back as found", async ({ page }) => {
   await openWith(page, { [PREFS_KEY]: { version: 1, winnableOnly: false, nextIndex: 0 } });
   await page.locator("#play").click();
   await expect(table(page)).toHaveAttribute("data-deal", "6");
-  await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt");
-  expect((await savedGame(page)).fromList).toBe(false);
-  // a version 1 save (no fromList) makes no claim; a version 2 save from the list does
+  expect((await savedGame(page)).fromList).toBe(true);
+  expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), PREFS_KEY)).toEqual({ version: 1, winnableOnly: false, nextIndex: 1 });
+  // a version 1 save (no fromList) and a version 2 save with fromList false still load and play
   await openWith(page, { [GAME_KEY]: { ...V1, moves: [] } });
   await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt");
-  await openWith(page, { [GAME_KEY]: { ...V1, version: 2, moves: [], fromList: true } });
-  await expect(page.locator("#status")).toHaveAttribute("data-message", "can-win");
+  await openWith(page, { [GAME_KEY]: { ...V1, version: 2, moves: [], fromList: false } });
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
+  expect((await savedGame(page)).fromList).toBe(false);
 });
 
 const IN_GAME = [
@@ -131,10 +132,8 @@ const IN_GAME = [
   HINT.lost,
   HINT.none,
   HINT.looking,
-  GAME.confirmNewDeal,
-  GAME.confirmGiveUp,
+  GAME.confirmNewGame,
   DEALS.failed,
-  DEALS.loading,
 ];
 const RESULTS = [
   `${fill(RESULT.won, { moves: 51 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
@@ -142,22 +141,22 @@ const RESULTS = [
   `${fill(RESULT.gaveUp, { left: 27 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
 ];
 
-// Sets each text as the bar's message and checks that it fits its line whole, and that the line, the
-// info line (when shown) and the buttons (at least 44 px) fit the bar.
+// Sets each text as the panel's message and checks that it fits its line whole, and that the line, the
+// info line (when shown) and the buttons (at least 44 px) fit the panel (Phase 3: the panel).
 async function checkMessages(page, texts) {
-  const bar = await page.locator("#tools").boundingBox();
+  const bar = await page.locator("#panel").boundingBox();
   for (const text of texts) {
     const r = await page.evaluate(([t, info]) => {
       const status = document.getElementById("status");
       status.textContent = t;
       document.getElementById("game-info").textContent = info;
-      const body = document.getElementById("tools-body");
+      const body = document.getElementById("panel");
       const buttons = document.getElementById("actions").getBoundingClientRect();
       const inBar = body.scrollHeight <= body.clientHeight + 0.5 && buttons.bottom <= body.getBoundingClientRect().bottom + 0.5 && buttons.height >= 44;
       return { fits: status.scrollHeight <= status.clientHeight + 0.5 && status.scrollWidth <= status.clientWidth + 0.5 && inBar };
     }, [text, fill(GAME.info, { moves: 51, undos: 999, hints: 999 })]);
     expect(r.fits, `${text}`).toBe(true);
-    expect(await page.locator("#tools").boundingBox()).toEqual(bar);
+    expect(await page.locator("#panel").boundingBox()).toEqual(bar);
   }
 }
 
@@ -184,7 +183,7 @@ test("C6 table (fresh review 1): on short and sideways screens a peak card is ne
     await openWith(page, { [GAME_KEY]: record(6, []) });
     const r = await page.evaluate(() => {
       const card = document.querySelector('#table .slot[data-slot="18"]').getBoundingClientRect();
-      const parts = ["#table", "#stock", "#waste", "#tools"].map((s) => document.querySelector(s).getBoundingClientRect());
+      const parts = ["#table", "#stock", "#waste", "#panel"].map((s) => document.querySelector(s).getBoundingClientRect());
       return { w: card.width, h: card.height, inside: parts.every((b) => b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight) };
     });
     expect(r.w, `${width}x${height}`).toBeGreaterThanOrEqual(32);
@@ -213,9 +212,9 @@ test("C4 deals (second fix round, A): Keep playing cancels a New deal that waits
     await route.continue();
   });
   await openWith(page, { [GAME_KEY]: record(7, ["s"], { id: "0000000c" }) });
-  await tool(page, "new-deal");
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
-  await expect(page.locator("#status")).toHaveText("Getting the list of winnable deals...");
+  await expect(page.locator("#status")).toHaveText(""); // (Phase 3: no words while the list loads)
   await expect(page.locator("#status")).toHaveAttribute("data-message", "deal-loading");
   await expect(page.locator("#confirm-yes")).toBeDisabled();
   await expect(page.locator("#confirm-no")).toBeEnabled();
@@ -229,8 +228,8 @@ test("C4 deals (second fix round, A): Keep playing cancels a New deal that waits
   await expect(table(page)).toHaveAttribute("data-moves", "2");
   expect(await savedGame(page)).toMatchObject({ id: "0000000c", deal: 7, moves: ["s", "s"], result: null });
   expect(await page.evaluate(() => localStorage.getItem("family-solitaire:stats"))).toBeNull();
-  // the list is here now: New deal works as before
-  await tool(page, "new-deal");
+  // the list is here now: New game works as before
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
   await expect(table(page)).toHaveAttribute("data-deal", "6");
   expect((await savedStats(page)).free.played).toBe(1);
@@ -240,7 +239,7 @@ test("C4 deals (second fix round, A): after the list fails, Try again is never o
   let blocked = true;
   await page.route("**/data/deals.json", (route) => (blocked ? route.abort() : route.continue()));
   await openWith(page, { [GAME_KEY]: record(7, ["s"], { id: "0000000d" }) });
-  await tool(page, "new-deal");
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
   await expect(page.locator("#status")).toHaveAttribute("data-message", "deal-failed");
   await page.locator("#back").click();
@@ -276,9 +275,9 @@ for (const kind of ["full", "blocked"]) {
       await page.locator("#play").click();
       await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
       await playMoves(page, ["s"]);
-      await tool(page, "give-up");
+      await tool(page, "new-game"); // (Phase 3: New game replaced Give up; the deal counts as lost)
       await page.locator("#confirm-yes").click();
-      await expect(table(page)).toHaveAttribute("data-state", "gave-up");
+      await expect(table(page)).toHaveAttribute("data-moves", "0");
       await page.locator("#back").click();
     }
     await page.locator("#open-stats").click();

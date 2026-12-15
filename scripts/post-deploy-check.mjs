@@ -63,10 +63,7 @@ async function check() {
     if (slot === undefined) await page.locator("#stock").click();
     else await page.locator(`#table .slot[data-slot="${slot}"]`).click();
     await page.waitForFunction((n) => document.getElementById("table").dataset.moves === String(n), game.moves.length + 1, { timeout: 10_000 });
-    // (Phase 2: the game's buttons are in the tools bar, opened from the tab at the bottom; on a
-    // screen turned sideways it is always open)
-    if ((await page.locator("#tools").getAttribute("data-open")) !== "true") await page.locator("#tools-tab").click();
-    await page.locator("#tools[data-open=true]").waitFor({ state: "attached", timeout: 5_000 });
+    // (Phase 3: the buttons are always in the panel at the bottom; any card's animation is let finish)
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
     await page.locator("#hint-button").click();
     await page.waitForFunction(() => document.getElementById("status").dataset.message !== "hint-looking", null, { timeout: 20_000 });

@@ -2,23 +2,25 @@
 // hint (1); a failed New deal on the finished screen goes to the start screen, which says why (2); the
 // XP and the score always show whole (3, 11); #status is read out (6); with reduced motion a card that
 // does not fit gets a short dark outline instead of the shake (7); closing the bar while a hint is
-// being worked out cancels the hint (10); Statistics says from when the scores are counted (15).
+// being worked out cancels the hint (10; Phase 3: the bar went, so New game does it); Statistics says
+// from when the scores are counted (15).
 import { test, expect } from "@playwright/test";
 import { Game, TURN } from "../../public/js/rules.js";
 import { DEALS, GAME, HINT, STATS } from "../../public/js/words.js";
-import { DEAL6_LINE, GAME_KEY, SCORE_KEY, openTools, openWith, record, savedGame, table, tool } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, SCORE_KEY, openWith, record, savedGame, table, tool } from "./helpers.mjs";
 
 const failList = (page) => page.route("**/data/deals.json", (route) => route.abort());
 
-test("C4 deals (fix round 1): after the list fails, Give up still shows its question", async ({ page }) => {
+// (Phase 3: Give up went; its question is now New game's)
+test("C4 deals (fix round 1): after the list fails, New game still shows its question", async ({ page }) => {
   await failList(page);
   await openWith(page, { [GAME_KEY]: record(6, [20]) });
-  await tool(page, "new-deal");
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
   await expect(page.locator("#status")).toHaveText(DEALS.failed);
-  await page.locator("#give-up").click();
-  await expect(page.locator("#status")).toHaveAttribute("data-message", "confirm-give-up");
-  await expect(page.locator("#status")).toHaveText(GAME.confirmGiveUp);
+  await page.locator("#new-game").click();
+  await expect(page.locator("#status")).toHaveAttribute("data-message", "confirm-new-game");
+  await expect(page.locator("#status")).toHaveText(GAME.confirmNewGame);
   await expect(page.locator("#confirm-yes")).toBeVisible();
 });
 
@@ -26,7 +28,7 @@ test("C3 hint (fix round 1): after the list fails, a hint in a lost position say
   await failList(page);
   const first = Game.fromDeal(139).playableSlots()[0] ?? TURN; // deal 139 cannot be won
   await openWith(page, { [GAME_KEY]: record(139, [first]) });
-  await tool(page, "new-deal");
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
   await expect(page.locator("#status")).toHaveText(DEALS.failed);
   await page.locator("#hint-button").click();
@@ -41,7 +43,7 @@ test("C4 deals (fix round 2): New deal on the finished screen with no list goes 
   await failList(page);
   await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
-  await page.locator("#finished-new").click();
+  await page.locator("#finished-new-game").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
   await expect(page.locator("#deal-error")).toHaveAttribute("data-state", "failed");
   await expect(page.locator("#deal-error-text")).toHaveText(DEALS.failed);
@@ -112,7 +114,7 @@ test("C6 shake (fix round 7): with reduced motion a card that does not fit gets 
   expect(await card.boundingBox()).toEqual(box);
 });
 
-test("C3 hint (fix round 10): closing the bar while the hint is being worked out cancels the hint; its late answer is never shown", async ({ page }) => {
+test("C3 hint (fix round 10, Phase 3): New game while the hint is being worked out cancels the hint; its late answer is never shown", async ({ page }) => {
   await page.addInitScript(() => {
     const Real = window.Worker;
     window.__held = [];
@@ -133,16 +135,16 @@ test("C3 hint (fix round 10): closing the bar while the hint is being worked out
   await tool(page, "hint-button");
   await expect(page.locator("#status")).toHaveText(HINT.looking);
   await expect.poll(() => page.evaluate(() => window.__held.length), { timeout: 20_000 }).toBe(1);
-  await page.locator("#tools-tab").click();
-  await expect(page.locator("#tools")).toHaveAttribute("data-open", "false");
+  // (Phase 3: the bar went; New game with no move made deals at once and drops the hint)
+  await page.locator("#new-game").click();
   await expect(page.locator("#status")).not.toHaveAttribute("data-message", "hint-looking");
+  await expect(table(page)).toHaveAttribute("data-deal", "6");
+  await expect(table(page)).toHaveAttribute("data-hints", "0"); // a new deal
   await page.evaluate(() => window.__release());
   await expect.poll(() => page.evaluate(() => window.__delivered)).toBe(1);
   await expect(page.locator("#hint")).toHaveAttribute("data-hint", "");
-  await expect(page.locator("#tools")).toHaveAttribute("data-open", "false");
-  await expect(table(page)).toHaveAttribute("data-hints", "1"); // the press still counts
+  await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt");
   // a new hint works as before
-  await openTools(page);
   await page.locator("#hint-button").click();
   await expect.poll(() => page.evaluate(() => window.__held.length), { timeout: 20_000 }).toBe(1);
   await page.evaluate(() => window.__release());
@@ -175,8 +177,8 @@ test("C4 deals (re-check R1): while a new deal waits for the list, the finished 
   const release = await holdList(page);
   await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
   await expect(page.locator("#finished-stats")).toBeEnabled();
-  await page.locator("#finished-new").click();
-  await expect(page.locator("#finished-new")).toBeDisabled();
+  await page.locator("#finished-new-game").click();
+  await expect(page.locator("#finished-new-game")).toBeDisabled();
   await expect(page.locator("#finished-stats")).toBeDisabled();
   release();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "game");

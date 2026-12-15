@@ -2,7 +2,7 @@
 // on the start screen ("Version {n} is ready."), or when the app starts again on the start screen with
 // no game in progress; never in the middle of a game, and a game in progress is never lost. Saved data
 // is never touched. The test serves version A (public/) and then, at the same address, version B: a
-// copy of public/ with a marker in index.html, release number 2 in js/version.js, and its service
+// copy of public/ with a marker in index.html, release number one above this page's in js/version.js, and its service
 // worker list made again by the real generator.
 // (Adapted from family-chess test/browser/z-offline-update.spec.mjs, GPL-3.0-or-later.)
 import { test, expect } from "@playwright/test";
@@ -20,7 +20,7 @@ test.beforeAll(() => {
   const index = join(versionB, "index.html");
   writeFileSync(index, readFileSync(index, "utf8").replace("<head>", '<head>\n  <meta name="test-version" content="B">'));
   const version = join(versionB, "js", "version.js");
-  writeFileSync(version, readFileSync(version, "utf8").replace(/number: 2,/, "number: 3,") /* (Phase 2: this page is Version 2, so B is 3) */);
+  writeFileSync(version, readFileSync(version, "utf8").replace(/number: 3,/, "number: 4,") /* (Phase 3: this page is Version 3, so B is 4) */);
   writeFileSync(join(versionB, "sw.js"), buildServiceWorker(versionB).text);
 });
 test.afterAll(() => rmSync(versionB, { recursive: true, force: true }));
@@ -60,7 +60,7 @@ test("C7 update: a new version found mid-game waits, unseen, through the game; o
     await expect(offer(page)).toBeHidden();
     await playMoves(page, DEAL6_LINE.slice(3, 6));
     // the More row and its confirms say nothing either
-    await tool(page, "give-up");
+    await tool(page, "new-game"); // (Phase 3: New game asks, as Give up did)
     await expect(offer(page)).toBeHidden();
     await page.locator("#confirm-no").click();
     expect(await sameLoad(page)).toBe(true);
@@ -70,7 +70,7 @@ test("C7 update: a new version found mid-game waits, unseen, through the game; o
     await page.locator("#back").click();
     await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
     await expect(offer(page)).toBeVisible();
-    await expect(page.locator("#update-offer-text")).toHaveText("Version 3 is ready.");
+    await expect(page.locator("#update-offer-text")).toHaveText("Version 4 is ready.");
     await expect(page.locator("#update-use")).toHaveText("Use it now");
     // ...but not on the Statistics screen
     await page.locator("#open-stats").click();
@@ -83,7 +83,7 @@ test("C7 update: a new version found mid-game waits, unseen, through the game; o
     await expect.poll(() => versionOf(page), { timeout: 20_000 }).toBe("B");
     await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
     await expect(page.locator("#play")).toHaveText("Continue");
-    await expect(page.locator("#version-line")).toHaveText("Version 3, 15 December 2026");
+    await expect(page.locator("#version-line")).toHaveText("Version 4, 15 December 2026");
     await expect(offer(page)).toBeHidden();
     expect(await storageSnapshot(page)).toEqual(saved);
     expect(await page.evaluate(() => sessionStorage.getItem("family-solitaire:after-update"))).toBeNull();

@@ -8,7 +8,6 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PUBLIC_DIR } from "../../scripts/build-sw.mjs";
 import { Game } from "../../public/js/rules.js";
 import { scoreSteps } from "../../public/js/score.js";
 import { DEAL6_LINE, GAME_KEY, SCORE_KEY, STATS_KEY, openWith, playMoves, table } from "./helpers.mjs";
@@ -17,15 +16,21 @@ import { ownServer, storageSnapshot, workerInCharge } from "./offline-helpers.mj
 const VERSION_1 = "89f94bb"; // Phase 1 merged into main: Version 1, 14 December 2026
 const STEPS = scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
 
+const VERSION_2 = "8de7475"; // Phase 2 merged into main: Version 2 (since Phase 3 this test serves it as the new version)
+
 let root;
 let versionOne;
+let versionTwo;
 test.beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), "family-solitaire-v1-"));
   const repo = new URL("../../", import.meta.url).pathname;
-  const tar = join(root, "v1.tar");
-  execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, VERSION_1, "public"], { cwd: repo });
-  execFileSync("tar", ["-xf", tar, "-C", root]);
-  versionOne = join(root, "public");
+  for (const [commit, name] of [[VERSION_1, "v1"], [VERSION_2, "v2"]]) {
+    const tar = join(root, `${name}.tar`);
+    execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, `--prefix=${name}/`, commit, "public"], { cwd: repo });
+    execFileSync("tar", ["-xf", tar, "-C", root]);
+  }
+  versionOne = join(root, "v1", "public");
+  versionTwo = join(root, "v2", "public");
 });
 test.afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -47,7 +52,7 @@ test("C7 update (Phase 2): from Version 1 to Version 2 through \"Use it now\"; t
     expect(savedGame.version).toBe(2);
 
     // Version 2 is put up; Version 1 finds it and offers it on its start screen only
-    dir = PUBLIC_DIR;
+    dir = versionTwo; // (Phase 3: Version 2's own files, so this stays the update from 1 to 2)
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await expect(page.locator("#update-offer")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
     await expect(page.locator("#update-offer")).toBeHidden();
