@@ -102,6 +102,9 @@ const MUTATIONS = [
 ];
 
 const root = process.cwd();
+// --only <text>: run only the mutations whose name holds the text (a second run after a test was fixed)
+const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : null;
+if (only) MUTATIONS.splice(0, MUTATIONS.length, ...MUTATIONS.filter(([name]) => name.includes(only)));
 if (process.argv.includes("--check")) {
   let ok = true;
   for (const [name, changes] of MUTATIONS) {

@@ -231,7 +231,8 @@ test("C5 stores (Phase 5): family-solitaire:levels is checked field by field", (
     { ...good, extra: 1 },
     { ...good, week: 1.5 },
     { ...good, boards: good.boards.slice(1) },
-    { ...good, boards: [false, false, false, true, ...good.boards.slice(4)] }, // a level 2 board with level 1 not finished
+    // a level 2 board with level 1 not finished (its score there, so only the order is wrong)
+    { ...good, boards: [false, false, false, true, ...good.boards.slice(4)], scores: [null, null, null, 10_000, ...good.scores.slice(4)], backs: 1, levels: 1, bestTotal: null },
     { ...good, backs: 5 },
     { ...good, backs: 0 }, // less than this week shows
     { ...good, levels: 0 },
