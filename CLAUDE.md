@@ -24,6 +24,12 @@ Phase 3 (Version 3), after the owner played Version 2 on his Pixel: buttons alwa
 Undo 5, Hint, New game; Give up went), no words about winnable deals, and smoother animations (cards
 glide and turn over; pictures only, never in the way of a tap).
 
+Phase 4 (Version 4), from two more layout screenshots of the owner's: picture court cards in two
+decks (Modern, the default, from CardMeister; Traditional, Byron Knoll's public domain cards), a
+Settings screen (the table layout, Classic or Compact, and the deck), the Compact layout for one-handed
+play, no info line (its numbers moved to Statistics) and our own line icons on the buttons, in the new
+order New game, Hint, Undo 5, Undo.
+
 Out of scope until a later phase says otherwise: levels (Phase 1b, all easy), Spider, Klondike,
 Pyramid, harder deals, a deal of the day, sound, timers, streaks or days in a row, accounts,
 servers, AI, an APK, dragging, playing the same deal again, choosing a deal number, a four-colour deck.
@@ -42,7 +48,7 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
   - `public/js/random.js`: mulberry32.
   - `public/js/storage.js`: what is kept on the device; `public/js/stats.js`: the statistics.
   - `public/js/words.js`: every word the game shows. One file only.
-  - `public/js/cards.js`: our own cards, drawn as SVG.
+  - `public/js/cards.js`: our own cards, drawn as SVG (the court pictures from `public/vendor/`).
   - `public/js/motion.js`: the animations and every timing (`MOTION`), Phase 3.
   - `public/js/app.js`: the screens.
   - `public/js/version.js` (the release number and date, one place) and `public/js/version-line.js`.
@@ -51,10 +57,12 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
     and `public/icons/` (drawn by `scripts/build-icons.mjs` from `assets/icons/`).
   - `public/data/deals.json`: the easy deal numbers, written by `scripts/find-deals.mjs`.
   - `public/vendor/<font>@<version>/`: the fonts with their licences (`npm run vendor`).
+  - `public/vendor/cardmeister@0ce99ba/` and `public/vendor/vector-playing-cards@861b338/`: the two
+    decks' court pictures with their `LICENSE` and `SOURCE.txt` (`npm run courts`), Phase 4.
   - `public/licences.html`: the Licences page.
 - `scripts/`: the local server (`serve.mjs`), the font vendoring, the deal finder (`npm run deals`,
-  `npm run deals:check`), the service worker list (`npm run sw`), the icons (`npm run icons`) and the
-  post-deploy check.
+  `npm run deals:check`), the service worker list (`npm run sw`), the icons (`npm run icons`), the
+  court pictures (`extract-courts.mjs`, `npm run courts`) and the post-deploy check.
 - `assets/icons/`: the icons' SVG sources and `made-from.json` (never shipped).
 - `test/unit/`: Node unit tests. `test/browser/`: Playwright. `test/fixtures/`: fixture deals and the
   version 1 and version 2 saves, with `SOURCE.md`.
@@ -434,6 +442,74 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     and proves the update keeps the game, the statistics, the score store and prefs (the 1 to 2 test now
     serves Version 2's own files too); `compat.test.mjs` also runs Version 2's storage code against
     Version 3's data.
+- 2026-12-15: **Version 4 (Phase 4).** Rules agreed at the clarify gate: `docs/phases/phase-4-clarify.md`.
+  - Decks (the owner's choice, 2026-12-15): Modern (the default) from CardMeister,
+    github.com/cardmeister/cardmeister.github.io at 0ce99ba7d497ffdcd25d6c0c4133f1193ab4fb6b (Unlicense;
+    its package.json says CC0; by Danny Engelman, its art first drawn by Adrian Kennard in 2018 under
+    CC0), and Traditional from github.com/notpeter/vector-playing-cards at
+    861b338eb931d635c442b568071e3829e552f383 (Byron Knoll's cards, public domain or WTFPL). **The
+    Kennard rule, absolute:** only CardMeister's own files (`elements.cardmeister.full.js`, `README.md`,
+    `package.json`) are ever read; never its `revk/` folder, and never anything from Adrian Kennard's own
+    repositories (revk/SVG-playing-cards on GitHub or Codeberg), whose current README asks AI tools not
+    to work with them. Never the Traditional deck's Ace of Spades: every ace, and every number card,
+    stays our own.
+  - `scripts/extract-courts.mjs` (`npm run courts`) fetches only the listed files at the pinned commits,
+    checks each SHA-256, runs CardMeister's script once in the Playwright Chromium (build time only, never
+    shipped) to take each court's SVG out of its `data:` URL, and keeps only the top half of each court
+    picture inside the deck's frame, cropped at the sides to the shape of the picture's place on our
+    card (`PICTURE` in `cards.js`: 88 by 96 in the 100 by 150 box, from y 48): the deck's own indexes,
+    suit signs, frame and lower half go (the Traditional paths' parts wholly outside are dropped, by our
+    own path reader), styles become attributes, numbers are rounded. Running it again gives identical
+    files. Output: twelve `jc.svg` ... `ks.svg` per deck, with `LICENSE` and `SOURCE.txt`, in versioned
+    folders (immutable headers). Bytes added: Modern 158,436, Traditional 1,234,904 (under the agreed
+    1.5 MB, so no svgo); the service worker caches both. `test/unit/courts.test.mjs` checks every
+    file's SHA-256 and that nothing in them can run or fetch anything (only local `url(#id)` and
+    `href="#id"`).
+  - A court card keeps our frame and corner index (the same minimum sizes at a 32 px card) and shows the
+    picture under it with an SVG `<image href="vendor/<deck>@<commit>/qh.svg">` made with
+    createElementNS (same site, so `img-src 'self'` holds; an SVG shown as an image runs nothing), in a
+    thin frame in the suit's colour. The Licences page lists both decks with their licence, source and
+    commit, crediting Adrian Kennard (the Modern courts' original artist) and Byron Knoll.
+  - Settings: a third start-screen button (never during a game; a back arrow), two groups of large
+    choices (radios covering the whole choice): "Table layout" (Classic, Compact) and "Cards" (Modern,
+    Traditional, each with its King, Queen and Jack of hearts). A choice is saved at once in
+    `family-solitaire:look` version 1 `{ version, layout, deck }` (a new key, per "Stores across
+    versions"), checked field by field; missing or wrong means Classic and Modern (a wrong one is
+    removed); written only when the player chooses. The look is read when the page loads and changed
+    only on the Settings screen, so an open game screen never changes; a game in progress shows the new
+    look when it is continued.
+  - Compact (`body[data-layout="compact"]`, upright and on a computer; sideways it is Classic's layout):
+    the same card sizes as Classic; the waste and the fanned stock in a rounded box (radius 12, the
+    band's colour, 12 px each side, 8 px above and below, as wide as its content), centred, its top 12
+    px under the peaks' block and its middle at 62 per cent of the screen's height (`--box-at`; for the
+    thumb of the hand holding the phone; the stock is the most-tapped target, the peaks' bottom row
+    just above, the buttons lowest). Held inside Classic's limits (never above the line, never into the
+    real panel). At 412x915: the box 530 to 603, the peaks 371 to 518.
+  - Classic keeps Version 3's numbers exactly: the felt keeps Version 3's room under the band (`--room`
+    142, 126 and 90 px) for its card sizes and place, though the panel is shorter; a test measures
+    Version 3's own files (4faf33e) against Version 4 at every agreed size.
+  - The info line went: the panel is 121 px (105 upright under 530 px high; the slim panel stays 90).
+    Its numbers are on Statistics under "This deal" (Deal, Moves, Undos, Hints) whenever a game is
+    saved, in progress or finished.
+  - Icons: our own line icons (24 by 24, 2 px strokes in the words' colour, aria-hidden), drawn with
+    createElementNS above each button's words: New game (a card with a plus), Hint (a light bulb), Undo
+    5 (two back arrows), Undo (one), Keep playing (a play mark), Statistics (three bars); 22 px, 18 under
+    530 px high, 16 when slim. The row's order is New game, Hint, Undo 5, Undo (the owner's guide: New
+    game on the left, Undo under the right thumb). The words stay on one line at 320, 360, 390 and 412
+    wide; aria-labels unchanged (only Undo 5 has one).
+  - Hooks: `body` `data-layout` (`classic`, `compact`) and `data-deck` (`modern`, `traditional`),
+    `data-screen` `settings`; `#open-settings`, `#settings`, the radios `name="layout"` and
+    `name="deck"`, `.deck-preview[data-deck]`; a court card's `image.picture` (its `href`, and
+    `data-deck`); each button's `svg.icon` `data-icon`; `#stats-deal-group` and `#stats-deal-rows`
+    (`data-deal`, rows `data-row` `deal`, `moves`, `undos`, `hints`); `#game-info` went.
+  - Updates: `test/browser/z-offline-v3.spec.mjs` serves Version 3's own files (4faf33e), then Version 4,
+    and proves the update keeps the game, the statistics, the score store and prefs, with no look key
+    until the player chooses, then plays offline in the look chosen (the 2 to 3 test now serves Version
+    3's own files); `compat.test.mjs` also runs Version 3's storage code against Version 4's data.
+  - Agreed test edits: the info line's checks moved to Statistics' rows, the panel's heights, the court
+    checks (the picture under the index in place of the letter), the row's order, both layouts and decks
+    in the shape test, Settings among the screens that scroll, and the vendor folder list. The owner's
+    two screenshots are never committed (`test/unit/phase-4.test.mjs` checks their hashes).
 - 2026-12-14: **CI.** Unit and browser tests, the full deal list check and gitleaks (8.30.1, binary with
   its SHA-256 checked) on every push and pull request. Actions pinned to commit SHAs with the version in
   a comment; Dependabot keeps them and the npm packages up to date.
