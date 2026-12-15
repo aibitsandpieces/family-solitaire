@@ -74,6 +74,10 @@ const MUTATIONS = [
   ["5 Undo first again", [["public/index.html", "          <button type=\"button\" id=\"new-game\" class=\"action\"></button>\n          <button type=\"button\" id=\"hint-button\" class=\"action\"></button>\n          <button type=\"button\" id=\"undo-five\" class=\"action\"></button>\n          <button type=\"button\" id=\"undo\" class=\"action\"></button>", "          <button type=\"button\" id=\"undo\" class=\"action\"></button>\n          <button type=\"button\" id=\"undo-five\" class=\"action\"></button>\n          <button type=\"button\" id=\"hint-button\" class=\"action\"></button>\n          <button type=\"button\" id=\"new-game\" class=\"action\"></button>"]], [browser("phase-4", "line icon above")]],
   ["6 Version 4 writes into Version 3's prefs key", [[STORAGE, "export const LOOK_KEY = \"family-solitaire:look\";", "export const LOOK_KEY = \"family-solitaire:prefs\";"]], [unit("compat")]],
   ["6 the Traditional pictures left out of the offline cache", [[BUILD_SW, "  return out.filter((p) => p !== SW_FILE).sort(byPath);", "  return out.filter((p) => p !== SW_FILE && !p.includes(\"vector-playing-cards@\")).sort(byPath);"]], [offline("z-offline-v3")]],
+  ["C10 the app still called \"Family solitaire\"", [["public/manifest.webmanifest", "  \"name\": \"Solitaire\",\n  \"short_name\": \"Solitaire\",", "  \"name\": \"Family solitaire\",\n  \"short_name\": \"Solitaire\","]], [unit("phase-4")]],
+  ["C10 the short name not changed", [["public/manifest.webmanifest", "  \"short_name\": \"Solitaire\",", "  \"short_name\": \"Family solitaire\","]], [unit("phase-4")]],
+  ["C10 the installed app made a different app (a new id)", [["public/manifest.webmanifest", "  \"id\": \"./\",", "  \"id\": \"./solitaire\","]], [unit("phase-4")]],
+  ["C10 the page's title left behind", [["public/index.html", "<title>Solitaire</title>", "<title>Family solitaire</title>"]], [unit("phase-4")]],
   ["C6 the owner's screenshot committed", [["docs/phases/phase-4-screens/compact-guide.png", null, guide]], [unit("phase-4")]],
 ];
 function run(command) {

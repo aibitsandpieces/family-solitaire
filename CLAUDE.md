@@ -241,7 +241,7 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
 - 2026-12-14: **Version.** `public/js/version.js`: `RELEASE = { number, date }`, the only place the
   release number lives (package.json stays 0.0.0). Raised by one every release; the date is the date of
   the release's final commit. "Version {n}, {d} {Month} {yyyy}" on the start and Statistics screens.
-- 2026-12-14: **The offline app** (as family-chess Phase 2f and 2g). Manifest "Family solitaire"
+- 2026-12-14: **The offline app** (as family-chess Phase 2f and 2g). Manifest "Family solitaire" (changed 2026-12-15 by Phase 4 to "Solitaire", see below)
   (standalone, portrait, #f4efe6 (changed 2026-12-15 by Phase 2 to the felt's #17431f), en-GB, linked with `crossorigin="use-credentials"`), our own icons
   (three cream cards on the green; any and maskable, 192 and 512; redrawn 2026-12-15 by Phase 2, see
   below). `public/sw.js` lists every file under
@@ -511,6 +511,14 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     checks (the picture under the index in place of the letter), the row's order, both layouts and decks
     in the shape test, Settings among the screens that scroll, and the vendor folder list. The owner's
     two screenshots are never committed (`test/unit/phase-4.test.mjs` checks their hashes).
+- 2026-12-15: **The app's name: "Solitaire" (the owner's addition to Version 4, agreed 15 December
+  2026).** The manifest's `name` and `short_name`, `APP.name` and `APP.shortName` in `words.js` and
+  `index.html`'s `<title>` (so the start screen's title too) are "Solitaire". The manifest's `id`,
+  `start_url` and `scope` stay "./" exactly, so the installed app stays the same app and updates in
+  place. The project and its repository keep the name family-solitaire, and the Licences page keeps
+  "Family solitaire" as the project's name (its title and heading). `test/unit/phase-4.test.mjs` checks
+  the names and that the id, start address and scope are Version 3's; the earlier tests that quoted
+  "Family solitaire" for the app were brought to the new name (agreed wording change).
 - 2026-12-14: **CI.** Unit and browser tests, the full deal list check and gitleaks (8.30.1, binary with
   its SHA-256 checked) on every push and pull request. Actions pinned to commit SHAs with the version in
   a comment; Dependabot keeps them and the npm packages up to date.
