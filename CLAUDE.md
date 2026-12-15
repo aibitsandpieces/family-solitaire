@@ -14,8 +14,14 @@ Phase 1 built: the rules, numbered deals, a solver, easy winnable deals by defau
 saving, statistics, the start, game, finished and Statistics screens, our own cards, the offline
 home-screen app and the version line.
 
+Phase 2 (Version 2) gave it the owner's new look, following the layout and feel of his guide
+screenshot of a well-known TriPeaks game (never its artwork, names or marks; the image is never
+committed): a felt table with a header strip, our new cards and blue back, the waste and a fanned
+stock in a band, a tools bar that slides up from a tab, no message box, a score and XP, and new icons
+for both games.
+
 Out of scope until a later phase says otherwise: levels (Phase 1b, all easy), Spider, Klondike,
-Pyramid, harder deals, a deal of the day, sound, timers, scores, streaks or days in a row, accounts,
+Pyramid, harder deals, a deal of the day, sound, timers, streaks or days in a row, accounts,
 servers, AI, an APK, dragging, playing the same deal again, choosing a deal number, a four-colour deck.
 The game must never use Microsoft's names, artwork, card backs or feature names.
 
@@ -28,6 +34,7 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
     from them).
   - `public/js/solver.js`: the solver, its step limit, the playouts and the easy rule.
   - `public/js/solver-worker.js`: the hint's solver in a Web Worker.
+  - `public/js/score.js`: the score, worked out from the moves only (Phase 2).
   - `public/js/random.js`: mulberry32.
   - `public/js/storage.js`: what is kept on the device; `public/js/stats.js`: the statistics.
   - `public/js/words.js`: every word the game shows. One file only.
@@ -148,7 +155,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   must keep loading every earlier save version (`test/fixtures/game-v1.json` must always load).
   Settings: `family-solitaire:prefs` version 1 `{ version, winnableOnly, nextIndex }`. A reload opens
   the game in progress or the finished game; the back arrow keeps the game and the start screen's Play
-  then reads "Continue".
+  then reads "Continue". Changed 2026-12-15 (Phase 2): new games are saved as version 3 (see "Score and
+  XP" below).
 - 2026-12-14: **Statistics.** `family-solitaire:stats` version 1 `{ version, free: { played, won, lost,
   fewestMoves, wonClean }, lastCounted }`, never trimmed, checked field by field (a corrupt store starts
   again). A give-up counts as lost. `lastCounted` (the last game id counted) means a reload never counts
@@ -158,8 +166,9 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   when the Statistics screen opens, so another tab or the installed app never has its count overwritten.
   Second fix round: the copy with more games played is used (they only grow), so with storage blocked
   or full the page's own count still goes on for the session.
-  No times recorded, no streaks or days in a row.
-- 2026-12-14: **The table keeps its shape.** Card size and every card's place come from the screen size
+  No times recorded, no streaks or days in a row. Changed 2026-12-15 (Phase 2): store version 2 with XP
+  (see "Score and XP" below).
+- 2026-12-14: **The table keeps its shape.** (Changed 2026-12-15 by Phase 2: see "The felt table" below.) Card size and every card's place come from the screen size
   only (100vw and 100svh, with a 100vh fallback), never from the content, and never change while a
   screen is open: pitch = floor((min(100vw, 744px) - 12px) / 10), also capped by the height; a peak card
   is pitch - 2 wide and 1.4 times as tall; rows overlap by half a card; the stock and the waste are 1.5
@@ -188,20 +197,20 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   Known, left as it is: a computer window resized across 540 px high switches between the column and
   the side-by-side layout, so the cards jump in size and place at that moment (the shape is still
   steady while the window keeps its size).
-- 2026-12-14: **Tap targets (agreed exception).** Every tap target is at least 44 by 44 px, except the
+- 2026-12-14: **Tap targets (agreed exception).** (Changed 2026-12-15 by Phase 2: see "The felt table" below.) Every tap target is at least 44 by 44 px, except the
   peak cards: ten cards side by side need 440 px and the phone is 412 wide, so a peak card's target is
   the whole card (at least 32 by 45 at 360 wide; 38 by 53 at 412), above WCAG 2.2 AA's 24 by 24. Only
   uncovered face-up cards can be tapped, and they never overlap each other. Tested. Added after the
   fresh review: links inside a sentence (the Licences page's own text) may be smaller than 44 px; WCAG
   2.2 (2.5.8) exempts targets in a sentence. The links that stand alone (Licences on the start and
   Statistics screens, Back to the game) are at least 44 px high.
-- 2026-12-14: **Cards.** Our own, drawn as SVG in a 100 by 140 box: a "big index" (a face-up peak card
+- 2026-12-14: **Cards.** (Changed 2026-12-15 by Phase 2: see "The felt table" below.) Our own, drawn as SVG in a 100 by 140 box: a "big index" (a face-up peak card
   is never covered): the rank (Inter 700) at 0.56 of the card's width in the upper part, our own suit
   shape below it in a box 0.52 of the width (0.44 was agreed at the clarify gate; raised so the
   diamond is 13 px wide at 360). Minimum, tested at every size: the rank's capital height at least 12
   CSS px, the suit at least 13 by 13, "10" inside the card with 2 px each side. Red #b3261e and black
   #2b2a26; the back is plain warm club green #2f6b4f with a cream border. A four-colour deck comes later.
-- 2026-12-14: **The look.** family-chess's "warm club": background #f4efe6, cards white, ink #2b2a26,
+- 2026-12-14: **The look.** (Changed 2026-12-15 by Phase 2: see "The felt table" below.) family-chess's "warm club": background #f4efe6, cards white, ink #2b2a26,
   muted #6b6458, green #2f6b4f, gold for the update offer; Inter for text, Fraunces for headings.
   One column on a phone held upright, the same column centred on a computer. Screens: start (Play or
   Continue, Statistics, the "Winnable deals only" switch, the update offer, the version line and
@@ -216,8 +225,9 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   release number lives (package.json stays 0.0.0). Raised by one every release; the date is the date of
   the release's final commit. "Version {n}, {d} {Month} {yyyy}" on the start and Statistics screens.
 - 2026-12-14: **The offline app** (as family-chess Phase 2f and 2g). Manifest "Family solitaire"
-  (standalone, portrait, #f4efe6, en-GB, linked with `crossorigin="use-credentials"`), our own icons
-  (three cream cards on the green; any and maskable, 192 and 512). `public/sw.js` lists every file under
+  (standalone, portrait, #f4efe6 (changed 2026-12-15 by Phase 2 to the felt's #17431f), en-GB, linked with `crossorigin="use-credentials"`), our own icons
+  (three cream cards on the green; any and maskable, 192 and 512; redrawn 2026-12-15 by Phase 2, see
+  below). `public/sw.js` lists every file under
   `public/` except itself with its SHA-256 (`npm run sw`; `test/unit/app-sw.test.mjs` fails if out of
   date: after changing any file in `public/`, run `npm run sw` and commit `public/sw.js`); the cache is
   `family-solitaire-<VERSION>`. A new version installs in the background and waits; it is used only from
@@ -242,6 +252,75 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   list's 10 second limit and hold back the solver's answers until they let them go.
   Tests may wrap the browser's Worker (to hold back or replace the solver's answers) and read the service
   worker's state through `navigator.serviceWorker` and `caches`.
+  Changed 2026-12-15 (Phase 2): `#panel-more` is gone (no message card); added `#tools` `data-open`
+  (`true` or `false`), `#tools-tab` (its `aria-expanded`), `#tools-body` (inert while closed),
+  `#announce` (the hint's words for screen readers), `#xp` `data-xp`, `#score` `data-score` and `#table`
+  `data-score` (empty off the board), `#cards-left`, and the `#status` keys `deal-loading` and
+  `deal-failed`. The keys `can-win`, `prompt`, `not-touching`, `hint-play` and `hint-turn` are kept with
+  no words.
+- 2026-12-15: **The felt table (Phase 2).** Rules agreed at the clarify gate, then the owner's change
+  ("The message box can be removed."): `docs/phases/phase-2-clarify.md`.
+  - Felt: a radial gradient from #2a7339 in the middle to #20592c and #17431f at the edges, white words
+    (#e3ece4 for quieter ones); the header strip rgba(0,0,0,0.30), the band 0.20, glass (the XP pill,
+    buttons, boxes) 0.35; buttons cream with #1f4a37 words, or glass with white words. Every word
+    colour and mark (the ring, the focus outline, the gold star) is at least 4.5:1 against its layers
+    composited over the lightest felt, computed from `app.css` by `test/unit/look.test.mjs`. Start,
+    Statistics and finished screens are on the felt too; the Licences page stays plain cream.
+  - Layout, from the screen size only (100vw, 100svh with a 100vh fallback; never the content): the
+    header strip 56 px (a 48x48 back button, the pill with our gold star and "{n} XP", "Score: {n}" on
+    the right; the start screen has the pill only, Statistics back and pill), a 30 px line ("Deal {n}"
+    left, "Cards left: {n}" right: the peak cards still on the table), then the felt. pitch =
+    min(floor((min(100vw - side, 744px) - 12px) / 10), max(34px, floor((felt - below - 42px) / 5.25) +
+    2px)); a card is pitch - 2 wide and round(1.5 times) as tall; rows overlap by half a card. The
+    peaks and the band are one block whose middle sits at 58 per cent of the felt, never lower than
+    leaves the tab and the open bar's room (44 + 134 px) under it. The band is full width, the card's
+    height plus 16 px; the waste (a peak card's size) at its centre and the stock fanned to its right
+    after 0.4 card widths: one edge per card left, step max(3px, round(0.1 card width)), its box (and
+    tap target) fixed at a card plus 22 steps, a dashed outline when empty. Sizes (peak card, stock
+    box): 412x915 38x57, 126x57; 390x844 35x53, 123x53; 360x740, 360x640 and 360x500 32x48, 98x48;
+    915x412 52x78, 162x78; 800x360 42x63, 130x63; 1280x800 71x107, 225x107. A screen under 540 px high
+    and at least 560 wide puts the peaks and the band on the left and the tools (always open, no tab)
+    in a 272 px column on the right; its start screen is two columns. A phone upright under 530 px
+    high gets a 126 px bar. `test/browser/table-shape.spec.mjs` checks every box through a scripted
+    game at the brief's seven sizes and 360x500: nothing moves, nothing off screen, nothing overlaps.
+  - Tools: a 64x44 tab at the bottom centre opens a bar (Undo, Hint, New deal, Give up, a two-line
+    message line and the info line) sliding up over the empty felt in 200 ms (none with reduced
+    motion); it never covers or moves a card and keeps its height for every message (tested at eight
+    sizes). It is inert while closed and stays open until the tab is tapped; it opens by itself
+    whenever it has something to say or ask, and closes after a hint that shows a move and after a
+    confirm. The finished screen: the bar open with the result and "Score for this deal: {n}.", New
+    deal and Statistics, no tab.
+  - No message box (the owner's change): "This deal can be won." is no longer shown on the table; a
+    card that does not fit gives no words, only a 150 ms shake of its drawing (none with reduced
+    motion); a hint that plays or turns shows the ring alone, its words in `#announce` (aria-live) for
+    screen readers; every other message (looking for a hint, cannot be won from here, no hint found,
+    the confirms, getting the list, the list failure on the game screen) is the bar's message line.
+  - Cards (`public/js/cards.js`, a 100 by 150 box): white, rounded, soft shadow; a corner index (the
+    rank in Inter 700 at the top left, a small suit at the top right); number cards one large suit in
+    the middle, the ace a larger one; Jack, Queen and King a big Fraunces letter over a suit inside a
+    thin frame in the suit's colour. Minimum at a 32 px card, tested at every size: the rank's capital
+    12 px, the corner suit 8 by 8, the centre suit 16 by 16 (on a court card the letter's capital 12 px
+    and its suit 8), "10" and its corner suit inside the card and apart. The back: our own deep blue
+    #1f4e9c with a lighter lattice and a white border, drawn in code. Red #b3261e, black #2b2a26.
+  - Tap targets: the agreed exception now reads "a peak card's target is the whole card, at least 32
+    by 48"; every other target at least 44 by 44.
+  - Icons, the same style for both games: a rounded-square felt green with a soft light; solitaire three
+    of our own cards (two blue backs fanned behind a face with a red heart), chess our own cream
+    knight; any and full-bleed maskable (the shape inside the central circle). The solitaire SVGs are in
+    `assets/icons/` (`made-from.json`, `npm run icons`); the icon test allows gradients and filters
+    with local `url(#id)` only. The chess pair is family-chess's to take in.
+- 2026-12-15: **Score and XP (Phase 2).** The score is worked out from the moves only
+  (`public/js/score.js`): a card played scores 10 times its place in the run (cards played since the
+  start or the last turn of the stock), a peak's top card (slots 0, 1, 2) 100 more, and a win 50 for
+  each stock card not yet turned; no penalty for hints or undo, no "+points" animation; an undo takes it
+  back exactly. Saves: new games are version 3, version 2 plus `score`, which must equal the score
+  worked out from the moves (or the save is thrown away); versions 1 and 2 load with their score
+  worked out (`test/fixtures/game-v3.json`). Statistics: `family-solitaire:stats` version 2 `{ version,
+  xp, free: { played, won, lost, fewestMoves, wonClean, bestScore, scoreTotal, scored }, lastCounted }`;
+  a version 1 store loads with XP 0 and no scores; a finished game with a move adds its score to XP
+  once, at the moment it is counted (lastCounted and the newest copy as before); XP may be more than
+  free play's total (levels will add theirs). Statistics shows total XP, best score and average score
+  (rounded) under the Phase 1 rows. "score" is no longer a banned word. Version 2.
 - 2026-12-14: **CI.** Unit and browser tests, the full deal list check and gitleaks (8.30.1, binary with
   its SHA-256 checked) on every push and pull request. Actions pinned to commit SHAs with the version in
   a comment; Dependabot keeps them and the npm packages up to date.

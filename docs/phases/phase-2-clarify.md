@@ -119,3 +119,22 @@ answer 9); the felt above the peaks stays empty, as in the guide. Where each mes
   game: on the finished screen, in the open bar.
 
 Everything else in the agreed answers stands.
+
+## Found during the build (flagged in the report)
+
+- The tools bar's body is 134 px (126 on a phone held upright under 530 px high), not the 100 px of
+  answer 12: with no message box, its message line holds two lines of words above the info line and
+  the buttons. The block's room below is worked out from it.
+- The card marks were made larger so the agreed minimums hold at a 32 px card: corner suit 32 units of
+  the 100-unit width, centre suit 64, court letter 56 with its suit 32. On a court card the shape test
+  checks the letter (capital at least 12 px) and its suit (at least 8 px) instead of a 16 px centre
+  suit, as the letter is the court card's centre mark.
+- The sideways start screen (under 540 px high) is laid out in two columns so that it fits on screen at
+  800x360.
+- The manifest's background and theme colours (and the theme-color meta tag) became the felt's
+  #17431f, so the installed app's splash and bar match the table; the manifest test was changed to
+  match.
+- "score" was removed from the words test's banned list (it was out of scope in Phase 1).
+- `GAME.scrollMore` ("Scroll down for more.") is no longer used (no message box); it stays in words.js.
+- With the list of winnable deals failing while a game is on screen, the failure is the bar's message
+  line there (the start screen's box shows it after Back).
