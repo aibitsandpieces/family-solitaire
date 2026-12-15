@@ -28,6 +28,6 @@
   "devDependencies": {
     "@fontsource/fraunces": "5.3.1",
     "@fontsource/inter": "5.3.1",
-    "@playwright/test": "1.65.2"
+    "@playwright/test": "1.66.0"
   }
 }
