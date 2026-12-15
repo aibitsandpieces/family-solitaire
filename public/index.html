@@ -31,6 +31,7 @@
     <section id="start" class="start" hidden>
       <button type="button" id="play" class="big-button primary"></button>
       <button type="button" id="open-stats" class="big-button"></button>
+      <button type="button" id="open-settings" class="big-button"></button>
       <div id="deal-error" class="glass-box" data-state="" role="status" hidden>
         <p id="deal-error-text"></p>
         <button type="button" id="deal-retry" class="small-button primary" hidden></button>
@@ -55,12 +56,11 @@
       </div>
       <div id="panel" class="panel">
         <p id="status" class="status" aria-live="polite"></p>
-        <p id="game-info" class="info"></p>
         <div id="actions" class="actions">
-          <button type="button" id="undo" class="action"></button>
-          <button type="button" id="undo-five" class="action"></button>
-          <button type="button" id="hint-button" class="action"></button>
           <button type="button" id="new-game" class="action"></button>
+          <button type="button" id="hint-button" class="action"></button>
+          <button type="button" id="undo-five" class="action"></button>
+          <button type="button" id="undo" class="action"></button>
           <button type="button" id="confirm-yes" class="action primary"></button>
           <button type="button" id="confirm-no" class="action"></button>
           <button type="button" id="finished-new-game" class="action primary"></button>
@@ -72,6 +72,8 @@
     </section>
 
     <section id="stats" class="stats" hidden>
+      <p id="stats-deal-group" class="stats-group" hidden></p>
+      <dl id="stats-deal-rows" class="stats-rows" hidden></dl>
       <p id="stats-group" class="stats-group"></p>
       <p id="stats-none" class="muted"></p>
       <dl id="stats-rows" class="stats-rows"></dl>
@@ -81,6 +83,19 @@
         <p id="stats-version-line" class="muted"></p>
         <a id="stats-licences-link" class="foot-link" href="licences.html"></a>
       </footer>
+    </section>
+
+    <section id="settings" class="settings" hidden>
+      <fieldset id="layout-choice" class="choices">
+        <legend id="layout-legend" class="stats-group"></legend>
+        <label class="choice"><input type="radio" name="layout" value="classic"><span class="mark" aria-hidden="true"></span><span class="choice-words"><span id="layout-classic" class="choice-name"></span><span id="layout-classic-note" class="choice-note"></span></span></label>
+        <label class="choice"><input type="radio" name="layout" value="compact"><span class="mark" aria-hidden="true"></span><span class="choice-words"><span id="layout-compact" class="choice-name"></span><span id="layout-compact-note" class="choice-note"></span></span></label>
+      </fieldset>
+      <fieldset id="deck-choice" class="choices">
+        <legend id="deck-legend" class="stats-group"></legend>
+        <label class="choice"><input type="radio" name="deck" value="modern"><span class="mark" aria-hidden="true"></span><span class="choice-words"><span id="deck-modern" class="choice-name"></span></span><span class="deck-preview" data-deck="modern" aria-hidden="true"></span></label>
+        <label class="choice"><input type="radio" name="deck" value="traditional"><span class="mark" aria-hidden="true"></span><span class="choice-words"><span id="deck-traditional" class="choice-name"></span></span><span class="deck-preview" data-deck="traditional" aria-hidden="true"></span></label>
+      </fieldset>
     </section>
   </main>
   <div id="flying" class="flying" aria-hidden="true"></div>

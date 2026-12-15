@@ -5,14 +5,17 @@
 // up from a tab at the bottom and holds every message), the score and the XP.
 // Phase 3: the panel at the bottom (the message line and a fixed row: Undo, Undo 5, Hint, New game)
 // replaces the tab and the bar; no words about winnable deals; the animations in motion.js.
+// Phase 4: a Settings screen (the table layout, Classic or Compact, and the deck of court pictures,
+// Modern or Traditional), no info line (its numbers are on Statistics), our own line icons on the
+// buttons, and the row's new order: New game, Hint, Undo 5, Undo.
 import { PEAK_COUNT, isDealNumber } from "./deal.js";
 import { Game, TURN } from "./rules.js";
-import { drawBack, drawFace } from "./cards.js";
+import { drawBack, drawFace, setDeck } from "./cards.js";
 import { MOTION, createMotion } from "./motion.js";
 import { scoreOf } from "./score.js";
-import { loadGame, loadPrefs, loadScores, loadStats, newGameId, newGameRecord, safeStorage, saveGame, savePrefs, saveScores, saveStats } from "./storage.js";
+import { DECKS, LAYOUTS, loadGame, loadLook, loadPrefs, loadScores, loadStats, newGameId, newGameRecord, safeStorage, saveGame, saveLook, savePrefs, saveScores, saveStats } from "./storage.js";
 import { addGame, addScore, averageScore, winPercent } from "./stats.js";
-import { A11Y, APP, DEALS, GAME, HEADER, HINT, RESULT, START, STATS, UPDATE, cardName, fill } from "./words.js";
+import { A11Y, APP, DEALS, GAME, HEADER, HINT, RESULT, SETTINGS, START, STATS, UPDATE, cardName, fill } from "./words.js";
 import { RELEASE } from "./version.js";
 import { versionLine } from "./version-line.js";
 import { takeAfterUpdate, watchForUpdates } from "./updates.js";
@@ -35,6 +38,7 @@ const ui = {
   start: $("start"),
   play: $("play"),
   openStats: $("open-stats"),
+  openSettings: $("open-settings"),
   updateOffer: $("update-offer"),
   updateOfferText: $("update-offer-text"),
   updateUse: $("update-use"),
@@ -49,11 +53,16 @@ const ui = {
   waste: $("waste"),
   panel: $("panel"),
   status: $("status"),
-  info: $("game-info"),
   hint: $("hint"),
   announce: $("announce"),
   flying: $("flying"),
   stats: $("stats"),
+  statsDealGroup: $("stats-deal-group"),
+  statsDealRows: $("stats-deal-rows"),
+  settings: $("settings"),
+  layoutInputs: [...document.getElementsByName("layout")],
+  deckInputs: [...document.getElementsByName("deck")],
+  previews: [...document.querySelectorAll("#settings .deck-preview")],
   statsGroup: $("stats-group"),
   statsNone: $("stats-none"),
   statsRows: $("stats-rows"),
@@ -73,7 +82,8 @@ const ui = {
   },
 };
 
-// Which buttons each row of the panel shows.
+// Which buttons each row of the panel shows (their order on screen is the page's: New game, Hint,
+// Undo 5, Undo since Phase 4).
 const ROWS = {
   normal: ["undo", "undoFive", "hint", "newGame"],
   "confirm-new-game": ["confirmYes", "confirmNo"],
@@ -84,13 +94,14 @@ const storage = safeStorage(() => window.localStorage);
 let prefs = loadPrefs(storage);
 let stats = loadStats(storage);
 let scores = loadScores(storage);
+let look = loadLook(storage); // (Phase 4) the table layout and the deck, as chosen in Settings
 let deals = null; // the list of deals (all proved winnable and easy), once loaded
 let dealsLoading = null; // the fetch on its way, if any
 let dealing = false; // a new deal is waiting for the list: Play and New deal do nothing meanwhile
 let dealTicket = 0; // each waiting deal's ticket; it goes on only if its ticket is still the current one
 let dealState = ""; // the line about the list: "", "loading" or "failed"
 let current = null; // { record, game }
-let screen = "start"; // start | game | finished | stats
+let screen = "start"; // start | game | finished | stats | settings
 let statsFrom = "start";
 let row = "normal";
 let notTouching = false; // the last tap was on a card that does not fit (a hook only; no words)
@@ -179,11 +190,46 @@ function buildTable() {
   }
 }
 
+// Our own line icons (Phase 4), drawn in a 24 by 24 box: lines only, coloured by the button's words.
+const ICONS = {
+  newGame: ["M7.5 3h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M12 8.5v7M8.5 12h7"],
+  hint: ["M9.5 18h5M10.5 21h3", "M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"],
+  undoFive: ["M8 3.5 4 7.5l4 4", "M13 3.5 9 7.5l4 4", "M9 7.5h6a5.5 5.5 0 0 1 0 11h-4"],
+  undo: ["M9 3.5 5 7.5l4 4", "M5 7.5h9.5a5.5 5.5 0 0 1 0 11H9"],
+  stats: ["M4 20h16", "M7 20v-6M12 20V5M17 20v-9"],
+  play: ["M8 5.5v13l10-6.5z"],
+};
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function icon(name) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.dataset.icon = name;
+  for (const d of ICONS[name]) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+// A button of the panel: its icon above its words.
+function labelButton(button, iconName, words) {
+  const label = document.createElement("span");
+  label.className = "action-words";
+  label.textContent = words;
+  button.replaceChildren(icon(iconName), label);
+}
+
 function setWords() {
   document.title = APP.name;
   ui.back.setAttribute("aria-label", A11Y.back);
   ui.table.setAttribute("aria-label", A11Y.table);
   ui.openStats.textContent = START.stats;
+  ui.openSettings.textContent = START.settings;
   ui.updateUse.textContent = UPDATE.useNow;
   ui.dealRetry.textContent = DEALS.tryAgain;
   ui.licencesLink.textContent = START.licences;
@@ -191,19 +237,48 @@ function setWords() {
   ui.versionLine.textContent = versionLine(RELEASE);
   ui.statsVersionLine.textContent = versionLine(RELEASE);
   const b = ui.buttons;
-  b.undo.textContent = GAME.undo;
-  b.undoFive.textContent = GAME.undoFive;
+  labelButton(b.undo, "undo", GAME.undo);
+  labelButton(b.undoFive, "undoFive", GAME.undoFive);
   b.undoFive.setAttribute("aria-label", A11Y.undoFive);
-  b.hint.textContent = GAME.hint;
-  b.newGame.textContent = GAME.newGame;
-  b.confirmYes.textContent = GAME.newGame;
-  b.confirmNo.textContent = GAME.keepPlaying;
-  b.finishedNewGame.textContent = GAME.newGame;
-  b.finishedStats.textContent = GAME.stats;
+  labelButton(b.hint, "hint", GAME.hint);
+  labelButton(b.newGame, "newGame", GAME.newGame);
+  labelButton(b.confirmYes, "newGame", GAME.newGame);
+  labelButton(b.confirmNo, "play", GAME.keepPlaying);
+  labelButton(b.finishedNewGame, "newGame", GAME.newGame);
+  labelButton(b.finishedStats, "stats", GAME.stats);
   ui.statsGroup.textContent = STATS.freePlay;
   ui.statsNone.textContent = STATS.none;
   ui.statsNote.textContent = STATS.lostNote;
   ui.statsScoreNote.textContent = STATS.scoreNote;
+  ui.statsDealGroup.textContent = STATS.thisDeal;
+  $("layout-legend").textContent = SETTINGS.layout;
+  $("layout-classic").textContent = SETTINGS.classic;
+  $("layout-classic-note").textContent = SETTINGS.classicNote;
+  $("layout-compact").textContent = SETTINGS.compact;
+  $("layout-compact-note").textContent = SETTINGS.compactNote;
+  $("deck-legend").textContent = SETTINGS.cards;
+  $("deck-modern").textContent = SETTINGS.modern;
+  $("deck-traditional").textContent = SETTINGS.traditional;
+}
+
+// ---- The look (Phase 4) ----
+// The layout is a mark on the page (body data-layout, read by app.css) and the deck is cards.js's; both
+// change only on the Settings screen, which opens from the start screen only, so never while a game
+// screen is open. A game left in progress shows the new look when it is continued.
+function applyLook() {
+  ui.body.dataset.layout = look.layout;
+  ui.body.dataset.deck = look.deck;
+  setDeck(look.deck);
+  drawn.clear(); // every card is drawn again, from the deck now chosen
+}
+
+function choose(change) {
+  const next = { ...look, ...change };
+  if (next.layout === look.layout && next.deck === look.deck) return;
+  look = next;
+  saveLook(storage, look);
+  applyLook();
+  render();
 }
 
 // ---- Drawing ----
@@ -364,8 +439,6 @@ function renderGame() {
   const { key, text } = statusText();
   ui.status.dataset.message = key;
   ui.status.textContent = text;
-  const { record, game } = current;
-  ui.info.textContent = fill(GAME.info, { moves: game.moves.length, undos: record.undos, hints: record.hints });
   renderHintRing();
   renderActions();
 }
@@ -393,6 +466,22 @@ function renderStats() {
     ["best", STATS.best, none(s.bestScore, number)],
     ["average", STATS.average, none(averageScore(s), number)],
   ];
+  fillRows(ui.statsRows, rows);
+  // (Phase 4) the deal saved now, in progress or finished: the numbers the info line showed
+  const deal = current;
+  ui.statsDealGroup.hidden = !deal;
+  ui.statsDealRows.hidden = !deal;
+  ui.statsDealRows.dataset.deal = deal ? String(deal.record.deal) : "";
+  fillRows(ui.statsDealRows, deal ? [
+    ["deal", STATS.deal, String(deal.record.deal)],
+    ["moves", STATS.moves, String(deal.game.moves.length)],
+    ["undos", STATS.undos, String(deal.record.undos)],
+    ["hints", STATS.hints, String(deal.record.hints)],
+  ] : []);
+}
+
+function fillRows(list, rows) {
+  list.replaceChildren();
   for (const [id, label, value] of rows) {
     const div = document.createElement("div");
     div.className = "stats-row";
@@ -402,7 +491,22 @@ function renderStats() {
     const dd = document.createElement("dd");
     dd.textContent = value;
     div.append(dt, dd);
-    ui.statsRows.append(div);
+    list.append(div);
+  }
+}
+
+// The Settings screen: the choices as they are, and each deck's King, Queen and Jack of hearts.
+function renderSettings() {
+  for (const input of ui.layoutInputs) input.checked = input.value === look.layout;
+  for (const input of ui.deckInputs) input.checked = input.value === look.deck;
+  for (const preview of ui.previews) {
+    if (preview.childElementCount) continue;
+    for (const card of [38, 37, 36]) {
+      const span = document.createElement("span");
+      span.className = "preview-card";
+      span.append(drawFace(card, preview.dataset.deck));
+      preview.append(span);
+    }
   }
 }
 
@@ -437,8 +541,10 @@ function render() {
   ui.start.hidden = screen !== "start";
   ui.playArea.hidden = !board;
   ui.stats.hidden = screen !== "stats";
+  ui.settings.hidden = screen !== "settings";
   ui.back.hidden = screen === "start";
   if (screen === "stats") renderStats();
+  if (screen === "settings") renderSettings();
   renderHeader();
   if (screen === "start") {
     ui.title.textContent = APP.name;
@@ -456,7 +562,7 @@ function render() {
     ui.sub.textContent = "";
     renderGame();
   } else {
-    ui.title.textContent = STATS.title;
+    ui.title.textContent = screen === "settings" ? SETTINGS.title : STATS.title;
     ui.sub.textContent = "";
   }
 }
@@ -751,6 +857,16 @@ function openStats(from) {
   render();
 }
 
+// Settings opens from the start screen only (never during a game); a deal still waiting for the list is
+// dropped, as for Statistics.
+function openSettings() {
+  motion.finishAll();
+  if (screen !== "start") return;
+  cancelWaitingDeal();
+  screen = "settings";
+  render();
+}
+
 function goBack() {
   motion.finishAll();
   cancelWaitingDeal();
@@ -776,6 +892,9 @@ ui.dealRetry.addEventListener("click", () => {
   if (!inProgress()) newDeal(); // Try again never gives up a game in progress
 });
 ui.openStats.addEventListener("click", () => openStats("start"));
+ui.openSettings.addEventListener("click", openSettings);
+for (const input of ui.layoutInputs) input.addEventListener("change", () => { if (input.checked && LAYOUTS.includes(input.value)) choose({ layout: input.value }); });
+for (const input of ui.deckInputs) input.addEventListener("change", () => { if (input.checked && DECKS.includes(input.value)) choose({ deck: input.value }); });
 ui.updateUse.addEventListener("click", () => {
   if (screen === "start" && updates.useNow()) render();
 });
@@ -817,6 +936,7 @@ b.finishedStats.addEventListener("click", () => openStats("finished"));
 
 buildTable();
 setWords();
+applyLook();
 const dealsReady = loadDeals();
 const saved = loadGame(storage);
 const afterUpdate = takeAfterUpdate();

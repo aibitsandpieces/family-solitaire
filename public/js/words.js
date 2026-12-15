@@ -24,12 +24,25 @@ export const START = {
   play: "Play",
   continue: "Continue",
   stats: "Statistics",
+  settings: "Settings",
   licences: "Licences",
+};
+
+// The Settings screen (Phase 4): the table layout and the deck of court pictures.
+export const SETTINGS = {
+  title: "Settings",
+  layout: "Table layout",
+  classic: "Classic",
+  classicNote: "The peaks lower down, with a band across the table.",
+  compact: "Compact",
+  compactNote: "The peaks higher up, with the cards to turn in a small box under them.",
+  cards: "Cards",
+  modern: "Modern",
+  traditional: "Traditional",
 };
 
 export const GAME = {
   title: "Deal {n}",
-  info: "Moves {moves}, undos {undos}, hints {hints}",
   finalScore: "Score for this deal: {n}.",
   undo: "Undo",
   undoFive: "Undo 5",
@@ -79,6 +92,12 @@ export const STATS = {
   average: "Average score",
   scoreNote: "XP and scores are counted from Version 2 on.",
   freePlay: "Free play",
+  // (Phase 4) the deal saved now, in progress or finished: the numbers the game screen's info line showed
+  thisDeal: "This deal",
+  deal: "Deal",
+  moves: "Moves",
+  undos: "Undos",
+  hints: "Hints",
 };
 
 export const UPDATE = {
