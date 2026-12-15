@@ -371,15 +371,21 @@ test("Addendum 1 stores (Phase 5): family-solitaire:score only gains XP (Version
   assert.equal(addGameXp(s, rec("0000000a", "won"), 45_000), s, "added once");
   assert.ok(checkScores(s));
   let n = emptyScoring();
-  assert.deepEqual(n, { version: 1, best: null, total: 0, scored: 0, streak: 0, bands: [0, 0, 0], counted: [] });
-  n = addScoring(n, rec("00000001", "lost"), 19_999, 4);
-  n = addScoring(n, rec("00000002", "won"), 20_000, 9);
-  n = addScoring(n, rec("00000003", "won"), 61_000, 7);
-  n = addScoring(n, rec("00000004", "lost"), 40_500, 2);
-  assert.equal(addScoring(n, rec("00000004", "lost"), 40_500, 2), n, "a game is added once");
-  assert.equal(addScoring(n, rec("00000005", null), 40_500, 2), n, "an unfinished game is not added");
+  // (after the Phase 5 fresh review: a last id for each stream, in place of one list of 20 for both)
+  assert.deepEqual(n, { version: 1, best: null, total: 0, scored: 0, streak: 0, bands: [0, 0, 0], lastFree: null, lastLevel: null });
+  n = addScoring(n, rec("00000001", "lost"), 19_999, 4, "free");
+  n = addScoring(n, rec("00000002", "won"), 20_000, 9, "level");
+  n = addScoring(n, rec("00000003", "won"), 61_000, 7, "level");
+  n = addScoring(n, rec("00000004", "lost"), 40_500, 2, "free");
+  assert.equal(addScoring(n, rec("00000004", "lost"), 40_500, 2, "free"), n, "a game is added once");
+  assert.equal(addScoring(n, rec("00000003", "won"), 61_000, 7, "level"), n, "a level game is added once");
+  assert.equal(addScoring(n, rec("00000005", null), 40_500, 2, "free"), n, "an unfinished game is not added");
   assert.deepEqual(BANDS, [20_000, 40_000, 60_000]);
-  assert.deepEqual(n, { version: 1, best: 61_000, total: 141_499, scored: 4, streak: 9, bands: [3, 2, 1], counted: ["00000001", "00000002", "00000003", "00000004"] });
+  assert.deepEqual(n, { version: 1, best: 61_000, total: 141_499, scored: 4, streak: 9, bands: [3, 2, 1], lastFree: "00000004", lastLevel: "00000003" });
+  // a game saved in one stream is never added again however many games the other stream adds
+  let m = n;
+  for (let i = 0; i < 25; i += 1) m = addScoring(m, rec(`1000${String(i).padStart(4, "0")}`, "lost"), 100, 1, "level");
+  assert.equal(addScoring(m, rec("00000004", "lost"), 40_500, 2, "free"), m);
   assert.deepEqual(checkScoring(JSON.parse(JSON.stringify(n))), n);
   for (const bad of [
     { ...n, bands: [3, 2] },
@@ -389,7 +395,9 @@ test("Addendum 1 stores (Phase 5): family-solitaire:score only gains XP (Version
     { ...n, streak: 29 },
     { ...n, best: null },
     { ...n, scored: 0 },
-    { ...n, counted: ["x"] },
+    { ...n, lastFree: "x" },
+    { ...n, lastLevel: 7 },
+    { ...n, counted: [] },
     { ...n, version: 2 },
     { ...n, extra: 0 },
   ]) assert.equal(checkScoring(bad), null, JSON.stringify(bad).slice(0, 100));
@@ -586,6 +594,8 @@ test("C9 words (Phase 5): the new words, exactly as agreed; no countdown, no cha
   assert.deepEqual([STATS.boardsPlayed, STATS.boardsWon, STATS.boardsLost], ["Boards played", "Boards won", "Boards lost"]);
   assert.equal(STATS.reached, "Levels reaching 60,000");
   assert.equal(STATS.bestTotal, "Best level total");
+  assert.equal(STATS.streak, "Longest streak"); // (after the fresh review: the owner's word)
+  assert.equal(LEVEL_DONE.inSettings, "You can choose it in Settings.");
   const all = JSON.stringify(Object.fromEntries(Object.entries(WORDS).filter(([, v]) => typeof v !== "function")));
   assert.ok(!/challenge|\bevents?\b|\bbadges?\b|\bquests?\b|countdown|achievement/i.test(all));
   assert.ok(!/\b\d+:\d\d\b/.test(all), "no clock times");

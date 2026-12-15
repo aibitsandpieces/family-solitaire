@@ -70,7 +70,7 @@ function savedByVersion5({ finished }) {
   const freeScore = scoreOf(Game.fromDeal(6, LINE6));
   const stats = addGame(emptyStats(), free);
   let scores = addGameXp({ version: 1, xp: 600, free: { bestScore: 500, scoreTotal: 600, scored: 2 }, counted: ["aaaaaaaa"] }, free, freeScore);
-  let scoring = addScoring(emptyScoring(), free, freeScore, longestStreak(Game.fromDeal(6, LINE6)));
+  let scoring = addScoring(emptyScoring(), free, freeScore, longestStreak(Game.fromDeal(6, LINE6)), "free");
   saveStyleChoice(store, { theme: "seasons" });
   saveStyleChoice(store, { back: "seasons-1" });
   let levels = emptyLevels(3);
@@ -83,7 +83,7 @@ function savedByVersion5({ finished }) {
     const tick = tickBoard(levels, 3, 1, board, s);
     levels = tick.store;
     scores = addXp(addGameXp(scores, rec, s), tick.level ? 5000 : 0);
-    scoring = addScoring(scoring, rec, s, longestStreak(Game.fromDeal(deal, line)));
+    scoring = addScoring(scoring, rec, s, longestStreak(Game.fromDeal(deal, line)), "level");
   }
   const level = newLevelRecord(3, 2, 1, "0000000f");
   const levelLine = solve(dealPosition(level.deal)).line;

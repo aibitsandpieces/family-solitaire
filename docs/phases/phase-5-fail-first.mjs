@@ -67,7 +67,8 @@ const MUTATIONS = [
   ["C5 locked backs can be chosen", [[APP, "{ checked: shown.back === back, disabled: locked,", "{ checked: shown.back === back, disabled: false,"]], [browser("phase-5", "locked backs and tables")]],
   ["C5 the theme-color meta left green", [[APP, '  ui.themeColour?.setAttribute("content", TABLE_COLOURS[shown.table][2]);\n', ""]], [browser("phase-5", "locked backs and tables")]],
   // ---- C2: level games, the week's end ----
-  ["C2 a closed week's win ticks this week's board", [[APP, "      tick = tickBoard(store, record.week, record.level, record.board, score);", "      tick = tickBoard(store, thisWeek(), record.level, record.board, score);"]], [browser("phase-5", "week's end")]],
+  // (changed in the fix round after the fresh review: the code it breaks changed)
+  ["C2 a closed week's win ticks this week's board", [[APP, "    const fresh = record.week === week ? forWeek(latest, week) : latest;", "    const fresh = forWeek(latest, week);"], [APP, '    if (record.result === "won" && record.week === week) {\n      tick = tickBoard(store, record.week,', '    if (record.result === "won") {\n      tick = tickBoard(store, week,']], [browser("phase-5", "week's end")]],
   ["C2 a closed week's unfinished game counted as lost", [[APP, "    // a level game of a closed week, left unfinished: removed quietly, counted nowhere\n    levelGame = null;\n    clearLevelGame(storage);", "    levelGame.record.result = \"lost\";\n    countIfFinished(levelGame);\n    levelGame = null;\n    clearLevelGame(storage);"]], [browser("phase-5", "found later")]],
   ["C2 a board left on screen across the week's end kept when the player goes back", [[APP, "    current = null; // (a level game of a closed week, left unfinished, is then removed by catchUpWeek)\n", ""]], [browser("phase-5", "left unfinished on screen")]],
   ["C2 no words for a new week", [[APP, "  const began = older &&", "  const began = false &&"]], [browser("phase-5", "week's end")]],
@@ -104,6 +105,20 @@ const MUTATIONS = [
   // ---- C10: the update ----
   ["C10 the levels' key written at every start", [[APP, "levelStore = latestLevels();\napplyLook();", "levelStore = latestLevels();\nsaveLevels(storage, levelStore);\napplyLook();"]], [offline("z-offline-v4")]],
   ["C10 the backs left out of the offline cache", [["scripts/build-sw.mjs", "  return out.filter((p) => p !== SW_FILE).sort(byPath);", "  return out.filter((p) => p !== SW_FILE && !p.startsWith(\"backs/\")).sort(byPath);"]], [offline("z-offline-v4")]],
+  // ---- The fix round after the Phase 5 fresh review ----
+  ["Fix 1 the XP added by the score store's shared list alone", [[APP, "  scores = addXp(counted ? addGameXp(freshScores, record, score) : freshScores,", "  scores = addXp(addGameXp(freshScores, record, score),"]], [browser("phase-5", "Fix 1")]],
+  ["Fix 1 the Scores' guard ignores the stream", [[STATS, '  const last = stream === "level" ? "lastLevel" : "lastFree";', '  const last = "lastFree";']], [unit("phase-5"), browser("phase-5", "Fix 1")]],
+  ["Fix 2 counting a closed week's game moves the store to this week", [[APP, "    const fresh = record.week === week ? forWeek(latest, week) : latest;", "    const fresh = forWeek(latest, week);"]], [browser("phase-5", "Fix 2")]],
+  ["Fix 2 the moved week never saved, so its words come again", [[APP, "  if ((older && stored.week !== null) || began) saveLevels(storage, levelStore);", "  if (false) saveLevels(storage, levelStore);"]], [browser("phase-5", "Fix 2")]],
+  ["Fix 3 Restart after the week's end asks to start the board again", [[APP, "    if (current.record.week !== thisWeek()) {\n      toLevels();\n      return;\n    }\n    if (!inProgress() || current.game.moves.length === 0) return;", "    if (!inProgress() || current.game.moves.length === 0) return;"]], [browser("phase-5", "Fix 3")]],
+  ["Fix 3 Try again after the week's end starts a board", [[APP, "  else toLevels(); // (after the Phase 5 fresh review) its week has ended", "  else startBoard(r.level, r.board);"]], [browser("phase-5", "Fix 3")]],
+  ["Fix 3 a board started in a level not open this week", [[APP, "  if (!isOpen(levelStore.boards, level)) {\n    toLevels();\n    return;\n  }\n  const record", "  const record"]], [browser("phase-5", "Fix 3")]],
+  ["Fix 6 no total XP with only level games", [[APP, "  const xpHere = g.played === 0 && scores.xp > 0;", "  const xpHere = false;"]], [browser("phase-5", "Fixes 6 and 7")]],
+  ["Fix 7 last week's board shown as this week's", [[APP, "  const board = levelGame && levelGame.record.week === thisWeek() ? levelGame : null;", "  const board = levelGame;"]], [browser("phase-5", "Fixes 6 and 7")]],
+  ["Fix 8 the new back's line without Settings", [[APP, '    lines.push(["back-settings", LEVEL_DONE.inSettings]);\n', ""]], [browser("phase-5", "plain facts")]],
+  ["Fix 8 the new table's line without Settings", [[APP, '    if (c.table) lines.push(["table-settings", LEVEL_DONE.inSettings]);\n', ""]], [browser("phase-5", "a small show")]],
+  ["Fix 10 a streak of wins in the words", [[WORDS, '  streak: "Longest streak",', '  streak: "Longest streak of wins",']], [unit("words"), unit("phase-5")]],
+  ["Fix 10 \"streak\" in another sentence", [[WORDS, '  newWeek: "A new week has begun, with new boards for every level.",', '  newWeek: "A new week has begun. Keep your streak going.",']], [unit("words")]],
 ];
 
 const root = process.cwd();
