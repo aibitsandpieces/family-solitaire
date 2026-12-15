@@ -155,7 +155,11 @@ for (const size of [[412, 915], [390, 844], [360, 740], [360, 640], [360, 500], 
         const status = document.getElementById("status");
         status.textContent = t;
         document.getElementById("game-info").textContent = info;
-        return { fits: status.scrollHeight <= status.clientHeight + 0.5 && status.scrollWidth <= status.clientWidth + 0.5 };
+        // the words fit their line, and the line, the info line and the buttons fit the bar
+        const body = document.getElementById("tools-body");
+        const buttons = document.getElementById("actions").getBoundingClientRect();
+        const inBar = body.scrollHeight <= body.clientHeight + 0.5 && buttons.bottom <= body.getBoundingClientRect().bottom + 0.5 && buttons.height >= 44;
+        return { fits: status.scrollHeight <= status.clientHeight + 0.5 && status.scrollWidth <= status.clientWidth + 0.5 && inBar };
       }, [text, fill(GAME.info, { moves: 51, undos: 999, hints: 999 })]);
       expect(r.fits, `${text}`).toBe(true);
       expect(await page.locator("#tools").boundingBox()).toEqual(bar);

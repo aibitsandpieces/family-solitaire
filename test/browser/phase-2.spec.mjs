@@ -58,29 +58,33 @@ test("C2 score (Phase 2): version 1 and version 2 saves load with their score wo
 });
 
 test("C3 XP (Phase 2): the header shows the XP on every screen with a header, a won game adds its score once, and a reload adds nothing", async ({ page }) => {
-  await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, -1), { version: 3, fromList: true, score: STEPS.at(-2) }), [STATS_KEY]: { version: 2, xp: 250, free: { played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0, bestScore: 250, scoreTotal: 250, scored: 1 }, lastCounted: "ffffffff" } });
-  const xp = (value) => expect(page.locator("#xp-text")).toHaveText(fill(HEADER.xp, { n: n(value) }));
+  await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, -1), { version: 3, fromList: true, score: STEPS.at(-2) }), [STATS_KEY]: { version: 2, xp: 400, free: { played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0, bestScore: 250, scoreTotal: 250, scored: 1 }, lastCounted: "ffffffff" } });
+  // (the XP can be more than free play's score total: later levels add their own groups)
+  const xp = async (value) => {
+    await expect(page.locator("#xp")).toBeVisible();
+    await expect(page.locator("#xp-text")).toHaveText(fill(HEADER.xp, { n: n(value) }));
+  };
   await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
-  await xp(250);
-  await expect(page.locator("#xp")).toHaveAttribute("data-xp", "250");
+  await xp(400);
+  await expect(page.locator("#xp")).toHaveAttribute("data-xp", "400");
   await page.locator("#back").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
-  await xp(250);
+  await xp(400);
   await page.locator("#play").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
   await move(page, DEAL6_LINE.at(-1));
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
-  await xp(1260);
-  expect((await savedStats(page)).xp).toBe(1260);
+  await xp(1410);
+  expect((await savedStats(page)).xp).toBe(1410);
   await page.locator("#finished-stats").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "stats");
-  await xp(1260);
+  await xp(1410);
   await page.reload();
-  await xp(1260);
+  await xp(1410);
   await page.locator("#back").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
-  await xp(1260);
-  expect((await savedStats(page)).xp).toBe(1260);
+  await xp(1410);
+  expect((await savedStats(page)).xp).toBe(1410);
   expect((await savedStats(page)).free.played).toBe(2);
 });
 
