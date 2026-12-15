@@ -1,5 +1,5 @@
 // Takes the Phase 4 screenshots at 412x915 (the owner's Pixel held upright): Classic with Modern,
-// Compact with Modern and Compact with Traditional (each a game in progress, twelve moves into deal 6,
+// Compact with Modern and Compact with Traditional (each deal 6 as dealt,
 // with court cards on the table), the Settings screen, the start screen, Statistics with "This deal",
 // and the twelve court cards of each deck at the Pixel's card size (38x57, drawn by the game's own
 // cards.js, at the phone's 2.625 pixels per CSS pixel).
@@ -31,7 +31,7 @@ async function open(look) {
 async function game(look, name) {
   const page = await open(look);
   await page.locator("#play").click();
-  for (const m of line.slice(0, 12)) {
+  for (const m of line.slice(0, 0)) {
     await at(page, m).click();
     await settle(page);
   }
