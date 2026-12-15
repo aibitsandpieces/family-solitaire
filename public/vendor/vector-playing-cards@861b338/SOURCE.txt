@@ -1,0 +1,22 @@
+Source: https://github.com/notpeter/vector-playing-cards
+Commit: 861b338eb931d635c442b568071e3829e552f383
+Files read (SHA-256):
+  README.md a232ae2f7e70ac0f52a69b8cce31cf152a3c8f4eb0bd2e6be477621ad0f0cbe9
+  CONTRIBUTORS.md bff69c1ea28aab18c5689f0909807d92c14b07b35006d05f064d27f6c46400cf
+  cards-svg/JC.svg bcc2997dce357462ed367d7ffca91ba6d73441b6e49614d17b112658ee9f1434
+  cards-svg/JD.svg 06da71ee248264bac1f98a370cbe495e0674dbd71aceff933b97ddfa1d5de659
+  cards-svg/JH.svg 31d34eb3200d21a3ef6f81066a1aec877a91e4da7520e57cfa2cc0d33a4836e3
+  cards-svg/JS.svg 90588d5da12a36b89988ce5f46cc45cf0f16e39dee18a26a39b9b04f879c81cb
+  cards-svg/QC.svg 6d51fe2e418a7b16c97dc9130de55658ebaac2400fe71bb3e9024e5752500d93
+  cards-svg/QD.svg 1057fab72f1e62ae4fdbbc5976fd894742053648300f37278db778983f22fdbb
+  cards-svg/QH.svg c2731e8410e4e2b11f547c8736011291ef70dad599e1334940735f1dbb9fea20
+  cards-svg/QS.svg 20fb4a145eb6b834b048c2feeb1589bb0959dd1f5b2b887110c65cebefe5a984
+  cards-svg/KC.svg f1d0c8c22a629db51f440e5605f8bd351213a3d35ace516bdba5b395b02064e9
+  cards-svg/KD.svg f778c231173f45924941133969c02d0bcd75c777396df351e6d823e7a0a36c08
+  cards-svg/KH.svg 416b0907601ecd1e692cd32fbe0b4c3d0b035991ca236f5f113b150368d80e45
+  cards-svg/KS.svg 5902f595c43d78096b9a053bf8f7f7ca24646c1c887b3b6b5b685416907d81e5
+
+The court pictures of Byron Knoll's vector-playing-cards (public domain), as collected by Peter
+Tripp. scripts/extract-courts.mjs kept only the top half of each court picture.
+Changes: the deck's own corner indexes, suit signs and frame removed, cropped, numbers rounded,
+styles written as attributes.

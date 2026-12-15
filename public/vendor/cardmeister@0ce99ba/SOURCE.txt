@@ -1,0 +1,13 @@
+Source: https://github.com/cardmeister/cardmeister.github.io
+Commit: 0ce99ba7d497ffdcd25d6c0c4133f1193ab4fb6b
+Files read (SHA-256):
+  elements.cardmeister.full.js 750e7c110b947d37037a6e72aa1f302e74378451617b8c76dc3ba05f8779dd14
+  README.md abc78af98f222894a3ab692e731ca79d3715b6799ea732ea68886a5b2dc0655c
+  package.json 0c4e75489da917f92f078d787fdc4647c434891432c0182dae4ea51510c0f52c
+
+The court pictures of CardMeister, by Danny Engelman; the original artist of these cards is Adrian
+Kennard (his 2018 CC0 cards, through CardMeister's copy only). CardMeister draws its cards with its
+script at run time; scripts/extract-courts.mjs ran it once at build time and kept only the top half
+of each court picture. The script is not shipped.
+Changes: the deck's own corner indexes, suit signs and frame removed, cropped, numbers rounded,
+styles written as attributes.
