@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Family solitaire</title>
+  <meta name="theme-color" content="#f4efe6">
+  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="preload" href="vendor/inter@5.3.1/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/inter@5.3.1/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body data-screen="start">
+  <!-- Every word on this page is set from js/words.js. -->
+  <main class="layout">
+    <header class="head">
+      <button type="button" id="back" class="icon-button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="head-titles">
+        <h1 id="head-title" class="head-title"></h1>
+        <p id="head-sub" class="head-sub"></p>
+      </div>
+    </header>
+
+    <section id="start" class="start" hidden>
+      <button type="button" id="play" class="big-button primary"></button>
+      <button type="button" id="open-stats" class="big-button"></button>
+      <div class="switch-row">
+        <label id="winnable-label" for="winnable-only" class="switch-label"></label>
+        <input type="checkbox" role="switch" id="winnable-only" class="switch">
+      </div>
+      <p id="winnable-note" class="muted"></p>
+      <div id="deal-error" class="offer" data-state="" role="status" hidden>
+        <p id="deal-error-text"></p>
+        <button type="button" id="deal-retry" class="small-button primary" hidden></button>
+      </div>
+      <div id="update-offer" class="offer" data-state="" hidden>
+        <p id="update-offer-text"></p>
+        <button type="button" id="update-use" class="small-button primary"></button>
+      </div>
+      <footer class="foot">
+        <p id="version-line" class="muted"></p>
+        <a id="licences-link" class="foot-link" href="licences.html"></a>
+      </footer>
+    </section>
+
+    <section id="play-area" class="play-area" hidden>
+      <div class="felt">
+      <div id="table" class="table" role="group"></div>
+      <div class="piles">
+        <div class="pile-side">
+          <button type="button" id="stock" class="pile stock"></button>
+          <p id="stock-left" class="pile-note"></p>
+        </div>
+        <div id="waste" class="pile waste" role="img"></div>
+      </div>
+      </div>
+      <div class="panel">
+        <div id="panel-scroll" class="panel-scroll">
+          <p id="status" class="status" aria-live="polite"></p>
+          <p id="game-info" class="muted"></p>
+        </div>
+        <p id="panel-more" class="panel-more" hidden></p>
+      </div>
+      <div id="actions" class="actions">
+        <button type="button" id="undo" class="action"></button>
+        <button type="button" id="hint-button" class="action"></button>
+        <button type="button" id="more" class="action"></button>
+        <button type="button" id="give-up" class="action"></button>
+        <button type="button" id="new-deal" class="action"></button>
+        <button type="button" id="close-more" class="action"></button>
+        <button type="button" id="confirm-yes" class="action primary"></button>
+        <button type="button" id="confirm-no" class="action"></button>
+        <button type="button" id="finished-new" class="action primary"></button>
+        <button type="button" id="finished-stats" class="action"></button>
+      </div>
+      <span id="hint" class="hint-ring" data-hint="" aria-hidden="true" hidden></span>
+    </section>
+
+    <section id="stats" class="stats" hidden>
+      <p id="stats-group" class="stats-group"></p>
+      <p id="stats-none" class="muted"></p>
+      <dl id="stats-rows" class="stats-rows"></dl>
+      <p id="stats-note" class="muted"></p>
+      <footer class="foot">
+        <p id="stats-version-line" class="muted"></p>
+        <a id="stats-licences-link" class="foot-link" href="licences.html"></a>
+      </footer>
+    </section>
+  </main>
+  <div id="flying" class="flying" aria-hidden="true"></div>
+</body>
+</html>

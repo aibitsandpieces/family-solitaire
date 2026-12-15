@@ -1,0 +1,134 @@
+Phase 1 fix round 1 fail-first run, 2026-12-14T23:22:06.765Z, 29 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## 1 the sideways layout's sizes are never used
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "915x412|800x360" (exit 1)
+     - C6 table shape at 915x412: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 800x360: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+   NOT CAUGHT: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "short and sideways" (exit 0)
+## 1 the table is never put on the left
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "915x412|800x360" (exit 1)
+     - C6 table shape at 915x412: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 800x360: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "short and sideways" (exit 1)
+     - C6 table (fresh review 1): on short and sideways screens a peak card is never below 32 by 45 and the table stays on screen
+## 1 no smallest size for the cards
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "short and sideways" (exit 1)
+     - C6 table (fresh review 1): on short and sideways screens a peak card is never below 32 by 45 and the table stays on screen
+## 1 the side column's message card takes the height of its words
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "915x412|800x360" (exit 1)
+     - C6 table shape at 915x412: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+     - C6 table shape at 800x360: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## 2 without the list a random deal is dealt (the bug found)
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "cannot be loaded" (exit 1)
+     - C2 deals (fresh review 2): when the list of winnable deals cannot be loaded, nothing is dealt and the start screen says so; Try again deals once it can
+## 2 the list is never asked for again after a failure
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "cannot be loaded" (exit 1)
+     - C2 deals (fresh review 2): when the list of winnable deals cannot be loaded, nothing is dealt and the start screen says so; Try again deals once it can
+## 2 the failure is not said
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "cannot be loaded" (exit 1)
+     - C2 deals (fresh review 2): when the list of winnable deals cannot be loaded, nothing is dealt and the start screen says so; Try again deals once it can
+## 3 pull-to-refresh is left on
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "pull-to-refresh" (exit 1)
+     - C6 look (fresh review 3): no pull-to-refresh: overscroll is off on the page and on everything that scrolls
+## 4 a second tap on Play deals again
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "two quick taps" (exit 1)
+     - C2 deals (fresh review 4): two quick taps on Play while the list is on its way deal one deal; the next deal is the next in the list
+## 4 the list is waited for a minute
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "never comes" (exit 1)
+     - C2 deals (fresh review 4): a list that never comes is given up after 10 seconds of visible time, with the plain message
+## 5 the statistics kept in memory are added to
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "another tab" (exit 1)
+     - C5 statistics (fresh review 5): a game counted in another tab is never overwritten by this tab's older numbers
+## 6 the hint's worker is made at the first hint
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "worker is made" (exit 1)
+     - C3 hint (fresh review 6): the hint's worker is made when a game opens, before any hint is asked for
+## 7 the old words for a deal that cannot be won
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/words.test.mjs (exit 1)
+     - C8 words: the exact sentences agreed at the clarify gate
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "cannot be won" (exit 1)
+     - C3 hint: when the deal cannot be won from here it says so exactly, with Undo and New deal
+     - C3 hint (fresh review 9): after "This deal cannot be won from here.", Back and then Continue show the same message and row
+## 8 "This deal can be won." for any listed number
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "picked from the list" (exit 1)
+     - C2 deals (fresh review 8): "This deal can be won." only for a deal picked from the list, even when another way gives a listed number
+## 8 new games are saved without fromList
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/review-fixes.test.mjs (exit 1)
+     - C4 saving: new games are saved as version 2 with fromList; version 1 and version 2 saves both load as they were saved
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "picked from the list" (exit 1)
+     - C2 deals (fresh review 8): "This deal can be won." only for a deal picked from the list, even when another way gives a listed number
+## 8 a version 1 save is turned into version 2 on load
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/review-fixes.test.mjs (exit 1)
+     - C4 saving: new games are saved as version 2 with fromList; version 1 and version 2 saves both load as they were saved
+   FAILED as expected: node --test --test-timeout=200000 test/unit/storage.test.mjs (exit 1)
+     - C4 saving: the committed version 1 save loads exactly, with its undo and hint counts (every later version must keep this)
+## 9 Continue forgets the hint's row
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "Back and then Continue" (exit 1)
+     - C3 hint (fresh review 9): after "This deal cannot be won from here.", Back and then Continue show the same message and row
+## 10 "Scroll down for more." never shows
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "longer than the card" (exit 1)
+     - C6 message card (fresh review 10): words longer than the card show "Scroll down for more." until scrolled to the end
+## 10 "Scroll down for more." stays after scrolling to the end
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "longer than the card" (exit 1)
+     - C6 message card (fresh review 10): words longer than the card show "Scroll down for more." until scrolled to the end
+## 11 the start screen's header is 48 px again
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "412x915" (exit 1)
+     - C6 table shape at 412x915: every card box stays the same to the pixel through a scripted game; nothing off screen; targets and indices big enough
+## 12 the shipped licence differs
+   files: public/LICENSE.txt
+   FAILED as expected: node --test --test-timeout=200000 test/unit/review-fixes.test.mjs (exit 1)
+     - C8 licences: the project's own licence is shipped with the game (readable offline) and the Licences page links to it
+## 12 the Licences page links the licence on another site
+   files: public/licences.html
+   FAILED as expected: node --test --test-timeout=200000 test/unit/review-fixes.test.mjs (exit 1)
+     - C8 licences: the project's own licence is shipped with the game (readable offline) and the Licences page links to it
+## 13 a start switch sets no start-screen mark
+   files: public/js/updates.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-updates.test.mjs (exit 1)
+     - C7 updates: at the start of the app a waiting version is used at once only if the game allows it, and then opens on the start screen (fresh review 13)
+## 16 the solver takes any limit
+   files: public/js/solver.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/review-fixes.test.mjs (exit 1)
+     - C2 solver: a limit above half the size of its set of states (or not a whole number) is refused
+## 17 the card's copy is never removed
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "moves to the waste" (exit 1)
+     - C1 game: a played card moves to the waste in under 200 ms; with reduced motion it does not move at all
+## 17 the card's move takes 400 ms
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "moves to the waste" (exit 1)
+     - C1 game: a played card moves to the waste in under 200 ms; with reduced motion it does not move at all
+## 18 a late hint is shown after a move
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "cancels it" (exit 1)
+     - C3 hint: a move made while the hint is being worked out cancels it; the late answer is never shown
+## 20 the cards are measured with a fallback font (Inter 700 missing)
+   files: public/css/app.css
+   NOT CAUGHT: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=200000 -g "412x915" (exit 0)
+## 21 the cover table does not match the places
+   files: public/js/deal.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/review-fixes.test.mjs (exit 1)
+     - C1 shape: the cover table, worked out again from where each slot is drawn, is exactly COVERED_BY
+
+SOME MUTATIONS WERE NOT CAUGHT.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Family solitaire icon: our own three cream cards set as peaks on the warm club green. Drawn for this project. -->
+  <rect width="512" height="512" rx="112" fill="#2f6b4f"/>
+  <g stroke="#2f6b4f" stroke-width="10">
+    <rect x="96" y="176" width="140" height="196" rx="18" fill="#f4efe6" transform="rotate(-14 166 274)"/>
+    <rect x="276" y="176" width="140" height="196" rx="18" fill="#f4efe6" transform="rotate(14 346 274)"/>
+    <rect x="186" y="120" width="140" height="196" rx="18" fill="#f4efe6"/>
+  </g>
+  <path d="M256 172 286 218 256 264 226 218Z" fill="#b3261e"/>
+</svg>

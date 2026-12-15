@@ -1,0 +1,58 @@
+// The statistics, in plain code with no words. Kept on the device and never trimmed:
+// games played, won and lost (a game given up counts as lost), the fewest moves in a win, and the
+// games won without hints or undo. Version 1 has one group, free play; levels come later.
+// A game counts once it has at least one move and has ended (won, lost or given up). lastCounted
+// holds the id of the last game counted, so a reload never counts a game twice.
+
+export function emptyGroup() {
+  return { played: 0, won: 0, lost: 0, fewestMoves: null, wonClean: 0 };
+}
+
+export function emptyStats() {
+  return { version: 1, free: emptyGroup(), lastCounted: null };
+}
+
+const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
+const keysAre = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).sort().join() === [...keys].sort().join();
+
+function checkGroup(g) {
+  if (!keysAre(g, ["played", "won", "lost", "fewestMoves", "wonClean"])) return null;
+  if (![g.played, g.won, g.lost, g.wonClean].every(isCount)) return null;
+  if (g.won + g.lost !== g.played || g.wonClean > g.won) return null;
+  if (g.won === 0 ? g.fewestMoves !== null : !(Number.isSafeInteger(g.fewestMoves) && g.fewestMoves >= 28)) return null;
+  return { played: g.played, won: g.won, lost: g.lost, fewestMoves: g.fewestMoves, wonClean: g.wonClean };
+}
+
+export function checkStats(data) {
+  if (!keysAre(data, ["version", "free", "lastCounted"]) || data.version !== 1) return null;
+  if (!(data.lastCounted === null || (typeof data.lastCounted === "string" && /^[0-9a-f]{8}$/.test(data.lastCounted)))) return null;
+  const free = checkGroup(data.free);
+  if (!free) return null;
+  return { version: 1, free, lastCounted: data.lastCounted };
+}
+
+// Whether a saved game record should be counted (ended, with at least one move).
+export function counts(record) {
+  return record.result !== null && record.moves.length > 0;
+}
+
+// Returns the statistics with this finished game added, or the same object if it was already counted
+// (or does not count).
+export function addGame(stats, record) {
+  if (!counts(record) || stats.lastCounted === record.id) return stats;
+  const g = { ...stats.free };
+  g.played += 1;
+  if (record.result === "won") {
+    g.won += 1;
+    g.fewestMoves = g.fewestMoves === null ? record.moves.length : Math.min(g.fewestMoves, record.moves.length);
+    if (record.hints === 0 && record.undos === 0) g.wonClean += 1;
+  } else {
+    g.lost += 1;
+  }
+  return { version: 1, free: g, lastCounted: record.id };
+}
+
+// Win percentage, a whole number (rounded to the nearest), or null with no games.
+export function winPercent(group) {
+  return group.played === 0 ? null : Math.round((100 * group.won) / group.played);
+}
