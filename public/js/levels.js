@@ -171,15 +171,16 @@ export function newer(a, b) {
   return a;
 }
 
-// Ticks a board won in week w. Returns { store, ticked, level, firstBack, weekDone, table } where
-// ticked is false (and the store the same) when the board was already ticked, the week is not the
-// store's or the level is not open. level is the level finished by this tick (0 if none); firstBack
-// tells whether its back was unlocked now for the first time; table is the table unlocked now (or null).
-export function tickBoard(store, week, level, board) {
+// Ticks a board won in week w with this score. Returns { store, ticked, level, firstBack, weekDone,
+// table } where ticked is false when the board was already ticked (then only a better score is kept),
+// the week is not the store's or the level is not open (then the store is the same). level is the level
+// finished by this tick (0 if none); firstBack tells whether its back was unlocked now for the first
+// time; table is the table unlocked now (or null).
+export function tickBoard(store, week, level, board, score) {
   const none = { store, ticked: false, level: 0, firstBack: false, weekDone: false, table: null };
   if (store.week !== week || !isOpen(store.boards, level)) return none;
   const i = BOARD_COUNT * (level - 1) + (board - 1);
-  if (store.boards[i]) return none;
+  if (store.boards[i]) return { ...none, store: recordWin(store, week, level, board, score) };
   const boards = [...store.boards];
   boards[i] = true;
   let next = { ...store, boards };
@@ -193,8 +194,8 @@ export function tickBoard(store, week, level, board) {
       next = { ...next, weeks: store.weeks + 1 };
       out.table = next.weeks < TABLES.length ? TABLES[next.weeks] : null;
     }
-    out.store = next;
   }
+  out.store = recordWin(next, week, level, board, score);
   return out;
 }
 

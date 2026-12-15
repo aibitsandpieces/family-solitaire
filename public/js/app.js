@@ -22,7 +22,7 @@ import { createFireworks } from "./fireworks.js";
 import { daysLeft, ukDayNumber, weekNumber } from "./week.js";
 import {
   BOARD_COUNT, DEFAULT_BACK, DEFAULT_TABLE, LEVEL_COUNT, TABLES, TABLE_COLOURS, THEMES as THEME_IDS, XP_LEVEL, XP_WEEK,
-  addLevelGame, backUnlocked, forWeek, hasTicks, isOpen, levelDone, levelTotal, newer, recordWin, rewardXp, tableUnlocked, tickBoard, weekDone,
+  addLevelGame, backUnlocked, forWeek, hasTicks, isOpen, levelDone, levelTotal, newer, rewardXp, tableUnlocked, tickBoard, weekDone,
 } from "./levels.js";
 import {
   DECKS, LAYOUTS, clearLevelGame, loadGame, loadLevelGame, loadLevels, loadLook, loadPrefs, loadScores, loadScoring, loadStats, loadStyle,
@@ -1171,8 +1171,8 @@ function countIfFinished(entry) {
     const fresh = forWeek(latestLevels(), thisWeek());
     let store = addLevelGame(fresh, record);
     if (record.result === "won") {
-      tick = tickBoard(store, record.week, record.level, record.board);
-      store = recordWin(tick.store, record.week, record.level, record.board, score);
+      tick = tickBoard(store, record.week, record.level, record.board, score);
+      store = tick.store;
     }
     if (store !== fresh || fresh !== levelStore) {
       levelStore = store;
