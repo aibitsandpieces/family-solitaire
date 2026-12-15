@@ -302,8 +302,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     wide, so 9,999,999 XP and a score of 5,510 show whole at 320, 360, 390 and 412 wide (tested).
   - Tools: a 64x44 tab at the bottom centre opens a bar (Undo, Hint, New deal, Give up, a two-line
     message line and the info line) sliding up over the empty felt in 200 ms (none with reduced
-    motion); it never covers or moves a card and keeps its height for every message (tested at eight
-    sizes). It is inert while closed and stays open until the tab is tapped; it opens by itself
+    motion); it never covers or moves a card and keeps its height for every message (tested at twelve
+    sizes, 320x568 and the short phones included; the results on the finished screen). It is inert while closed and stays open until the tab is tapped; it opens by itself
     whenever it has something to say or ask, and closes after a hint that shows a move and after a
     confirm. Closing it while "Looking for a hint..." shows cancels the hint (the press still counts;
     fix round). The finished screen: the bar open with the result and "Score for this deal: {n}.", New
