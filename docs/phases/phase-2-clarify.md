@@ -99,3 +99,23 @@ the chess pair in `/home/claude/briefs/icons/`), with 512 px PNGs of each in
 `/home/claude/briefs/icons/preview/` and one image of both side by side on a phone-like home screen
 (any, and maskable as a circle crop). The overseer shows the owner while the rest of the phase goes
 on; any changes he asks for come later.
+
+## The owner's change during the build (2026-12-15)
+
+The owner said: "The message box can be removed." So there is no banner above the peaks (this changes
+answer 9); the felt above the peaks stays empty, as in the guide. Where each message goes instead:
+
+- "This deal can be won." is dropped from the table (the start screen's "Winnable deals only" note
+  already says every new deal can be won); its hook is kept.
+- A tap on a card that cannot be played: no words; a short, calm shake of that card (about 150 ms,
+  none with reduced motion) that never moves anything else.
+- A hint that plays a card or turns the stock: the ring alone, with the words as an aria-live
+  announcement for screen readers only.
+- "Looking for a hint...": inside the tools bar while it works.
+- "This deal cannot be won from here.", "No hint found.", the confirm questions, "Getting the list of
+  winnable deals..." and the deal list failure: in the tools bar, which is open whenever they appear,
+  as a short line above its buttons. The bar's height stays fixed, and it never covers or moves a card.
+- The result ("You won. All 28 cards cleared in {n} moves." and the others) with the score for that
+  game: on the finished screen, in the open bar.
+
+Everything else in the agreed answers stands.
