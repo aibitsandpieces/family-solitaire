@@ -5,13 +5,18 @@
 // f094c9e, GPL-3.0-or-later).
 import { isDealNumber } from "./deal.js";
 import { Game, isMove } from "./rules.js";
-import { checkScores, checkStats, emptyScores, emptyStats } from "./stats.js";
+import { checkScores, checkScoring, checkStats, emptyScores, emptyScoring, emptyStats } from "./stats.js";
+import { BACKS, BOARD_COUNT, DEFAULT_BACK, DEFAULT_TABLE, DEFAULT_THEME, LEVEL_COUNT, TABLES, THEMES, boardDeal, checkLevels, emptyLevels } from "./levels.js";
 
 export const GAME_KEY = "family-solitaire:game";
 export const PREFS_KEY = "family-solitaire:prefs";
 export const STATS_KEY = "family-solitaire:stats";
 export const SCORE_KEY = "family-solitaire:score";
 export const LOOK_KEY = "family-solitaire:look"; // (Phase 4: the table layout and the deck)
+export const STYLE_KEY = "family-solitaire:style"; // (Phase 5: the theme, the card back and the table)
+export const LEVELS_KEY = "family-solitaire:levels"; // (Phase 5: the levels' progress and rewards)
+export const LEVEL_GAME_KEY = "family-solitaire:level-game"; // (Phase 5: the level game, apart from free play's)
+export const SCORING_KEY = "family-solitaire:scoring"; // (Phase 5: the scores on the new scale)
 export const RESULTS = [null, "won", "lost", "gave-up"];
 const MAX_MOVES = 28 + 23;
 
@@ -192,4 +197,112 @@ export function loadLook(storage) {
 
 export function saveLook(storage, look) {
   storage.setItem(LOOK_KEY, JSON.stringify(look));
+}
+
+// ---- The style (Phase 5): { version: 1, theme, back, table }, in its own key ----
+// The theme ("mountain", the default, "seasons", "day" or "garden"), the card back ("blue", the default,
+// or "<theme>-<n>") and the table ("green", the default, or one unlocked by a week with all four levels
+// finished). Read tolerantly (agreed at the Phase 5 clarify gate, question 15): a value this version
+// does not know, or a back or table not unlocked, shows the default, and the store is left exactly as
+// it is: never removed and never rewritten with defaults. So a later version may add values to this
+// key. Written only when the player chooses, changing only the field chosen (a version 1 store keeps
+// every other field, known or not; anything else is replaced by a version 1 store at that moment).
+
+export function defaultStyle() {
+  return { version: 1, theme: DEFAULT_THEME, back: DEFAULT_BACK, table: DEFAULT_TABLE };
+}
+
+// The raw store: the parsed object if it is a version 1 object, else null (nothing removed).
+function rawStyle(storage) {
+  const text = storage.getItem(STYLE_KEY);
+  if (text === null) return null;
+  try {
+    const data = JSON.parse(text);
+    return data !== null && typeof data === "object" && !Array.isArray(data) && data.version === 1 ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+// What the style store asks for, each field the default when it is not a value this version knows.
+// (Whether a back or table is unlocked is decided where it is shown: see shownStyle in levels.js's users.)
+export function loadStyle(storage) {
+  const data = rawStyle(storage) ?? {};
+  return {
+    version: 1,
+    theme: THEMES.includes(data.theme) ? data.theme : DEFAULT_THEME,
+    back: BACKS.includes(data.back) ? data.back : DEFAULT_BACK,
+    table: TABLES.includes(data.table) ? data.table : DEFAULT_TABLE,
+  };
+}
+
+// Saves one choice (for example { theme: "day" }), keeping the rest of a version 1 store as it is.
+export function saveStyleChoice(storage, change) {
+  const data = rawStyle(storage) ?? defaultStyle();
+  storage.setItem(STYLE_KEY, JSON.stringify({ ...data, ...change }));
+}
+
+// ---- The levels' progress and rewards (Phase 5), family-solitaire:levels (levels.js) ----
+
+export function loadLevels(storage) {
+  return loadChecked(storage, LEVELS_KEY, checkLevels, () => emptyLevels());
+}
+
+export function saveLevels(storage, store) {
+  storage.setItem(LEVELS_KEY, JSON.stringify(store));
+}
+
+// ---- The level game (Phase 5), family-solitaire:level-game, apart from free play's game ----
+// Version 1: { version: 1, id, week, level, board, deal, moves, undos, hints, result }: the week, the
+// level (1 to 4) and the board (1 to 3) it belongs to, its deal (which must be that board's), and as
+// free play's game the moves, undos, hints and result (null, "won" or "lost"; a level game left or
+// started again is not kept, so there is no "gave-up"). Checked field by field and replayed.
+
+const LEVEL_GAME_KEYS = ["version", "id", "week", "level", "board", "deal", "moves", "undos", "hints", "result"];
+
+export function newLevelRecord(week, level, board, id) {
+  return { version: 1, id, week, level, board, deal: boardDeal(week, level, board), moves: [], undos: 0, hints: 0, result: null };
+}
+
+export function checkLevelRecord(data) {
+  if (!hasExactKeys(data, LEVEL_GAME_KEYS) || data.version !== 1) return null;
+  if (typeof data.id !== "string" || !/^[0-9a-f]{8}$/.test(data.id)) return null;
+  if (!Number.isSafeInteger(data.week)) return null;
+  if (!Number.isInteger(data.level) || data.level < 1 || data.level > LEVEL_COUNT) return null;
+  if (!Number.isInteger(data.board) || data.board < 1 || data.board > BOARD_COUNT) return null;
+  if (data.deal !== boardDeal(data.week, data.level, data.board)) return null;
+  if (!Array.isArray(data.moves) || data.moves.length > MAX_MOVES || !data.moves.every(isMove)) return null;
+  if (!isCount(data.undos) || !isCount(data.hints)) return null;
+  if (![null, "won", "lost"].includes(data.result)) return null;
+  let game;
+  try {
+    game = Game.fromDeal(data.deal, data.moves);
+  } catch {
+    return null;
+  }
+  if ((data.result ?? "playing") !== game.status) return null;
+  const record = { version: 1, id: data.id, week: data.week, level: data.level, board: data.board, deal: data.deal, moves: [...data.moves], undos: data.undos, hints: data.hints, result: data.result };
+  return { record, game };
+}
+
+export function loadLevelGame(storage) {
+  return loadChecked(storage, LEVEL_GAME_KEY, checkLevelRecord, () => null);
+}
+
+export function saveLevelGame(storage, record) {
+  storage.setItem(LEVEL_GAME_KEY, JSON.stringify(record));
+}
+
+export function clearLevelGame(storage) {
+  storage.removeItem(LEVEL_GAME_KEY);
+}
+
+// ---- The scores on the new scale (Phase 5), family-solitaire:scoring (stats.js) ----
+
+export function loadScoring(storage) {
+  return loadChecked(storage, SCORING_KEY, checkScoring, emptyScoring);
+}
+
+export function saveScoring(storage, store) {
+  storage.setItem(SCORING_KEY, JSON.stringify(store));
 }
