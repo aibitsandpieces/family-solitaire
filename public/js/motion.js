@@ -75,6 +75,7 @@ export function createMotion(view) {
     box.style.setProperty("top", `${r.top}px`);
     box.style.setProperty("width", `${r.width}px`);
     box.style.setProperty("height", `${r.height}px`);
+    box.dataset.show = state.kind === "face" ? String(state.card) : state.kind === "stock" ? `stock${state.n}` : state.kind;
     if (state.kind === "face") box.append(view.drawFace(state.card));
     else if (state.kind === "back") box.append(view.drawBack());
     else if (state.kind === "stock") box.append(view.drawStock(state.n));
@@ -118,6 +119,7 @@ export function createMotion(view) {
     for (const [state, from, to, delay, easing] of [[first, 1, 0, start, "ease-in"], [second, 0, 1, start + half, "ease-out"]]) {
       const face = document.createElement("div");
       face.className = "copy-side";
+      face.dataset.show = state.kind === "face" ? String(state.card) : state.kind;
       face.append(state.kind === "face" ? view.drawFace(state.card) : view.drawBack());
       parent.append(face);
       animate(face, [{ transform: `scaleX(${from})`, opacity: 1 }, { transform: `scaleX(${to})`, opacity: 1 }], delay, half, easing);
@@ -163,7 +165,10 @@ export function createMotion(view) {
       } else {
         const key = `slot:${step.move}`;
         const card = step.after.layout.peak[step.move];
-        moving.push(() => glide(step.undo ? "waste" : key, step.undo ? key : "waste", (box) => box.append(view.drawFace(card)), start, D, step.undo ? "undo" : "play"));
+        moving.push(() => glide(step.undo ? "waste" : key, step.undo ? key : "waste", (box) => {
+          box.dataset.show = String(card);
+          box.append(view.drawFace(card));
+        }, start, D, step.undo ? "undo" : "play"));
         if (step.undo) {
           change("waste", start, A.waste);
           change(key, start, EMPTY);

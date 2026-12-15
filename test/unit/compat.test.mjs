@@ -19,15 +19,22 @@ import { defaultPrefs, newGameRecord, saveGame, savePrefs, saveScores, saveStats
 const VERSION_1 = "89f94bb55046253ff3c4ffcc2353f9f3b8eb1866";
 const LINE = [20, 27, 19, 22, "s", "s", 23, "s", 10, 18, 21, 25, "s", 9, 13, 12, 5, "s", 3, "s", 24, 11, "s", 26, 17, 15, "s", 14, "s", "s", 4, "s", 0, "s", 16, "s", 7, "s", 6, "s", "s", "s", 1, "s", "s", 8, 2];
 
+const VERSION_2 = "8de7475fd56f3f166d7dd2f223e19292abbff9a9"; // (Phase 3: Version 2's code too)
+
 let root;
 let v1;
+let v2;
 before(async () => {
   root = mkdtempSync(join(tmpdir(), "family-solitaire-v1-code-"));
   const repo = new URL("../../", import.meta.url).pathname;
-  const tar = join(root, "v1.tar");
-  execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, VERSION_1, "public/js"], { cwd: repo });
-  execFileSync("tar", ["-xf", tar, "-C", root]);
-  v1 = await import(pathToFileURL(join(root, "public/js/storage.js")).href);
+  const load = async (commit, name) => {
+    const tar = join(root, `${name}.tar`);
+    execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, `--prefix=${name}/`, commit, "public/js"], { cwd: repo });
+    execFileSync("tar", ["-xf", tar, "-C", root]);
+    return import(pathToFileURL(join(root, name, "public/js/storage.js")).href);
+  };
+  v1 = await load(VERSION_1, "v1");
+  v2 = await load(VERSION_2, "v2");
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -82,5 +89,27 @@ for (const finished of [false, true]) {
     assert.deepEqual(oldStats, stats);
     // Version 1 counting the finished game again changes nothing (the same lastCounted guard)
     if (finished) assert.equal(v1.loadStats(store).lastCounted, record.id);
+  });
+}
+
+// Phase 3: Version 2's own storage code (8de7475), still open in another tab or for a moment while the
+// update waits, reads everything Version 3 saves, including prefs saved with the old switch off, and
+// deletes or changes nothing; its score store reader reads Version 3's score store as it is.
+for (const finished of [false, true]) {
+  test(`C7 stores (Phase 3): Version 2's storage code reads everything Version 3 saves${finished ? " after a finished game" : " during a game"} and deletes or changes nothing`, () => {
+    assert.ok(v2.loadGame && v2.loadScores, "Version 2's storage.js was loaded");
+    const { store, record, stats } = savedByVersion2({ finished });
+    store.setItem("family-solitaire:prefs", JSON.stringify({ version: 1, winnableOnly: false, nextIndex: 7 }));
+    const before = new Map(store.items);
+    const game = v2.loadGame(store);
+    const prefs = v2.loadPrefs(store);
+    const oldStats = v2.loadStats(store);
+    const scores = v2.loadScores(store);
+    assert.deepEqual(store.removed, [], "Version 2 deleted a store");
+    assert.deepEqual(store.items, before);
+    assert.deepEqual(game.record, record);
+    assert.deepEqual(prefs, { version: 1, winnableOnly: false, nextIndex: 7 });
+    assert.deepEqual(oldStats, stats);
+    assert.deepEqual(scores, JSON.parse(before.get("family-solitaire:score")));
   });
 }
