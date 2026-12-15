@@ -10,7 +10,7 @@
 // "10" and its corner suit inside the card with 1 px each side and apart).
 // (Rewritten for the Phase 2 layout, as agreed at the Phase 2 clarify gate.)
 import { test, expect } from "@playwright/test";
-import { DEAL6_LINE, move, openWith, playMoves, settled, table, tool } from "./helpers.mjs";
+import { DEAL6_LINE, openWith, playMoves, settled, table, tool } from "./helpers.mjs";
 
 const SIZES = [
   { width: 412, height: 915 },
@@ -25,6 +25,7 @@ const SIZES = [
   { width: 412, height: 430 },
   { width: 360, height: 450 },
   { width: 412, height: 400 },
+  { width: 360, height: 356 }, // (Phase 3 fix round: the smallest height that keeps every card clear)
 ];
 const INTER_CAP_HEIGHT = 1490 / 2048; // Inter's capital height as a share of the font size
 
@@ -129,16 +130,21 @@ for (const size of SIZES) {
     // the sizes below are measured with the real font, not a fallback
     expect(await page.evaluate(() => ["400", "700"].map((w) => [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Inter" && f.weight === w && f.status === "loaded")))).toEqual([true, true]);
     const first = await boxes(page);
-    // (Phase 3) every step is also checked in the middle of its animation: all animations stopped at
-    // half their time, the boxes must already be exactly the still ones
-    const same = async (step) => {
-      await page.evaluate(() => {
-        for (const a of document.getAnimations()) {
+    // (Phase 3) every step is also checked in the middle of its animation: the taps and the stop at half
+    // their time happen in one task in the page (fix round: so a slow machine cannot let the pictures
+    // end first), and a step with pictures must have some; the boxes must already be the still ones
+    const same = async (step, selectors = [], animated = false) => {
+      const count = await page.evaluate((list) => {
+        for (const sel of list) document.querySelector(sel).click();
+        const anims = document.getAnimations();
+        for (const a of anims) {
           const end = a.effect.getComputedTiming().endTime;
           a.pause();
           a.currentTime = end / 2;
         }
-      });
+        return anims.length;
+      }, selectors);
+      if (animated) expect(count, `pictures for: ${step}`).toBeGreaterThan(0);
       expect(await boxes(page), `in the middle of: ${step}`).toEqual(first);
       await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
       await settled(page);
@@ -164,11 +170,10 @@ for (const size of SIZES) {
       }
     }
     expect((await indices(page)).find((i) => i.mark === "10"), "deal 6 shows a 10").toBeTruthy();
-    await page.locator('#table .slot[data-slot="18"]').click(); // does not fit: a shake
+    const at = (m) => (m === "s" ? "#stock" : `#table .slot[data-slot="${m}"]`);
+    await same("a tap that does not fit", [at(18)], true); // a shake
     await expect(page.locator("#status")).toHaveAttribute("data-message", "not-touching");
-    await same("a tap that does not fit");
-    await playMoves(page, DEAL6_LINE.slice(0, 4));
-    await same("a run of four");
+    await same("a run of four", DEAL6_LINE.slice(0, 4).map(at), true);
     await tool(page, "hint-button");
     await same("a hint asked for");
     await expect(page.locator("#status")).not.toHaveAttribute("data-message", "hint-looking", { timeout: 20_000 });
@@ -176,20 +181,15 @@ for (const size of SIZES) {
     await tool(page, "new-game");
     await same("the New game confirm");
     await page.locator("#confirm-no").click();
-    await playMoves(page, DEAL6_LINE.slice(4, 7));
-    await same("turns of the stock and a play");
-    await tool(page, "undo");
-    await same("an undo");
-    await playMoves(page, DEAL6_LINE.slice(6, 12));
-    await same("plays that free one and two cards");
-    await tool(page, "undo-five");
+    await same("turns of the stock and a play", DEAL6_LINE.slice(4, 7).map(at), true);
+    await same("an undo", ["#undo"], true);
+    await same("plays that free one and two cards", DEAL6_LINE.slice(6, 12).map(at), true);
+    await same("Undo 5", ["#undo-five"], true);
     await expect(table(page)).toHaveAttribute("data-moves", "7");
-    await same("Undo 5");
-    await playMoves(page, DEAL6_LINE.slice(7, -1));
-    await same("most of the deal cleared");
-    await move(page, DEAL6_LINE.at(-1));
+    await playMoves(page, DEAL6_LINE.slice(7, -2));
+    await same("most of the deal cleared", [at(DEAL6_LINE.at(-2))], true);
+    await same("the finished screen", [at(DEAL6_LINE.at(-1))], true);
     await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
-    await same("the finished screen");
     await page.locator("#back").click();
     await page.locator("#play").click();
     await expect(table(page)).toHaveAttribute("data-deal", "7");

@@ -233,3 +233,149 @@ test("C5 reduced motion (Phase 3): with reduced motion nothing animates at all: 
   expect(await animationsOf(page, [slotSel(DEAL6_LINE.at(-1))])).toEqual([]);
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
 });
+
+// ---- After the fresh review of Version 3 (fix round) ----
+
+// The copies in #flying, in drawing order (later is drawn on top): a gliding card or a card turning over.
+const layering = (page, selectors) => page.evaluate((list) => {
+  for (const sel of list) document.querySelector(sel).click();
+  return [...document.getElementById("flying").children]
+    .map((el) => (el.classList.contains("copy-glide") ? "glide" : el.querySelector(".copy-side") ? "turn" : "still"));
+}, selectors);
+
+test("C4 animations (fix round 1): a gliding card is always drawn above every card turning over, on a play and on an undo", async ({ page }) => {
+  for (const [moves, taps] of [[DEAL6_LINE.slice(0, 10), [slotSel(DEAL6_LINE[10])]], [DEAL6_LINE.slice(0, 11), ["#undo"]], [DEAL6_LINE.slice(0, 11), ["#undo-five"]]]) {
+    await openWith(page, { [GAME_KEY]: record(6, moves) });
+    const order = await layering(page, taps);
+    expect(order.filter((k) => k === "turn").length, taps.join()).toBeGreaterThan(0);
+    expect(order.lastIndexOf("turn"), taps.join()).toBeLessThan(order.indexOf("glide"));
+  }
+});
+
+// Steps through a tap's animations a few milliseconds at a time and checks that for the waste, the
+// stock and every peak slot exactly one thing is visible at its place: the real element or one copy
+// (an empty place is a clear copy), and that a card turning over shows one side.
+async function steppedCheck(page, taps) {
+  return page.evaluate((list) => {
+    for (const sel of list) document.querySelector(sel).click();
+    const anims = document.getAnimations();
+    for (const a of anims) a.pause();
+    const end = Math.max(0, ...anims.map((a) => a.effect.getComputedTiming().endTime));
+    const places = [["waste", document.getElementById("waste")], ["stock", document.getElementById("stock")], ...[...document.querySelectorAll("#table .slot")].map((el) => [`slot ${el.dataset.slot}`, el])];
+    const shown = (el) => Number(getComputedStyle(el).opacity) > 0;
+    const same = (a, b) => Math.abs(a.left - b.left) < 0.5 && Math.abs(a.top - b.top) < 0.5;
+    const problems = [];
+    let checks = 0;
+    for (let t = 0; t <= end + 8; t += 8) {
+      for (const a of anims) a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime);
+      const copies = [...document.querySelectorAll("#flying > .copy:not(.copy-glide)")].filter(shown);
+      for (const [name, el] of places) {
+        const r = el.getBoundingClientRect();
+        const mine = copies.filter((c) => same(c.getBoundingClientRect(), r) && (name === "stock") === c.classList.contains("copy-stock"));
+        const count = (shown(el) ? 1 : 0) + mine.length;
+        checks += 1;
+        if (count !== 1) problems.push(`${t} ms, ${name}: ${count} shown`);
+        for (const c of mine) {
+          const sides = [...c.querySelectorAll(".copy-side")];
+          if (sides.length > 0 && sides.filter(shown).length !== 1) problems.push(`${t} ms, ${name}: ${sides.filter(shown).length} sides shown`);
+        }
+      }
+    }
+    return { end, checks, problems: problems.slice(0, 10) };
+  }, taps);
+}
+
+test("C4 animations (fix round 3): stepped 8 ms at a time, every place shows exactly one thing (the real card or one copy) and a turning card one side", async ({ page }) => {
+  const scenarios = [
+    ["a play freeing two cards", DEAL6_LINE.slice(0, 10), [slotSel(DEAL6_LINE[10])]],
+    ["a stock turn", DEAL6_LINE.slice(0, 4), ["#stock"]],
+    ["an undo of a play that freed two", DEAL6_LINE.slice(0, 11), ["#undo"]],
+    ["an undo of a turn", DEAL6_LINE.slice(0, 5), ["#undo"]],
+    ["Undo 5", DEAL6_LINE.slice(0, 11), ["#undo-five"]],
+    ["a win", DEAL6_LINE.slice(0, -1), [slotSel(DEAL6_LINE.at(-1))]],
+  ];
+  for (const [name, moves, taps] of scenarios) {
+    await openWith(page, { [GAME_KEY]: record(6, moves) });
+    const r = await steppedCheck(page, taps);
+    expect(r.end, name).toBeGreaterThan(0);
+    expect(r.checks, name).toBeGreaterThan(30 * 10);
+    expect(r.problems, name).toEqual([]);
+  }
+});
+
+test("C4 animations (fix round 3): after quick taps and a wait, #flying is empty and every card, the waste, the stock and the message are fully shown", async ({ page }) => {
+  await openWith(page, { [GAME_KEY]: record(6, []) });
+  await tapAll(page, [...DEAL6_LINE.slice(0, 7).map(slotSel), "#undo-five", ...DEAL6_LINE.slice(2, 5).map(slotSel)]);
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
+  await expect(page.locator("#flying > *")).toHaveCount(0);
+  const opacities = await page.evaluate(() => [...document.querySelectorAll("#table .slot"), ...["waste", "stock", "status"].map((id) => document.getElementById(id))].map((el) => getComputedStyle(el).opacity));
+  expect(new Set(opacities)).toEqual(new Set(["1"]));
+  expect(await page.evaluate(() => document.body.dataset.moving)).toBeUndefined();
+});
+
+test("C1 buttons (fix round 5): every button's words stay on one line at 320, 360, 390 and 412 px wide, in every row", async ({ page }) => {
+  for (const width of [320, 360, 390, 412]) {
+    await page.setViewportSize({ width, height: 740 });
+    const oneLine = () => page.locator("#actions button:visible").evaluateAll((list) => list.map((b) => ({ words: b.textContent, fits: b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight })));
+    await openWith(page, { [GAME_KEY]: record(6, [20]) });
+    const rows = [await oneLine()];
+    await page.locator("#new-game").click();
+    rows.push(await oneLine());
+    await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
+    rows.push(await oneLine());
+    expect(rows.map((r) => r.map((b) => b.words))).toEqual([["Undo", "Undo 5", "Hint", "New game"], ["New game", "Keep playing"], ["New game", "Statistics"]]);
+    for (const b of rows.flat()) expect(b.fits, `${b.words} at ${width}`).toBe(true);
+  }
+});
+
+test("C1 panel (fix round 9): the slim finished row keeps 2 px to spare", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 400 });
+  await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
+  const r = await page.evaluate(() => {
+    const px = (el, p) => parseFloat(getComputedStyle(el)[p]);
+    const panel = document.getElementById("panel");
+    const status = document.getElementById("status");
+    const actions = document.getElementById("actions");
+    const used = px(panel, "paddingTop") + px(panel, "paddingBottom") + px(status, "height") + px(panel, "rowGap") + px(actions, "minHeight");
+    return { panel: panel.clientHeight, used, buttons: [...actions.querySelectorAll("button")].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect().height) };
+  });
+  expect(r.panel - r.used).toBeGreaterThanOrEqual(2);
+  for (const h of r.buttons) expect(h).toBeGreaterThanOrEqual(44);
+});
+
+test("C1 rows (fix rounds 6 and 8): Undo and Undo 5 do nothing while a question shows; Hint is off while a deal waits for the list", async ({ page }) => {
+  await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, 6)) });
+  await page.locator("#new-game").click();
+  await expect(page.locator("#actions")).toHaveAttribute("data-row", "confirm-new-game");
+  await page.evaluate(() => ["undo", "undo-five"].forEach((id) => document.getElementById(id).click()));
+  await expect(table(page)).toHaveAttribute("data-moves", "6");
+  await expect(page.locator("#actions")).toHaveAttribute("data-row", "confirm-new-game");
+  // a deal waiting for the list
+  let release;
+  const held = new Promise((r) => (release = r));
+  await page.route("**/data/deals.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openWith(page, { [GAME_KEY]: record(6, []) });
+  await page.locator("#new-game").click(); // no move made: a new deal at once, which waits for the list
+  await expect(page.locator("#status")).toHaveAttribute("data-message", "deal-loading");
+  await expect(page.locator("#hint-button")).toBeDisabled();
+  release();
+  await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt");
+  await expect(page.locator("#hint-button")).toBeEnabled();
+});
+
+test("C4 animations (fix round 7): a change of the window's size ends the pictures at once", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, 10)) });
+  const running = await page.evaluate((sel) => {
+    document.querySelector(sel).click();
+    for (const a of document.getAnimations()) a.pause(); // held, so only the resize can end them
+    return document.getElementById("flying").children.length;
+  }, slotSel(DEAL6_LINE[10]));
+  expect(running).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#flying > *")).toHaveCount(0);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
