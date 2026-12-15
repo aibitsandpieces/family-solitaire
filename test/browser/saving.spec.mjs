@@ -70,7 +70,7 @@ test("C4 saving: the back arrow keeps the game; the start screen then says Conti
 test("C4 saving: a finished game reloads on its finished screen with the final table", async ({ page }) => {
   await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
-  await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves. Score for this deal: 1,010.`);
+  await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves. Score for this deal: 13,900.`); // (Phase 5, agreed edit: the new scoring)
 });
 
 async function statsRows(page) {
@@ -116,15 +116,15 @@ test("C5 statistics: scripted games (a clean win, a win with a hint, a win with 
   const rows = await statsRows(page);
   // (Phase 2: the score's rows too: three wins of 1,010, the loss's score, and two deals left after one turn, 0)
   const lossScore = scoreOf(Game.fromDeal(139, losing));
-  const xp = 3 * 1010 + lossScore;
+  const xp = 3 * 13900 + lossScore; // (Phase 5, agreed edit: the new scoring; the old scale's rows no longer shown)
   const n = (v) => v.toLocaleString("en-GB");
-  expect(rows).toEqual({ played: "6", won: "3", lost: "3", percent: "50%", fewest: String(DEAL6_LINE.length), clean: "1", xp: n(xp), best: "1,010", average: n(Math.round(xp / 6)) });
+  expect(rows).toEqual({ played: "6", won: "3", lost: "3", percent: "50%", fewest: String(DEAL6_LINE.length), clean: "1", xp: n(xp) }); // (Phase 5, agreed edit: best and average are on the new scale, in the Scores group)
   await expect(page.locator("#stats-note")).toHaveText("A game left with New game counts as lost.");
   await page.reload();
   expect((await savedStats(page)).free).toEqual({ played: 6, won: 3, lost: 3, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
   // (Phase 2 fix round: XP and the scores in their own store)
   const scores = await savedScores(page);
-  expect(scores).toMatchObject({ version: 1, xp, free: { bestScore: 1010, scoreTotal: xp, scored: 6 } });
+  expect(scores).toMatchObject({ version: 1, xp, free: { bestScore: null, scoreTotal: 0, scored: 0 } }); // (Phase 5, agreed edit: only the XP grows in this store now)
   // (re-check R2: the last games counted, oldest first; six games, six ids)
   expect(scores.counted).toHaveLength(6);
   expect(new Set(scores.counted).size).toBe(6);
@@ -137,7 +137,7 @@ test("C5 statistics: a game that ended just before the page closed (saved as fin
   await page.reload();
   await page.reload();
   expect((await savedStats(page)).free).toEqual({ played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0 });
-  expect(await savedScores(page)).toEqual({ version: 1, xp: 10, free: { bestScore: 10, scoreTotal: 10, scored: 1 }, counted: ["00000009"] });
+  expect(await savedScores(page)).toEqual({ version: 1, xp: 100, free: { bestScore: null, scoreTotal: 0, scored: 0 }, counted: ["00000009"] }); // (Phase 5, agreed edit: the new scoring; only the XP grows)
   expect((await savedStats(page)).lastCounted).toBe("00000009");
   await expect(slot(page, 20)).toHaveAttribute("data-face", "gone");
 });

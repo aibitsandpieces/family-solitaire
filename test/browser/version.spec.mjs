@@ -7,7 +7,7 @@ import { openWith } from "./helpers.mjs";
 
 test("C9 version: the start screen and the Statistics screen show the same version line from version.js", async ({ page }) => {
   const line = versionLine(RELEASE);
-  expect(line).toBe("Version 4, 15 December 2026"); // (Phase 4: Version 4)
+  expect(line).toBe("Version 5, 15 December 2026"); // (Phase 4: Version 4; Phase 5, agreed edit (e): Version 5)
   await openWith(page, {});
   await expect(page.locator("#version-line")).toHaveText(line);
   await expect(page.locator("#version-line")).toBeVisible();

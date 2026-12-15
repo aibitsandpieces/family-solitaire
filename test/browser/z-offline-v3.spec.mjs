@@ -9,27 +9,37 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PUBLIC_DIR } from "../../scripts/build-sw.mjs";
 import { Game } from "../../public/js/rules.js";
-import { scoreSteps } from "../../public/js/score.js";
-import { RELEASE } from "../../public/js/version.js";
-import { versionLine } from "../../public/js/version-line.js";
+import { pathToFileURL } from "node:url";
 import { DEAL6_LINE, GAME_KEY, PREFS_KEY, SCORE_KEY, STATS_KEY, openWith, playMoves, record, table } from "./helpers.mjs";
 import { ownServer, storageSnapshot, workerInCharge } from "./offline-helpers.mjs";
 
 const VERSION_3 = "4faf33e"; // Phase 3 merged into main: Version 3, 15 December 2026
 const LOOK_KEY = "family-solitaire:look";
-const STEPS = scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
+const VERSION_4 = "47d2bb2"; // Phase 4 merged into main: Version 4 (since Phase 5 this test serves it as the new version)
+// (Phase 5, agreed edit (a): Version 4's own files, so this stays the update from 3 to 4; its score steps,
+// release and version line come from its own code)
+let STEPS;
+let RELEASE;
+let versionLine;
+let versionFour;
 
 let root;
 let versionThree;
-test.beforeAll(() => {
+test.beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), "family-solitaire-v3-"));
   const repo = new URL("../../", import.meta.url).pathname;
-  const tar = join(root, "v3.tar");
-  execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, VERSION_3, "public"], { cwd: repo });
-  execFileSync("tar", ["-xf", tar, "-C", root]);
-  versionThree = join(root, "public");
+  for (const [commit, name] of [[VERSION_3, "v3"], [VERSION_4, "v4"]]) {
+    const tar = join(root, `${name}.tar`);
+    execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, `--prefix=${name}/`, commit, "public"], { cwd: repo });
+    execFileSync("tar", ["-xf", tar, "-C", root]);
+  }
+  versionThree = join(root, "v3", "public");
+  versionFour = join(root, "v4", "public");
+  const own = (file) => import(pathToFileURL(join(versionFour, "js", file)).href);
+  STEPS = (await own("score.js")).scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
+  RELEASE = (await own("version.js")).RELEASE;
+  versionLine = (await own("version-line.js")).versionLine;
 });
 test.afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -52,7 +62,7 @@ test("C7 update (Phase 4): from Version 3 to Version 4 through \"Use it now\"; t
     await playMoves(page, [DEAL6_LINE[3]]);
 
     // Version 4 is put up; Version 3 finds it and offers it on its start screen only
-    dir = PUBLIC_DIR;
+    dir = versionFour; // (Phase 5, agreed edit (a))
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await expect(page.locator("#update-offer")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
     await expect(page.locator("#update-offer")).toBeHidden();

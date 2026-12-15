@@ -35,7 +35,7 @@ test("C7 offline: after one visit the game, a hint (its worker), a whole won dea
     await expect(page.locator("#hint")).not.toHaveAttribute("data-hint", "none");
     await playMoves(page, DEAL6_LINE.slice(0, -1));
     await move(page, DEAL6_LINE.at(-1));
-    await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves. Score for this deal: 1,010.`); // (Phase 2: with the score)
+    await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves. Score for this deal: 13,900.`); // (Phase 2: with the score; Phase 5, agreed edit: the new scoring)
     await page.locator("#finished-stats").click();
     await expect(page.locator('#stats-rows [data-row="won"] dd')).toHaveText("1");
     await page.locator("#stats-licences-link").click();

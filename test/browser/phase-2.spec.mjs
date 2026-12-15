@@ -17,7 +17,7 @@ async function expectScore(page, score) {
 }
 
 test("C2 score (Phase 2): the header shows the exact score after every move of a whole game, an undo takes it back, and a reload keeps it", async ({ page }) => {
-  expect(STEPS.at(-1)).toBe(1010);
+  expect(STEPS.at(-1)).toBe(13900); // (Phase 5, agreed edit: the new scoring)
   await openWith(page, { [GAME_KEY]: record(6, [], { version: 2, fromList: true }) });
   await expectScore(page, 0);
   for (let i = 0; i < DEAL6_LINE.length - 1; i += 1) {
@@ -43,9 +43,9 @@ test("C2 score (Phase 2): the header shows the exact score after every move of a
   }
   await move(page, DEAL6_LINE.at(-1));
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
-  await expectScore(page, 1010);
+  await expectScore(page, 13900); // (Phase 5, agreed edit: the new scoring)
   await page.reload();
-  await expectScore(page, 1010);
+  await expectScore(page, 13900); // (Phase 5, agreed edit: the new scoring)
 });
 
 test("C2 score (Phase 2): version 1 and version 2 saves load with their score worked out from the moves", async ({ page }) => {
@@ -74,17 +74,17 @@ test("C3 XP (Phase 2): the header shows the XP on every screen with a header, a 
   await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
   await move(page, DEAL6_LINE.at(-1));
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
-  await xp(1410);
-  expect((await savedScores(page)).xp).toBe(1410);
+  await xp(14300);
+  expect((await savedScores(page)).xp).toBe(14300); // (Phase 5, agreed edit: the new scoring)
   await page.locator("#finished-stats").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "stats");
-  await xp(1410);
+  await xp(14300);
   await page.reload();
-  await xp(1410);
+  await xp(14300);
   await page.locator("#back").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
-  await xp(1410);
-  expect(await savedScores(page)).toEqual({ version: 1, xp: 1410, free: { bestScore: 1010, scoreTotal: 1260, scored: 2 }, counted: ["ffffffff", "1234abcd"] });
+  await xp(14300);
+  expect(await savedScores(page)).toEqual({ version: 1, xp: 14300, free: { bestScore: 250, scoreTotal: 250, scored: 1 }, counted: ["ffffffff", "1234abcd"] }); // (Phase 5, agreed edit: the new scoring; only the XP grows in this store)
   expect(await savedStats(page)).toEqual({ version: 1, free: { played: 2, won: 1, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1 }, lastCounted: "1234abcd" });
 });
 
