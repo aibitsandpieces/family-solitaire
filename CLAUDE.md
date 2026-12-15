@@ -254,22 +254,25 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   `body`: `data-screen` (`start`, `game`, `finished`, `stats`). `#table`: `data-deal`, `data-state`
   (`playing`, `won`, `lost`, `gave-up`), `data-moves`, `data-undos`, `data-hints`. Each `.slot`:
   `data-slot`, `data-face` (`up`, `down`, `gone`) and `data-card` (for example `7H`, face up only).
-  `#stock`: `data-left`. `#waste`: `data-card`. `#status`: `data-message` (a key such as `can-win`,
-  `prompt`, `not-touching`, `hint-looking`, `hint-play`, `hint-turn`, `hint-lost`, `hint-none`,
-  `confirm-give-up`, `confirm-new-deal`, `won`, `lost`, `gave-up`). `#hint` (the ring, moved into the
+  `#stock`: `data-left`. `#waste`: `data-card`. `#status`: `data-message` (a key such as `can-win`
+  (gone since Phase 3), `prompt`, `not-touching`, `hint-looking`, `hint-play`, `hint-turn`, `hint-lost`,
+  `hint-none`, `confirm-give-up` and `confirm-new-deal` (both gone since Phase 3: `confirm-new-game`),
+  `won`, `lost`, `gave-up`). `#hint` (the ring, moved into the
   hinted card): `data-hint` (a slot number, `stock`, `lost`, `none` or empty). `#actions`: `data-row`.
   `#update-offer`: `data-state` (`ready` or empty). `#stats-rows`: `data-played`, each row `data-row`.
-  Added after the fresh review: `#deal-error` `data-state` (`""`, `loading`, `failed`); `#panel-more`
-  (shown while the card's words go on below). Tests may set Playwright's clock (`page.clock`) for the
+  Added after the fresh review: `#deal-error` `data-state` (`""`, `loading`, `failed`; since Phase 3
+  the box shows only for `failed`); `#panel-more` (shown while the card's words go on below; gone since
+  Phase 2). Tests may set Playwright's clock (`page.clock`) for the
   list's 10 second limit and hold back the solver's answers until they let them go.
   Tests may wrap the browser's Worker (to hold back or replace the solver's answers) and read the service
   worker's state through `navigator.serviceWorker` and `caches`.
   Changed 2026-12-15 (Phase 2): `#panel-more` is gone (no message card); added `#tools` `data-open`
-  (`true` or `false`), `#tools-tab` (its `aria-expanded`), `#tools-body` (inert while closed),
+  (`true` or `false`), `#tools-tab` (its `aria-expanded`), `#tools-body` (inert while closed) (these
+  three gone since Phase 3: `#panel`),
   `#announce` (the hint's words for screen readers), `#xp` `data-xp`, `#score` `data-score` and `#table`
   `data-score` (empty off the board), `#cards-left`, and the `#status` keys `deal-loading` and
-  `deal-failed`. The keys `can-win`, `prompt`, `not-touching`, `hint-play` and `hint-turn` are kept with
-  no words. Fix round: `.slot.no-fit` (the reduced-motion cue) and `#stats-score-note`; tests may read
+  `deal-failed`. The keys `prompt`, `not-touching`, `hint-play` and `hint-turn` are kept with no words
+  (`can-win` too until Phase 3, which removed it). Fix round: `.slot.no-fit` (the reduced-motion cue) and `#stats-score-note`; tests may read
   `family-solitaire:score`. The words no longer shown were removed from `words.js` (the hooks' keys
   stay).
 - 2026-12-15: **The felt table (Phase 2).** (Phase 3 replaced the tools bar with the panel and changed
@@ -411,12 +414,22 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     animation of a tap is made at the tap (with delays), and every tap first finishes them all, so a
     tap is never lost or delayed. Reduced motion: nothing moves or fades (the no-fit outline stays).
     `docs/phases/phase-3-record.mjs` records any version frame by frame; the before and after strips and
-    MP4s are in `docs/phases/phase-3-screens/`.
+    MP4s are in `docs/phases/phase-3-screens/`. After the fresh review (fix round, 2026-12-15): the
+    gliding copies are made after the turning ones, so a gliding card is always drawn on top; a place
+    that is empty for a moment has a clear copy and a turning place none, so at every moment exactly one
+    thing stands for each place (tested stepped 8 ms at a time); a change of the window's size (and the
+    sideways switch) ends the pictures at once. The shape test taps and stops the pictures in one task
+    in the page, and has 360x356.
+  - Buttons (fix round): every button's words on one line, with no wrapping: 14 px under 400 px wide,
+    13 px with a 6 px gap and no padding under 360 (tested at 320, 360, 390 and 412). The slim finished
+    row keeps 2 px to spare (5 + 30 + 4 + 44 + 5 = 88 of 90). Undo and Undo 5 do nothing while a question
+    shows; Hint is off while a deal waits for the list, and asking for a hint drops a waiting deal.
   - Hooks: `#panel`, `#undo-five`, `#new-game`, `#finished-new-game`, the status key `confirm-new-game`
     (`confirm-give-up`, `confirm-new-deal`, `can-win`, `#give-up`, `#new-deal`, `#close-more`,
     `#finished-new`, `#tools`, `#tools-tab` and `#tools-body` went); the copies in `#flying` have
     `data-motion` (`play`, `turn`, `reveal`, `undo`, `still`) and `data-show` (a card number, `back`,
-    `empty` or `stock<n>`); `body` `data-moving` while copies run.
+    `empty` or `stock<n>`), and a gliding copy the class `copy-glide`; `body` `data-moving` while copies
+    run.
   - Updates: `test/browser/z-offline-v2.spec.mjs` serves Version 2's own files (8de7475), then Version 3,
     and proves the update keeps the game, the statistics, the score store and prefs (the 1 to 2 test now
     serves Version 2's own files too); `compat.test.mjs` also runs Version 2's storage code against

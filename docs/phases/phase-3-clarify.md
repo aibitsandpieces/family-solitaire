@@ -75,3 +75,27 @@ loaded."), 9 (prefs written back as found), 10 (keep "This deal cannot be won fr
 edits in 19 to 24, which are agreed edits forced by the owner's changes.
 
 One addition to 15: a test also checks that a tap during the Undo 5 steps applies at once.
+
+## Fix round after the fresh review of Version 3 (2026-12-15)
+
+The review's verdict: merge after fixes. It stays Version 3. What was done:
+
+1. The gliding copies are made after the turning copies, so a gliding card is always drawn above a card
+   turning over (a play's leaving card, an undo's returning card). The C4 tests check the order.
+2. The shape test taps and stops the pictures in one task in the page, and a step with pictures must
+   have some, so it cannot pass emptily on a slow machine.
+3. A stepped check (8 ms at a time) that for the waste, the stock and every slot exactly one thing is
+   visible, the real element or one copy, and that a turning card shows one side. To make it true, a
+   place that is empty for a moment now has a clear copy, and a turning place has none but its turning
+   copy. Also a check that after quick taps and a wait #flying is empty and every card, the waste, the
+   stock and the message have opacity 1.
+4. 360x356 is in the shape test.
+5. Every button's words on one line: no wrapping, 14 px under 400 px wide, 13 px with a 6 px gap and no
+   padding under 360 (at 340 wide "New game" did not fit at 14 px, so the smallest tier starts below
+   360). Tested at 320, 360, 390 and 412 in every row.
+6. Undo and Undo 5 do nothing unless the row is the normal one.
+7. A change of the window's size, and the sideways switch, end the pictures at once.
+8. Hint is off while a deal waits for the list; asking for a hint drops a waiting deal.
+9. The slim finished row has 2 px to spare in the stylesheet's own numbers (5 + 30 + 4 + 44 + 5 = 88 of
+   90; the result's two lines at 13 px on 15 px lines).
+10. CLAUDE.md's test hooks mark the removed keys as gone.
