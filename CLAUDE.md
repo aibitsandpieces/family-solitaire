@@ -52,7 +52,7 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
   post-deploy check.
 - `assets/icons/`: the icons' SVG sources and `made-from.json` (never shipped).
 - `test/unit/`: Node unit tests. `test/browser/`: Playwright. `test/fixtures/`: fixture deals and the
-  version 1 and version 2 saves, with `SOURCE.md`.
+  version 1, 2 and 3 saves, with `SOURCE.md`.
 - `docs/phases/`: each phase's clarify answers, fail-first script and log, test output and screens.
 
 ## Locked decisions
@@ -237,6 +237,9 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   so a switch that comes late never opens straight on a game. Saved data is never read or written by
   the update code or the worker. The update tests
   run last in their own Playwright project with service workers allowed; every other project blocks them.
+  Added 2026-12-15 (Phase 2): `test/browser/z-offline-v1.spec.mjs` serves Version 1's own files, taken
+  from its commit (89f94bb) with `git archive`, then Version 2, and proves the update the player gets;
+  so CI's test job checks out the full history (`fetch-depth: 0`).
 - 2026-12-14: **Test hooks.** Tests reach positions by writing a saved game into localStorage before
   loading, and read state from data attributes. No debug switches or test-only code in the shipped game.
   `body`: `data-screen` (`start`, `game`, `finished`, `stats`). `#table`: `data-deal`, `data-state`
