@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { Game } from "../../public/js/rules.js";
 import { scoreOf } from "../../public/js/score.js";
-import { DEAL6_LINE, GAME_KEY, losingMoves, move, openWith, playMoves, record, savedGame, savedStats, slot, startFresh, table, tool } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, losingMoves, move, openWith, playMoves, record, savedGame, savedScores, savedStats, slot, startFresh, table, tool } from "./helpers.mjs";
 
 const V1 = JSON.parse(readFileSync(new URL("../fixtures/game-v1.json", import.meta.url), "utf8"));
 
@@ -120,8 +120,9 @@ test("C5 statistics: scripted games (a clean win, a win with a hint, a win with 
   expect(rows).toEqual({ played: "6", won: "3", lost: "3", percent: "50%", fewest: String(DEAL6_LINE.length), clean: "1", xp: n(xp), best: "1,010", average: n(Math.round(xp / 6)) });
   await expect(page.locator("#stats-note")).toHaveText("A game given up counts as lost.");
   await page.reload();
-  expect((await savedStats(page)).free).toEqual({ played: 6, won: 3, lost: 3, fewestMoves: DEAL6_LINE.length, wonClean: 1, bestScore: 1010, scoreTotal: xp, scored: 6 });
-  expect((await savedStats(page)).xp).toBe(xp);
+  expect((await savedStats(page)).free).toEqual({ played: 6, won: 3, lost: 3, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
+  // (Phase 2 fix round: XP and the scores in their own store)
+  expect(await savedScores(page)).toEqual({ version: 1, xp, free: { bestScore: 1010, scoreTotal: xp, scored: 6 }, lastCounted: (await savedStats(page)).lastCounted });
 });
 
 test("C5 statistics: a game that ended just before the page closed (saved as finished, not yet counted) is counted once on the next start", async ({ page }) => {
@@ -129,8 +130,8 @@ test("C5 statistics: a game that ended just before the page closed (saved as fin
   expect((await savedStats(page)).free.played).toBe(1);
   await page.reload();
   await page.reload();
-  expect((await savedStats(page)).free).toEqual({ played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0, bestScore: 10, scoreTotal: 10, scored: 1 });
-  expect((await savedStats(page)).xp).toBe(10);
+  expect((await savedStats(page)).free).toEqual({ played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0 });
+  expect(await savedScores(page)).toEqual({ version: 1, xp: 10, free: { bestScore: 10, scoreTotal: 10, scored: 1 }, lastCounted: "00000009" });
   expect((await savedStats(page)).lastCounted).toBe("00000009");
   await expect(slot(page, 20)).toHaveAttribute("data-face", "gone");
 });

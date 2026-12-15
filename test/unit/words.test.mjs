@@ -30,15 +30,15 @@ test("C8 words: the house style: no em or en dashes, UK spelling, short plain se
   }
 });
 
+// (Phase 2 fix round: "This deal can be won.", "Scroll down for more." and the other words no longer
+// shown since the message box went were removed from words.js, as the reviewer asked.)
 test("C8 words: the exact sentences agreed at the clarify gate", () => {
   const { GAME, HINT, RESULT, UPDATE, VERSION, START, APP } = WORDS;
   assert.equal(APP.name, "Family solitaire");
   assert.equal(APP.game, "TriPeaks");
-  assert.equal(GAME.canWin, "This deal can be won.");
   assert.equal(HINT.lost, "This deal cannot be won from here."); // changed after the fresh review (7)
   assert.equal(WORDS.DEALS.failed, "The list of winnable deals could not be loaded.");
   assert.equal(WORDS.DEALS.tryAgain, "Try again");
-  assert.equal(GAME.scrollMore, "Scroll down for more.");
   assert.equal(HINT.none, "No hint found.");
   assert.equal(HINT.turn, "Turn the next card.");
   assert.equal(WORDS.fill(HINT.play, { card: WORDS.cardName(26 + 6) }), "Play the 7 of hearts.");

@@ -123,3 +123,21 @@ test("C6 guide (Phase 2): the only pictures are our icons (made from our own SVG
   const made = JSON.parse(readFileSync(join(root, "assets/icons/made-from.json"), "utf8"));
   assert.deepEqual(Object.keys(made).sort(), ["icon-maskable.svg", "icon.svg"]);
 });
+
+test("C4 contrast (fix round 8): the keyboard's focus on a card or a pile is white with a dark edge each side, as the hint's ring", () => {
+  const shadow = prop(".slot:focus-visible, .pile:focus-visible", "box-shadow");
+  const layers = shadow.split(/,(?![^(]*\))/).map((l) => l.trim());
+  assert.deepEqual(layers.map((l) => l.match(/var\((--[\w-]+)\)/)[1]), ["--ring-edge", "--ring", "--ring-edge"]);
+  // each layer reaches further out than the one before (inner edge, white, outer edge)
+  const spreads = layers.map((l) => Number(l.match(/0 0 0 (\d+)px/)[1]));
+  assert.ok(spreads[0] < spreads[1] && spreads[1] < spreads[2], shadow);
+  // the white against the dark edge, and the dark edge against the lightest felt and a white card
+  assert.ok(ratio(over("var(--ring)"), over("var(--ring-edge)")) >= 4.5);
+  assert.ok(ratio(over("var(--ring-edge)"), over("var(--felt-light)")) >= 1.5);
+  assert.ok(ratio(over("var(--ring-edge)"), [255, 255, 255]) >= 4.5);
+});
+
+test("C1 shape (fix round 16): the felt's height leaves out the room a phone drawn edge to edge keeps at the bottom", () => {
+  assert.match(VARS["--felt-h"], /- env\(safe-area-inset-bottom, 0px\)\)$/);
+  assert.match(prop(".layout", "padding-bottom"), /^env\(safe-area-inset-bottom, 0px\)$/);
+});

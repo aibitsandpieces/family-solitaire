@@ -4,7 +4,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { DEALS, GAME, HINT, RESULT, fill } from "../../public/js/words.js";
-import { DEAL6_LINE, GAME_KEY, PREFS_KEY, move, openTools, openWith, playMoves, record, savedGame, savedStats, table, tool } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, PREFS_KEY, move, openTools, openWith, playMoves, record, savedGame, savedScores, savedStats, settled, table, tool } from "./helpers.mjs";
 
 const V1 = JSON.parse(readFileSync(new URL("../fixtures/game-v1.json", import.meta.url), "utf8"));
 const errorBox = (page) => page.locator("#deal-error");
@@ -103,8 +103,9 @@ test("C5 statistics (fresh review 5): a game counted in another tab is never ove
   await tool(page, "give-up");
   await page.locator("#confirm-yes").click();
   await expect(table(page)).toHaveAttribute("data-state", "gave-up");
-  expect((await savedStats(page)).free).toEqual({ played: 2, won: 1, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1, bestScore: 1010, scoreTotal: 1020, scored: 2 });
-  expect((await savedStats(page)).xp).toBe(1020); // (Phase 2: tab B's 10 points added to tab A's 1,010)
+  expect((await savedStats(page)).free).toEqual({ played: 2, won: 1, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
+  // (Phase 2: tab B's 10 points added to tab A's 1,010, in the score store)
+  expect(await savedScores(page)).toEqual({ version: 1, xp: 1020, free: { bestScore: 1010, scoreTotal: 1020, scored: 2 }, lastCounted: "0000000b" });
   await expect(page.locator("#xp-text")).toHaveText("1,020 XP");
   await page.locator("#finished-stats").click();
   await expect(page.locator('#stats-rows [data-row="played"] dd')).toHaveText("2");
@@ -125,45 +126,55 @@ test("C2 deals (fresh review 8): \"This deal can be won.\" only for a deal picke
   await expect(page.locator("#status")).toHaveAttribute("data-message", "can-win");
 });
 
-const LONGEST = (() => {
-  const card = "queen of diamonds";
-  return [
-    fill(HINT.play, { card }),
-    HINT.lost,
-    HINT.none,
-    HINT.looking,
-    GAME.confirmNewDeal,
-    GAME.confirmGiveUp,
-    DEALS.failed,
-    DEALS.loading,
-    `${fill(RESULT.won, { moves: 51 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
-    `${fill(RESULT.lost, { left: 28 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
-    `${fill(RESULT.gaveUp, { left: 27 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
-  ];
-})();
+const IN_GAME = [
+  fill(HINT.play, { card: "queen of diamonds" }),
+  HINT.lost,
+  HINT.none,
+  HINT.looking,
+  GAME.confirmNewDeal,
+  GAME.confirmGiveUp,
+  DEALS.failed,
+  DEALS.loading,
+];
+const RESULTS = [
+  `${fill(RESULT.won, { moves: 51 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
+  `${fill(RESULT.lost, { left: 28 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
+  `${fill(RESULT.gaveUp, { left: 27 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
+];
+
+// Sets each text as the bar's message and checks that it fits its line whole, and that the line, the
+// info line (when shown) and the buttons (at least 44 px) fit the bar.
+async function checkMessages(page, texts) {
+  const bar = await page.locator("#tools").boundingBox();
+  for (const text of texts) {
+    const r = await page.evaluate(([t, info]) => {
+      const status = document.getElementById("status");
+      status.textContent = t;
+      document.getElementById("game-info").textContent = info;
+      const body = document.getElementById("tools-body");
+      const buttons = document.getElementById("actions").getBoundingClientRect();
+      const inBar = body.scrollHeight <= body.clientHeight + 0.5 && buttons.bottom <= body.getBoundingClientRect().bottom + 0.5 && buttons.height >= 44;
+      return { fits: status.scrollHeight <= status.clientHeight + 0.5 && status.scrollWidth <= status.clientWidth + 0.5 && inBar };
+    }, [text, fill(GAME.info, { moves: 51, undos: 999, hints: 999 })]);
+    expect(r.fits, `${text}`).toBe(true);
+    expect(await page.locator("#tools").boundingBox()).toEqual(bar);
+  }
+}
 
 // (Phase 2, the owner's change: no message box; every message is a short line in the tools bar, which
-// keeps its height. These replace Phase 1's message card tests.)
-for (const size of [[412, 915], [390, 844], [360, 740], [360, 640], [360, 500], [915, 412], [800, 360], [1280, 800]]) {
+// keeps its height. These replace Phase 1's message card tests. Fix round: 320x568 is back, and the
+// short phones with the slim bar are added; the results are checked on the finished screen, where they
+// show.)
+for (const size of [[412, 915], [390, 844], [360, 740], [360, 640], [360, 500], [320, 568], [412, 430], [360, 450], [412, 400], [915, 412], [800, 360], [1280, 800]]) {
   test(`C6 tools bar (Phase 2) at ${size[0]}x${size[1]}: every message fits in the bar's line, whole, without moving anything`, async ({ page }) => {
     await page.setViewportSize({ width: size[0], height: size[1] });
     await openWith(page, { [GAME_KEY]: record(6, []) });
     await openTools(page);
-    const bar = await page.locator("#tools").boundingBox();
-    for (const text of LONGEST) {
-      const r = await page.evaluate(([t, info]) => {
-        const status = document.getElementById("status");
-        status.textContent = t;
-        document.getElementById("game-info").textContent = info;
-        // the words fit their line, and the line, the info line and the buttons fit the bar
-        const body = document.getElementById("tools-body");
-        const buttons = document.getElementById("actions").getBoundingClientRect();
-        const inBar = body.scrollHeight <= body.clientHeight + 0.5 && buttons.bottom <= body.getBoundingClientRect().bottom + 0.5 && buttons.height >= 44;
-        return { fits: status.scrollHeight <= status.clientHeight + 0.5 && status.scrollWidth <= status.clientWidth + 0.5 && inBar };
-      }, [text, fill(GAME.info, { moves: 51, undos: 999, hints: 999 })]);
-      expect(r.fits, `${text}`).toBe(true);
-      expect(await page.locator("#tools").boundingBox()).toEqual(bar);
-    }
+    await checkMessages(page, IN_GAME);
+    await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
+    await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
+    await settled(page);
+    await checkMessages(page, RESULTS);
   });
 }
 

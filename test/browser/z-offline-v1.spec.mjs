@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { PUBLIC_DIR } from "../../scripts/build-sw.mjs";
 import { Game } from "../../public/js/rules.js";
 import { scoreSteps } from "../../public/js/score.js";
-import { DEAL6_LINE, GAME_KEY, STATS_KEY, openWith, playMoves, table } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, SCORE_KEY, STATS_KEY, openWith, playMoves, table } from "./helpers.mjs";
 import { ownServer, storageSnapshot, workerInCharge } from "./offline-helpers.mjs";
 
 const VERSION_1 = "89f94bb"; // Phase 1 merged into main: Version 1, 14 December 2026
@@ -78,10 +78,12 @@ test("C7 update (Phase 2): from Version 1 to Version 2 through \"Use it now\"; t
     await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
     await expect(page.locator("#score")).toHaveAttribute("data-score", "1010");
     await expect(page.locator("#xp-text")).toHaveText("1,010 XP");
-    const stats = JSON.parse((await storageSnapshot(page))[STATS_KEY]);
-    expect(stats.version).toBe(2);
-    expect(stats.xp).toBe(1010);
-    expect(stats.free).toMatchObject({ played: 3, won: 2, lost: 1, wonClean: 1, bestScore: 1010, scoreTotal: 1010, scored: 1 });
+    // the statistics keep Version 1's shape; XP and the scores are in their own store (fix round 5)
+    const after = await storageSnapshot(page);
+    const stats = JSON.parse(after[STATS_KEY]);
+    expect(stats).toEqual({ version: 1, free: { played: 3, won: 2, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1 }, lastCounted: savedGame.id });
+    expect(JSON.parse(after[SCORE_KEY])).toEqual({ version: 1, xp: 1010, free: { bestScore: 1010, scoreTotal: 1010, scored: 1 }, lastCounted: savedGame.id });
+    expect(JSON.parse(after[GAME_KEY]).version).toBe(2);
     await page.reload();
     await expect(page.locator("#xp-text")).toHaveText("1,010 XP");
   } finally {

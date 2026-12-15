@@ -4,8 +4,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { scoreOf } from "../../public/js/score.js";
-import { Game } from "../../public/js/rules.js";
 import {
   GAME_KEY, PREFS_KEY, STATS_KEY, checkGameRecord, checkPrefs, loadGame, loadPrefs, loadStats, newGameId, newGameRecord, safeStorage, saveGame,
 } from "../../public/js/storage.js";
@@ -36,7 +34,6 @@ test("C4 saving: the committed version 1 save loads exactly, with its undo and h
 test("C4 saving: save and load give back exactly the same game", () => {
   const store = memory();
   const record = { ...newGameRecord(6, "deadbeef"), moves: [20, 27, "s"], undos: 4, hints: 3 };
-  record.score = scoreOf(Game.fromDeal(6, record.moves)); // (Phase 2: save version 3 keeps the score)
   saveGame(store, record);
   const loaded = loadGame(store);
   assert.deepEqual(loaded.record, record);

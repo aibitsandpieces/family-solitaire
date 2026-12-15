@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import { Game } from "../../public/js/rules.js";
 import { scoreSteps } from "../../public/js/score.js";
 import { fill, HEADER } from "../../public/js/words.js";
-import { DEAL6_LINE, GAME_KEY, STATS_KEY, move, openTools, openWith, record, savedGame, savedStats, settled, table, tool } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, SCORE_KEY, STATS_KEY, move, openTools, openWith, record, savedGame, savedScores, savedStats, settled, table, tool } from "./helpers.mjs";
 
 const n = (x) => x.toLocaleString("en-GB");
 const STEPS = scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
@@ -18,7 +18,7 @@ async function expectScore(page, score) {
 
 test("C2 score (Phase 2): the header shows the exact score after every move of a whole game, an undo takes it back, and a reload keeps it", async ({ page }) => {
   expect(STEPS.at(-1)).toBe(1010);
-  await openWith(page, { [GAME_KEY]: record(6, [], { version: 3, fromList: true, score: 0 }) });
+  await openWith(page, { [GAME_KEY]: record(6, [], { version: 2, fromList: true }) });
   await expectScore(page, 0);
   for (let i = 0; i < DEAL6_LINE.length - 1; i += 1) {
     await move(page, DEAL6_LINE[i]);
@@ -35,7 +35,9 @@ test("C2 score (Phase 2): the header shows the exact score after every move of a
       await expectScore(page, STEPS[i]);
     }
     if (i === 30) {
-      expect((await savedGame(page)).score).toBe(STEPS[i]);
+      // (fix round 5: the save stays version 2; the score is worked out from its moves after a reload)
+      expect(await savedGame(page)).toMatchObject({ version: 2, moves: DEAL6_LINE.slice(0, i + 1) });
+      expect((await savedGame(page)).score).toBeUndefined();
       await page.reload();
       await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
       await expectScore(page, STEPS[i]);
@@ -58,7 +60,7 @@ test("C2 score (Phase 2): version 1 and version 2 saves load with their score wo
 });
 
 test("C3 XP (Phase 2): the header shows the XP on every screen with a header, a won game adds its score once, and a reload adds nothing", async ({ page }) => {
-  await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, -1), { version: 3, fromList: true, score: STEPS.at(-2) }), [STATS_KEY]: { version: 2, xp: 400, free: { played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0, bestScore: 250, scoreTotal: 250, scored: 1 }, lastCounted: "ffffffff" } });
+  await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, -1), { version: 2, fromList: true }), [STATS_KEY]: { version: 1, free: { played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0 }, lastCounted: "ffffffff" }, [SCORE_KEY]: { version: 1, xp: 400, free: { bestScore: 250, scoreTotal: 250, scored: 1 }, lastCounted: "ffffffff" } });
   // (the XP can be more than free play's score total: later levels add their own groups)
   const xp = async (value) => {
     await expect(page.locator("#xp")).toBeVisible();
@@ -75,7 +77,7 @@ test("C3 XP (Phase 2): the header shows the XP on every screen with a header, a 
   await move(page, DEAL6_LINE.at(-1));
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
   await xp(1410);
-  expect((await savedStats(page)).xp).toBe(1410);
+  expect((await savedScores(page)).xp).toBe(1410);
   await page.locator("#finished-stats").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "stats");
   await xp(1410);
@@ -84,8 +86,8 @@ test("C3 XP (Phase 2): the header shows the XP on every screen with a header, a 
   await page.locator("#back").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
   await xp(1410);
-  expect((await savedStats(page)).xp).toBe(1410);
-  expect((await savedStats(page)).free.played).toBe(2);
+  expect(await savedScores(page)).toEqual({ version: 1, xp: 1410, free: { bestScore: 1010, scoreTotal: 1260, scored: 2 }, lastCounted: "1234abcd" });
+  expect(await savedStats(page)).toEqual({ version: 1, free: { played: 2, won: 1, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1 }, lastCounted: "1234abcd" });
 });
 
 test("C1 tools bar (Phase 2): closed at the start and out of reach, the tab opens and closes it, and no card or pile moves", async ({ page }) => {

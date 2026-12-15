@@ -8,6 +8,7 @@ import { seededRandom } from "../../public/js/random.js";
 export const GAME_KEY = "family-solitaire:game";
 export const PREFS_KEY = "family-solitaire:prefs";
 export const STATS_KEY = "family-solitaire:stats";
+export const SCORE_KEY = "family-solitaire:score"; // (Phase 2: XP and the scores)
 
 // Deal 6 is the first deal of the shipped list; its solver line wins in 47 moves.
 export const DEAL6_LINE = solve(dealPosition(6)).line;
@@ -67,6 +68,7 @@ export async function startFresh(page) {
 
 export const savedGame = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), GAME_KEY);
 export const savedStats = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATS_KEY);
+export const savedScores = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), SCORE_KEY);
 
 // Phase 2: the game's buttons live in the tools bar, which slides up from a tab at the bottom. This
 // opens the bar when it is closed, then presses the button.

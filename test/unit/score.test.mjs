@@ -2,7 +2,7 @@
 // score after every move: runs of 10, 20, 30..., a turn of the stock ending the run, 100 for each
 // peak's top card and, at the win, 50 for each stock card not turned. Undo takes back exactly the
 // points of the move it takes back. Saves of versions 1 and 2 load and get their score from their
-// moves; a version 3 save's score must match its moves.
+// moves; the score is never saved (fix round 5: the save stays version 2).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -45,19 +45,16 @@ test("C2 score: undo takes back exactly the points of the move it takes back", (
   assert.equal(scoreOf(h), 60);
 });
 
-test("C2 score: saves of versions 1 and 2 load as they were and their score comes from their moves; a version 3 save's score must match", () => {
+test("C2 score: saves of versions 1 and 2 load as they were and their score comes from their moves; new games stay version 2, with no score saved (fix round 5)", () => {
   const memory = (data) => ({ getItem: () => JSON.stringify(data), setItem() {}, removeItem() {} });
   const v1 = fixture("game-v1.json");
   const v2 = fixture("game-v2.json");
-  const v3 = fixture("game-v3.json");
   assert.deepEqual(loadGame(memory(v1)).record, v1);
   assert.equal(scoreOf(loadGame(memory(v1)).game), EXPECTED[v1.moves.length - 1]);
   assert.deepEqual(loadGame(memory(v2)).record, v2);
   assert.equal(scoreOf(loadGame(memory(v2)).game), 30);
-  assert.deepEqual(loadGame(memory(v3)).record, v3);
-  assert.equal(scoreOf(loadGame(memory(v3)).game), 100);
-  assert.equal(checkGameRecord({ ...v3, score: 101 }), null, "a score that does not match the moves");
-  assert.equal(checkGameRecord({ ...v3, score: -1 }), null);
-  assert.equal(checkGameRecord((({ score, ...rest }) => rest)(v3)), null);
-  assert.deepEqual(newGameRecord(6, "deadbeef", true), { version: 3, id: "deadbeef", deal: 6, moves: [], undos: 0, hints: 0, result: null, fromList: true, score: 0 });
+  assert.deepEqual(newGameRecord(6, "deadbeef", true), { version: 2, id: "deadbeef", deal: 6, moves: [], undos: 0, hints: 0, result: null, fromList: true });
+  // a save with a score field (the version 3 tried during the build) is not a save this game writes
+  assert.equal(checkGameRecord({ ...v2, version: 3, score: 30 }), null);
+  assert.equal(checkGameRecord({ ...v2, score: 30 }), null);
 });

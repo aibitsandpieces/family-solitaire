@@ -29,8 +29,8 @@ test("C2 solver: a limit above half the size of its set of states (or not a whol
   assert.ok(STEP_LIMIT <= 2 ** 20);
 });
 
-test("C4 saving: new games carry fromList (version 3 since Phase 2); version 1 and version 2 saves both load as they were saved", () => {
-  assert.deepEqual(newGameRecord(6, "deadbeef", true), { version: 3, id: "deadbeef", deal: 6, moves: [], undos: 0, hints: 0, result: null, fromList: true, score: 0 });
+test("C4 saving: new games are saved as version 2 with fromList; version 1 and version 2 saves both load as they were saved", () => {
+  assert.deepEqual(newGameRecord(6, "deadbeef", true), { version: 2, id: "deadbeef", deal: 6, moves: [], undos: 0, hints: 0, result: null, fromList: true });
   assert.equal(newGameRecord(6, "deadbeef").fromList, false);
   const memory = (text) => ({ getItem: () => text, setItem() {}, removeItem() {} });
   assert.deepEqual(loadGame(memory(JSON.stringify(V1))).record, V1, "version 1: no fromList (not from the list)");

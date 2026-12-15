@@ -5,13 +5,13 @@
 // off screen; the header, the line under it, the table, the band and the open tools bar never overlap;
 // every tap target is at least 44 by 44 px except the peak cards, whose target is the whole card
 // (agreed: at least 32 by 48 since Phase 2, never overlapping); the corner index stays readable (the
-// rank's capital at least 12 px, the corner suit at least 8 by 8, the centre suit at least 16 by 16,
+// rank's capital at least 12 px, the corner suit at least 8 by 8 (exactly, since the fix round), the centre suit at least 16 by 16,
 // "10" and its corner suit inside the card with 1 px each side and apart).
 // (Rewritten for the Phase 2 layout, as agreed at the Phase 2 clarify gate.)
 import { test, expect } from "@playwright/test";
 import { DEAL6_LINE, move, openTools, openWith, playMoves, settled, table, tool } from "./helpers.mjs";
 
-export const SIZES = [
+const SIZES = [
   { width: 412, height: 915 },
   { width: 390, height: 844 },
   { width: 360, height: 740 },
@@ -20,6 +20,10 @@ export const SIZES = [
   { width: 800, height: 360 },
   { width: 1280, height: 800 },
   { width: 360, height: 500 },
+  // (Phase 2 fix round 4: short phones held upright, with the slim tools bar)
+  { width: 412, height: 430 },
+  { width: 360, height: 450 },
+  { width: 412, height: 400 },
 ];
 const INTER_CAP_HEIGHT = 1490 / 2048; // Inter's capital height as a share of the font size
 
@@ -52,7 +56,7 @@ async function checkScreen(page, size) {
       const b = el.getBoundingClientRect();
       return { id: el.id || el.className, slot: el.classList.contains("slot"), enabled: !el.disabled, x: b.x, y: b.y, w: b.width, h: b.height };
     });
-    const sel = [".strip", ".subline", "#table", ".band"];
+    const sel = [".strip", ".subline", "#table", ".band", "#tools-tab"];
     if (document.getElementById("tools").dataset.open === "true") sel.push("#tools-body");
     const parts = sel.map((s) => [s, document.querySelector(s)]).filter(([, el]) => el && visible(el));
     const overlaps = [];
@@ -136,8 +140,8 @@ for (const size of SIZES) {
       expect(i.rankInside, `${i.card} rank ${i.mark} inside the card`).toBe(true);
       expect(i.cornerInside, `${i.card} corner suit inside the card`).toBe(true);
       expect(i.apart, `${i.card} rank ${i.mark} and corner suit apart`).toBe(true);
-      expect(i.corner[0], `${i.card} corner suit width`).toBeGreaterThanOrEqual(7.95);
-      expect(i.corner[1], `${i.card} corner suit height`).toBeGreaterThanOrEqual(7.95);
+      expect(i.corner[0], `${i.card} corner suit width`).toBeGreaterThanOrEqual(8);
+      expect(i.corner[1], `${i.card} corner suit height`).toBeGreaterThanOrEqual(8);
       if (i.court === null) {
         expect(i.centre[0], `${i.card} centre suit width`).toBeGreaterThanOrEqual(16);
         expect(i.centre[1], `${i.card} centre suit height`).toBeGreaterThanOrEqual(16);
@@ -145,7 +149,7 @@ for (const size of SIZES) {
         // Jack, Queen, King: the big letter is the centre mark (its capital at least 12 px), with a
         // medium suit under it (at least 8 by 8)
         expect(i.court, `${i.card} letter height`).toBeGreaterThanOrEqual(12);
-        expect(Math.min(...i.centre), `${i.card} court suit`).toBeGreaterThanOrEqual(7.95);
+        expect(Math.min(...i.centre), `${i.card} court suit`).toBeGreaterThanOrEqual(8);
       }
     }
     expect((await indices(page)).find((i) => i.mark === "10"), "deal 6 shows a 10").toBeTruthy();
