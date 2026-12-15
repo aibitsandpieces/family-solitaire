@@ -1,0 +1,108 @@
+Phase 2 fix round fail-first run, 2026-12-15T02:39:03.200Z, 22 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## 1 Version 2's first order of lines, and Give up leaves the list's line
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "Give up still shows" (exit 1)
+     - C4 deals (fix round 1): after the list fails, Give up still shows its question
+## 1 Version 2's first order of lines, and Hint leaves the list's line
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "lost position" (exit 1)
+     - C3 hint (fix round 1): after the list fails, a hint in a lost position says the deal cannot be won from here
+## 2 the finished screen's failed New deal stays on the finished screen
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "New deal on the finished screen" (exit 1)
+     - C4 deals (fix round 2): New deal on the finished screen with no list goes to the start screen, which says why with Try again; the finished game is kept
+## 3 the XP and the score may shrink and be cut, with no smaller tiers
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C3 header" (exit 1)
+     - C3 header (fix round 3) at 320 px wide: 9,999,999 XP and a score of 5,510 show whole, with nothing cut or past the screen
+     - C3 header (fix round 3) at 360 px wide: 9,999,999 XP and a score of 5,510 show whole, with nothing cut or past the screen
+     - C3 header (fix round 3) at 390 px wide: 9,999,999 XP and a score of 5,510 show whole, with nothing cut or past the screen
+## 4 no slim layout on short phones
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "412x400|360x450" (exit 1)
+     - C6 table shape at 360x450: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+     - C6 table shape at 412x400: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## 4 the block never rises into the top room
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "412x400" (exit 1)
+     - C6 table shape at 412x400: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## 4 the slim bar's message on two lines
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "tools bar \(Phase 2\) at (412x400|412x430|360x450)" (exit 1)
+     - C6 tools bar (Phase 2) at 412x430: every message fits in the bar's line, whole, without moving anything
+     - C6 tools bar (Phase 2) at 360x450: every message fits in the bar's line, whole, without moving anything
+     - C6 tools bar (Phase 2) at 412x400: every message fits in the bar's line, whole, without moving anything
+## 4 the slim finished bar keeps the tab's room empty
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "tools bar \(Phase 2\) at 412x400" (exit 1)
+     - C6 tools bar (Phase 2) at 412x400: every message fits in the bar's line, whole, without moving anything
+## 4 the slim start screen's title as large as before
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "412x400" (exit 1)
+     - C6 table shape at 412x400: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## 5 the statistics raised to version 2 in place
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/compat.test.mjs (exit 1)
+     - C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves during a game and deletes or changes nothing
+     - C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves after a finished game and deletes or changes nothing
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C5 statistics: scripted games give the right numbers
+     - C3 XP (Phase 2): each finished game's score is added once to the score store, with the best and the average score; the store is checked field by field
+## 5 the game save raised to version 3 in place
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/compat.test.mjs (exit 1)
+     - C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves during a game and deletes or changes nothing
+     - C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves after a finished game and deletes or changes nothing
+   FAILED as expected: node --test --test-timeout=200000 test/unit/score.test.mjs (exit 1)
+     - C2 score: saves of versions 1 and 2 load as they were and their score comes from their moves; new games stay version 2, with no score saved (fix round 5)
+## 5 the score store adds a game twice
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C3 XP (Phase 2): each finished game's score is added once to the score store, with the best and the average score; the store is checked field by field
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C3 XP" (exit 1)
+     - C3 XP (Phase 2): the header shows the XP on every screen with a header, a won game adds its score once, and a reload adds nothing
+## 5 the score store is never saved
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C3 XP" (exit 1)
+     - C3 XP (Phase 2): the header shows the XP on every screen with a header, a won game adds its score once, and a reload adds nothing
+## 6 no aria-live on the message line
+   files: public/index.html
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "read out" (exit 1)
+     - C6 look (fix round 6): the message line is read out politely
+## 7 no outline with reduced motion
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "dark outline" (exit 1)
+     - C6 shake (fix round 7): with reduced motion a card that does not fit gets a dark outline for about 300 ms, nothing moves and nothing is announced
+## 7 the outline stays for a second
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "dark outline" (exit 1)
+     - C6 shake (fix round 7): with reduced motion a card that does not fit gets a dark outline for about 300 ms, nothing moves and nothing is announced
+## 8 the card's focus without its dark edges
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/look.test.mjs (exit 1)
+     - C4 contrast (fix round 8): the keyboard's focus on a card or a pile is white with a dark edge each side, as the hint's ring
+## 10 closing the bar leaves the hint working
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "closing the bar" (exit 1)
+     - C3 hint (fix round 10): closing the bar while the hint is being worked out cancels the hint; its late answer is never shown
+## 11 messages too big at 320 wide
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "tools bar \(Phase 2\) at 320x568" (exit 1)
+     - C6 tools bar (Phase 2) at 320x568: every message fits in the bar's line, whole, without moving anything
+## 12 a corner suit just under 8 px (7.99)
+   files: public/js/cards.js
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "360x640" (exit 1)
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## 15 no line saying from when scores count
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "counted from Version 2" (exit 1)
+     - C5 statistics (fix round 15): under the score rows a plain line says XP and scores are counted from Version 2 on
+## 16 the felt's height without the edge-to-edge room
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/look.test.mjs (exit 1)
+     - C1 shape (fix round 16): the felt's height leaves out the room a phone drawn edge to edge keeps at the bottom
+
+Every mutation was caught by the tests named for it.
