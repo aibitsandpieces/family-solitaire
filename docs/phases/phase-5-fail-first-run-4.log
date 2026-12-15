@@ -1,0 +1,67 @@
+Phase 5 fail-first run, 2026-12-15T23:46:17.471Z, 14 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## C2 a closed week's win ticks this week's board
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "week's end" (exit 1)
+     - C2 week's end (Phase 5): a board on screen when the week ends plays to its end, counts in statistics and XP and ticks nothing; the rewards stay; the Levels screen says a new week has begun
+## Fix 1 the XP added by the score store's shared list alone
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 1" (exit 1)
+     - Fix 1 (Phase 5 fresh review): a won level board stays counted once after 20 free play games and a reload: the XP and the Scores do not change
+     - Fix 1 (Phase 5 fresh review): a finished free play game stays counted once after 20 level games and a reload
+## Fix 1 the Scores' guard ignores the stream
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 stores (Phase 5): family-solitaire:score only gains XP (Version 4's check still passes); the new scale has its own checked store with the longest run and the bands
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 1" (exit 1)
+     - Fix 1 (Phase 5 fresh review): a won level board stays counted once after 20 free play games and a reload: the XP and the Scores do not change
+## Fix 2 counting a closed week's game moves the store to this week
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 2" (exit 1)
+     - Fix 2 (Phase 5 fresh review): a week's store with ticks and a won level game of that week, opened in the next week: the Levels screen says a new week has begun
+## Fix 2 the moved week never saved, so its words come again
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 2" (exit 1)
+     - Fix 2 (Phase 5 fresh review): a week's store with ticks and a won level game of that week, opened in the next week: the Levels screen says a new week has begun
+## Fix 3 Restart after the week's end asks to start the board again
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 3" (exit 1)
+     - Fix 3 (Phase 5 fresh review): after the week's end, Restart, Try again, Next board and Next level go to the Levels screen and its new-week words, never to another board
+## Fix 3 Try again after the week's end starts a board
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 3" (exit 1)
+     - Fix 3 (Phase 5 fresh review): after the week's end, Restart, Try again, Next board and Next level go to the Levels screen and its new-week words, never to another board
+## Fix 3 a board started in a level not open this week
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 3" (exit 1)
+     - Fix 3 (Phase 5 fresh review): after the week's end, Restart, Try again, Next board and Next level go to the Levels screen and its new-week words, never to another board
+## Fix 6 no total XP with only level games
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fixes 6 and 7" (exit 1)
+     - Fixes 6 and 7 (Phase 5 fresh review): Statistics shows the total XP when only level games were played; This board shows only while its week lasts
+## Fix 7 last week's board shown as this week's
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fixes 6 and 7" (exit 1)
+     - Fixes 6 and 7 (Phase 5 fresh review): Statistics shows the total XP when only level games were played; This board shows only while its week lasts
+## Fix 8 the new back's line without Settings
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "plain facts" (exit 1)
+     - Addendum 1 (Phase 5): the level-complete screen says the back, the XP, the board's score and the level's total as plain facts; later weeks say the back was unlocked before
+## Fix 8 the new table's line without Settings
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "a small show" (exit 1)
+     - C7 fireworks (Phase 5): a small show for a board won, a bigger one for a level, the full show for the week; never in the way of a tap; a tap ends it and still does what it was aimed at
+## Fix 10 a streak of wins in the words
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/words.test.mjs (exit 1)
+     - C8 words: the house style: no em or en dashes, UK spelling, short plain sentences, no banned names, no timers or streaks
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C9 words (Phase 5): the new words, exactly as agreed; no countdown, no challenge, event, badge or quest
+## Fix 10 "streak" in another sentence
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/words.test.mjs (exit 1)
+     - C8 words: the house style: no em or en dashes, UK spelling, short plain sentences, no banned names, no timers or streaks
+
+Every mutation was caught by the tests named for it.
