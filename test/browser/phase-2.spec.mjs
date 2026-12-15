@@ -94,7 +94,8 @@ test("C1 panel (Phase 3): the panel is always at the bottom, under the band, wit
   await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, 5)) });
   const boxes = () => page.evaluate(() => ["#table", "#stock", "#waste", "#panel", ...[...document.querySelectorAll("#table .slot")].map((s) => `#table .slot[data-slot="${s.dataset.slot}"]`)].map((s) => JSON.stringify(document.querySelector(s).getBoundingClientRect())));
   for (const id of ["undo", "undo-five", "hint-button", "new-game"]) await expect(page.locator(`#${id}`)).toBeVisible();
-  expect(await page.locator("#actions button:visible").evaluateAll((list) => list.map((b) => b.textContent))).toEqual(["Undo", "Undo 5", "Hint", "New game"]);
+  // (Phase 4, agreed: the new order, New game on the left and Undo on the right)
+  expect(await page.locator("#actions button:visible").evaluateAll((list) => list.map((b) => b.textContent))).toEqual(["New game", "Hint", "Undo 5", "Undo"]);
   expect(await page.locator("#panel").evaluate((p) => p.inert)).toBe(false);
   const band = await page.locator(".band").boundingBox();
   const panel = await page.locator("#panel").boundingBox();

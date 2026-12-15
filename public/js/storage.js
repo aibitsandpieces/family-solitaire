@@ -11,6 +11,7 @@ export const GAME_KEY = "family-solitaire:game";
 export const PREFS_KEY = "family-solitaire:prefs";
 export const STATS_KEY = "family-solitaire:stats";
 export const SCORE_KEY = "family-solitaire:score";
+export const LOOK_KEY = "family-solitaire:look"; // (Phase 4: the table layout and the deck)
 export const RESULTS = [null, "won", "lost", "gave-up"];
 const MAX_MOVES = 28 + 23;
 
@@ -164,4 +165,31 @@ export function loadScores(storage) {
 
 export function saveScores(storage, scores) {
   storage.setItem(SCORE_KEY, JSON.stringify(scores));
+}
+
+// ---- The look (Phase 4): { version: 1, layout, deck }, in its own key ----
+// The table layout ("classic", the default, or "compact") and the deck of court pictures ("modern", the
+// default, or "traditional"), chosen in Settings. A new key, so no older version ever meets anything new
+// in its own keys; missing or not exactly right means the defaults (a wrong one is removed). Written
+// only when the player chooses.
+
+export const LAYOUTS = ["classic", "compact"];
+export const DECKS = ["modern", "traditional"];
+
+export function defaultLook() {
+  return { version: 1, layout: "classic", deck: "modern" };
+}
+
+export function checkLook(data) {
+  if (!hasExactKeys(data, ["version", "layout", "deck"])) return null;
+  if (data.version !== 1 || !LAYOUTS.includes(data.layout) || !DECKS.includes(data.deck)) return null;
+  return { version: 1, layout: data.layout, deck: data.deck };
+}
+
+export function loadLook(storage) {
+  return loadChecked(storage, LOOK_KEY, checkLook, defaultLook);
+}
+
+export function saveLook(storage, look) {
+  storage.setItem(LOOK_KEY, JSON.stringify(look));
 }

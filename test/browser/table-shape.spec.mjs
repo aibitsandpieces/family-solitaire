@@ -9,6 +9,10 @@
 // rank's capital at least 12 px, the corner suit at least 8 by 8 (exactly, since the fix round), the centre suit at least 16 by 16,
 // "10" and its corner suit inside the card with 1 px each side and apart).
 // (Rewritten for the Phase 2 layout, as agreed at the Phase 2 clarify gate.)
+// (Phase 4, agreed at the clarify gate: every size runs in Classic with the Modern deck (the defaults,
+// with no look saved) and in Compact with the Traditional deck, and the Pixel size also in the other two
+// pairs; a Jack, Queen or King shows its deck's picture under the corner index, filling the place below
+// it, in place of Phase 2's big letter.)
 import { test, expect } from "@playwright/test";
 import { DEAL6_LINE, openWith, playMoves, settled, table, tool } from "./helpers.mjs";
 
@@ -27,6 +31,9 @@ const SIZES = [
   { width: 412, height: 400 },
   { width: 360, height: 356 }, // (Phase 3 fix round: the smallest height that keeps every card clear)
 ];
+const LOOK_KEY = "family-solitaire:look";
+const LOOKS = [{ layout: "classic", deck: "modern" }, { layout: "compact", deck: "traditional" }];
+const PIXEL_LOOKS = [{ layout: "classic", deck: "traditional" }, { layout: "compact", deck: "modern" }];
 const INTER_CAP_HEIGHT = 1490 / 2048; // Inter's capital height as a share of the font size
 
 const boxes = (page) => page.evaluate(() => {
@@ -102,10 +109,10 @@ const indices = (page) => page.evaluate((cap) => [...document.querySelectorAll('
   const rank = card.querySelector("text.rank");
   const r = rank.getBoundingClientRect();
   const corner = card.querySelector(".corner-suit path").getBoundingClientRect();
-  const centre = card.querySelector(".suit path").getBoundingClientRect();
-  const court = card.querySelector("text.court");
+  const picture = card.querySelector("image.picture");
+  const centre = (picture ?? card.querySelector(".suit path")).getBoundingClientRect();
   return {
-    court: court ? Number(court.getAttribute("font-size")) * scale * cap : null,
+    court: picture ? { href: picture.getAttribute("href"), left: centre.left - box.left, right: box.right - centre.right, top: centre.top - Math.max(svg.getBoundingClientRect().top + Number(rank.getAttribute("y")) * scale, corner.bottom), bottom: box.bottom - centre.bottom, w: centre.width / box.width } : null,
     card: card.dataset.card,
     mark: rank.textContent,
     capHeight: Number(rank.getAttribute("font-size")) * scale * cap,
@@ -117,10 +124,11 @@ const indices = (page) => page.evaluate((cap) => [...document.querySelectorAll('
   };
 }), INTER_CAP_HEIGHT);
 
-for (const size of SIZES) {
-  test(`C6 table shape at ${size.width}x${size.height}: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough`, async ({ page }) => {
+for (const size of SIZES) for (const look of size.width === 412 && size.height === 915 ? [...LOOKS, ...PIXEL_LOOKS] : LOOKS) {
+  test(`C6 table shape at ${size.width}x${size.height}, ${look.layout} with the ${look.deck} deck: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough`, async ({ page }) => {
     await page.setViewportSize(size);
-    await openWith(page, {});
+    await openWith(page, look.layout === "classic" && look.deck === "modern" ? {} : { [LOOK_KEY]: { version: 1, ...look } });
+    await expect(page.locator("body")).toHaveAttribute("data-layout", look.layout);
     await checkScreen(page, size); // the start screen
     await page.locator("#open-stats").click();
     await checkScreen(page, size);
@@ -163,13 +171,17 @@ for (const size of SIZES) {
         expect(i.centre[0], `${i.card} centre suit width`).toBeGreaterThanOrEqual(16);
         expect(i.centre[1], `${i.card} centre suit height`).toBeGreaterThanOrEqual(16);
       } else {
-        // Jack, Queen, King: the big letter is the centre mark (its capital at least 12 px), with a
-        // medium suit under it (at least 8 by 8)
-        expect(i.court, `${i.card} letter height`).toBeGreaterThanOrEqual(12);
-        expect(Math.min(...i.centre), `${i.card} court suit`).toBeGreaterThanOrEqual(8);
+        // Jack, Queen, King (Phase 4): the deck's picture, under the index and inside the card, as wide
+        // as nearly the whole card and reaching nearly to its foot
+        expect(i.court.href, `${i.card} picture`).toBe(`vendor/${look.deck === "modern" ? "cardmeister@0ce99ba" : "vector-playing-cards@861b338"}/${i.card.toLowerCase()}.svg`);
+        expect(i.court.top, `${i.card} picture under the index`).toBeGreaterThanOrEqual(-0.01);
+        expect(Math.min(i.court.left, i.court.right, i.court.bottom), `${i.card} picture inside the card`).toBeGreaterThanOrEqual(0);
+        expect(i.court.w, `${i.card} picture's width`).toBeGreaterThanOrEqual(0.85);
+        expect(i.court.bottom, `${i.card} picture reaches the card's foot`).toBeLessThanOrEqual(i.centre[1] * 0.1);
       }
     }
     expect((await indices(page)).find((i) => i.mark === "10"), "deal 6 shows a 10").toBeTruthy();
+    expect((await indices(page)).filter((i) => i.court).length, "deal 6 shows court cards").toBeGreaterThan(0);
     const at = (m) => (m === "s" ? "#stock" : `#table .slot[data-slot="${m}"]`);
     await same("a tap that does not fit", [at(18)], true); // a shake
     await expect(page.locator("#status")).toHaveAttribute("data-message", "not-touching");
@@ -196,6 +208,6 @@ for (const size of SIZES) {
     await same("the next deal");
     const [w, h] = first.slot18.split(",").slice(2).map(Number);
     const [sw, sh] = first.stock.split(",").slice(2).map(Number);
-    console.log(`card size at ${size.width}x${size.height}: peak ${w}x${h}, stock box ${sw}x${sh}`);
+    console.log(`card size at ${size.width}x${size.height} (${look.layout}): peak ${w}x${h}, stock box ${sw}x${sh}`);
   });
 }

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { FONTS, fontDir, versionOf } from "../../scripts/vendor.mjs";
+import { DECKS } from "../../scripts/extract-courts.mjs";
 
 const root = new URL("../../", import.meta.url).pathname;
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
@@ -24,7 +25,9 @@ test("C8 fonts: the vendored font files match the pinned Fontsource packages exa
     assert.match(readFileSync(join(dir, "LICENSE"), "utf8"), /SIL Open Font License, Version 1\.1/);
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".woff2"))) assert.ok(statSync(join(dir, f)).size < 30_000, `${f} is small`);
   }
-  assert.deepEqual(readdirSync(join(root, "public", "vendor")).sort(), ["fraunces@5.3.1", "inter@5.3.1"], "no other third-party files");
+  // (Phase 4, agreed: the two decks' court pictures have their own folders, checked by courts.test.mjs)
+  const decks = Object.values(DECKS).map((d) => d.folder);
+  assert.deepEqual(readdirSync(join(root, "public", "vendor")).sort(), ["fraunces@5.3.1", "inter@5.3.1", ...decks].sort(), "no other third-party files");
 });
 
 test("C8 fonts: the stylesheet loads only the vendored woff2 files, never another site", () => {

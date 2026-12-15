@@ -8,26 +8,28 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PUBLIC_DIR } from "../../scripts/build-sw.mjs";
 import { Game } from "../../public/js/rules.js";
 import { scoreSteps } from "../../public/js/score.js";
-import { RELEASE } from "../../public/js/version.js";
-import { versionLine } from "../../public/js/version-line.js";
 import { DEAL6_LINE, GAME_KEY, PREFS_KEY, SCORE_KEY, STATS_KEY, openWith, playMoves, record, table } from "./helpers.mjs";
 import { ownServer, storageSnapshot, workerInCharge } from "./offline-helpers.mjs";
 
 const VERSION_2 = "8de7475"; // Phase 2 merged into main: Version 2, 15 December 2026
+const VERSION_3 = "4faf33e"; // Phase 3 merged into main: Version 3 (since Phase 4 this test serves it as the new version)
 const STEPS = scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
 
 let root;
 let versionTwo;
+let versionThree;
 test.beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), "family-solitaire-v2-"));
   const repo = new URL("../../", import.meta.url).pathname;
-  const tar = join(root, "v2.tar");
-  execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, VERSION_2, "public"], { cwd: repo });
-  execFileSync("tar", ["-xf", tar, "-C", root]);
-  versionTwo = join(root, "public");
+  for (const [commit, name] of [[VERSION_2, "v2"], [VERSION_3, "v3"]]) {
+    const tar = join(root, `${name}.tar`);
+    execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, `--prefix=${name}/`, commit, "public"], { cwd: repo });
+    execFileSync("tar", ["-xf", tar, "-C", root]);
+  }
+  versionTwo = join(root, "v2", "public");
+  versionThree = join(root, "v3", "public");
 });
 test.afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -50,18 +52,17 @@ test("C7 update (Phase 3): from Version 2 to Version 3 through \"Use it now\"; t
     await playMoves(page, [DEAL6_LINE[3]]);
 
     // Version 3 is put up; Version 2 finds it and offers it on its start screen only
-    dir = PUBLIC_DIR;
+    dir = versionThree; // (Phase 4: Version 3's own files, so this stays the update from 2 to 3)
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await expect(page.locator("#update-offer")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
     await expect(page.locator("#update-offer")).toBeHidden();
     await page.locator("#back").click();
-    await expect(page.locator("#update-offer-text")).toHaveText(`Version ${RELEASE.number} is ready.`);
+    await expect(page.locator("#update-offer-text")).toHaveText("Version 3 is ready.");
     const saved = await storageSnapshot(page);
     await page.locator("#update-use").click();
 
     // Version 3, on the start screen, with everything saved kept exactly
-    await expect(page.locator("#version-line")).toHaveText(versionLine(RELEASE), { timeout: 30_000 });
-    expect(RELEASE.number).toBe(3);
+    await expect(page.locator("#version-line")).toHaveText("Version 3, 15 December 2026", { timeout: 30_000 });
     await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
     expect(await storageSnapshot(page)).toEqual(saved);
     await expect(page.locator("#winnable-only")).toHaveCount(0);

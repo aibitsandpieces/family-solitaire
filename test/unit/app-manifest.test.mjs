@@ -16,9 +16,9 @@ const icon = (src) => readPng(readFileSync(repo(`public/${src}`)));
 const LOOK = { background: "#f4efe6", green: [0x2f, 0x6b, 0x4f], cream: [0xf4, 0xef, 0xe6], red: [0xc0, 0x28, 0x1f] };
 const near = (a, b, d = 6) => b.every((v, i) => Math.abs(a[i] - v) <= d);
 
-test("C7 manifest: name \"Family solitaire\", start address, standalone display, portrait, the look's colours", () => {
-  assert.equal(manifest.name, "Family solitaire");
-  assert.equal(manifest.short_name, "Family solitaire");
+test("C7 manifest: name \"Solitaire\" (Phase 4, agreed wording change), start address, standalone display, portrait, the look's colours", () => {
+  assert.equal(manifest.name, "Solitaire");
+  assert.equal(manifest.short_name, "Solitaire");
   assert.equal(manifest.id, "./");
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.scope, "./");

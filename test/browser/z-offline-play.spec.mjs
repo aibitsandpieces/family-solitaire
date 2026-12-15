@@ -26,7 +26,7 @@ test("C7 offline: after one visit the game, a hint (its worker), a whole won dea
     const response = await page.goto(site.url);
     expect(response.fromServiceWorker()).toBe(true);
     expect(response.headers()["content-security-policy"]).toMatch(/^default-src 'self'; script-src 'self';/);
-    await expect(page.locator("#head-title")).toHaveText("Family solitaire");
+    await expect(page.locator("#head-title")).toHaveText("Solitaire"); // (Phase 4, agreed wording change)
     await page.locator("#play").click();
     await expect(table(page)).toHaveAttribute("data-deal", "6"); // the deal list comes from the phone's copy
     await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt"); // (Phase 3: "can-win" went)

@@ -34,7 +34,7 @@ test("C8 words: the house style: no em or en dashes, UK spelling, short plain se
 // shown since the message box went were removed from words.js, as the reviewer asked.)
 test("C8 words: the exact sentences agreed at the clarify gate", () => {
   const { GAME, HINT, RESULT, UPDATE, VERSION, START, APP } = WORDS;
-  assert.equal(APP.name, "Family solitaire");
+  assert.equal(APP.name, "Solitaire"); // (Phase 4, agreed wording change: the app is called "Solitaire")
   assert.equal(APP.game, "TriPeaks");
   assert.equal(HINT.lost, "This deal cannot be won from here."); // changed after the fresh review (7)
   assert.equal(WORDS.DEALS.failed, "The deals could not be loaded."); // (Phase 3: no "winnable")

@@ -81,3 +81,16 @@ export const settled = (page) => page.evaluate(() => Promise.all(document.getAni
 export async function tool(page, id) {
   await page.locator(`#${id}`).click();
 }
+
+// (Phase 4) the numbers the game screen's info line showed are on Statistics' "This deal" rows: from the
+// game screen this opens Statistics by the start screen, reads them and goes back to the game.
+export async function dealRows(page) {
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
+  await page.locator("#back").click();
+  await page.locator("#open-stats").click();
+  const rows = await page.locator("#stats-deal-rows .stats-row").evaluateAll((list) => Object.fromEntries(list.map((r) => [r.dataset.row, r.querySelector("dd").textContent])));
+  await page.locator("#back").click();
+  await page.locator("#play").click();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
+  return rows;
+}

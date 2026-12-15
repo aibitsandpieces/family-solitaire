@@ -15,6 +15,7 @@
     "deals:check": "node scripts/find-deals.mjs --check",
     "sw": "node scripts/build-sw.mjs",
     "icons": "node scripts/build-icons.mjs",
+    "courts": "node scripts/extract-courts.mjs",
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node --test \"test/unit/**/*.test.mjs\"",
     "test:browser": "playwright test",

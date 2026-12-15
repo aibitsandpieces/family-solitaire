@@ -1,0 +1,152 @@
+Phase 4 fail-first run, 2026-12-15T21:07:56.840Z, 31 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## 1 a court file changed after the script made it
+   files: public/vendor/cardmeister@0ce99ba/qh.svg
+   FAILED as expected: node --test --test-timeout=200000 test/unit/courts.test.mjs (exit 1)
+     - C1 courts (Phase 4): the vendored court files are exactly the ones the script made (SHA-256), and nothing else is in their folders
+## 1 an ace in a deck's folder
+   files: public/vendor/vector-playing-cards@861b338/as.svg
+   FAILED as expected: node --test --test-timeout=200000 test/unit/courts.test.mjs (exit 1)
+     - C1 courts (Phase 4): the vendored court files are exactly the ones the script made (SHA-256), and nothing else is in their folders
+     - C1 courts (Phase 4): each deck has the twelve courts (no ace, so never the Traditional Ace of Spades), with its licence and its source and commit
+## 1 the script reads a file from CardMeister's revk folder
+   files: scripts/extract-courts.mjs
+   FAILED as expected: node --test --test-timeout=200000 test/unit/courts.test.mjs (exit 1)
+     - C1 courts (Phase 4): the owner's rule: the script reads only listed files of the two pinned repositories, never a revk folder or a Kennard repository
+## 1 a picture with a style attribute and a link out
+   files: public/vendor/vector-playing-cards@861b338/ks.svg
+   FAILED as expected: node --test --test-timeout=200000 test/unit/courts.test.mjs (exit 1)
+     - C1 courts (Phase 4): the vendored court files are exactly the ones the script made (SHA-256), and nothing else is in their folders
+     - C1 courts (Phase 4): the pictures are plain drawings: no script, style, text, data: URL, link out or fetched resource; their shape is the card's picture place
+## 1 the game asks for the wrong court's file
+   files: public/js/cards.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/courts.test.mjs (exit 1)
+     - C1 courts (Phase 4): the game asks for the right file for each of the twelve courts in each deck
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "twelve courts" (exit 1)
+     - C1 courts (Phase 4): each of the twelve courts shows its own picture from the deck chosen, the file is served as an SVG, the two decks differ, and the corner index keeps its minimum sizes at the smallest cards
+## 1 a deck far too heavy
+   files: public/vendor/vector-playing-cards@861b338/ks.svg
+   FAILED as expected: node --test --test-timeout=200000 test/unit/courts.test.mjs (exit 1)
+     - C1 courts (Phase 4): the vendored court files are exactly the ones the script made (SHA-256), and nothing else is in their folders
+     - C1 courts (Phase 4): the bytes added are kept sensible (Modern under 200 KB, Traditional under 1.5 MB)
+## 1 the picture over the corner index
+   files: public/js/cards.js
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "412x915, classic with the modern" (exit 1)
+     - C6 table shape at 412x915, classic with the modern deck: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## 1 a court picture from another site
+   files: public/js/cards.js
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "Settings, both decks" (exit 1)
+     - C8 security (Phase 4): Settings, both decks in a game and on the Licences page: no policy violation, no request to another site; the pictures and their licences served with the vendor headers
+## 2 Compact by default
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C2 look (Phase 4): family-solitaire:look version 1 { version, layout, deck }; the defaults are Classic and Modern
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "Classic and Modern until" (exit 1)
+     - C2 settings (Phase 4): from the start screen only, with a back arrow; Classic and Modern until the player chooses; each choice is saved at once and kept on reload; the key is written only by a choice
+## 2 the look not checked field by field
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C2 look (Phase 4): checked field by field: anything not exactly right gives the defaults and is removed; missing gives the defaults and writes nothing
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "corrupt or unknown look" (exit 1)
+     - C2 settings (Phase 4): a missing, corrupt or unknown look gives Classic and Modern (a wrong one is removed)
+## 2 a choice is not saved
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "Classic and Modern until" (exit 1)
+     - C2 settings (Phase 4): from the start screen only, with a back arrow; Classic and Modern until the player chooses; each choice is saved at once and kept on reload; the key is written only by a choice
+## 2 the look written at every start
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "Classic and Modern until" (exit 1)
+     - C2 settings (Phase 4): from the start screen only, with a back arrow; Classic and Modern until the player chooses; each choice is saved at once and kept on reload; the key is written only by a choice
+   FAILED as expected: npx playwright test test/browser/z-offline-v3.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C7 update (Phase 4): from Version 3 to Version 4 through "Use it now"; the game, the statistics, XP and prefs are kept; the look key only once the player chooses; Version 4 then plays offline in the look chosen
+## 2 the look read again while a game is open
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "never changed mid-game" (exit 1)
+     - C2 settings (Phase 4): never changed mid-game: a look written elsewhere changes nothing on an open game; a game in progress shows the new look chosen in Settings when it is continued, with its moves kept
+## 2 the radio does not cover its choice
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "every choice is at least 44" (exit 1)
+     - C2 settings (Phase 4): every choice is at least 44 by 44 and within the screen's width at every agreed size; on a short screen the list scrolls to the last choice
+## 2 the Settings words changed
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C2 words (Phase 4): the Settings screen's words and the Statistics rows that took the info line's numbers
+## 3 the box at 58 per cent
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C3 layout (Phase 4): Compact puts the box's middle at 62 per cent of the screen's height, 12 px under the peaks, held above the real panel; never sideways
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "the box's middle at 62" (exit 1)
+     - C3 compact (Phase 4): the box's middle at 62 per cent of the screen's height, 12 px under the peaks, centred, the waste on its left and the fanned stock on its right; the cards Classic's size
+## 3 Compact sideways too
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C3 layout (Phase 4): Compact puts the box's middle at 62 per cent of the screen's height, 12 px under the peaks, held above the real panel; never sideways
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "on short phones" (exit 1)
+     - C3 compact (Phase 4): on short phones the box goes as near 62 per cent as the limits allow, never into the panel or above the line; sideways it is Classic's layout
+## 3 Compact allowed above the line
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "on short phones" (exit 1)
+     - C3 compact (Phase 4): on short phones the box goes as near 62 per cent as the limits allow, never into the panel or above the line; sideways it is Classic's layout
+## 3 Classic moved by the shorter panel
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C3 layout (Phase 4): Classic keeps Version 3's room under the band (142, 126 and 90 px) for its card sizes and place, though the panel is shorter (121, 105, 90)
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "exactly Version 3's" (exit 1)
+     - C3 classic (Phase 4): every card place, the table, the band and the piles are exactly Version 3's, at every agreed size (Version 3's own files, from git)
+## 4 the info line back
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C3 layout (Phase 4): Classic keeps Version 3's room under the band (142, 126 and 90 px) for its card sizes and place, though the panel is shorter (121, 105, 90)
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "no info line" (exit 1)
+     - C4 panel (Phase 4): no info line on the game screen; the panel is 121 px (105 under 530 px high, 90 when slim) and the message line still says the hint and the question
+## 4 the undo count shown as the hints
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "This deal" (exit 1)
+     - C4 statistics (Phase 4): the numbers the info line showed are on Statistics under "This deal", for the deal saved now, in progress or finished
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "undo takes back" (exit 1)
+     - C1 game: undo takes back one move at a time and is counted; it is off with no moves
+## 5 the icons read out
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "line icon above" (exit 1)
+     - C5 icons (Phase 4): our own line icon above the words of every button, in the order New game, Hint, Undo 5, Undo; hidden from screen readers, the names and aria-labels unchanged; at least 44 by 44 at every agreed width
+## 5 the icon beside the words
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "line icon above" (exit 1)
+     - C5 icons (Phase 4): our own line icon above the words of every button, in the order New game, Hint, Undo 5, Undo; hidden from screen readers, the names and aria-labels unchanged; at least 44 by 44 at every agreed width
+## 5 Undo first again
+   files: public/index.html
+   FAILED as expected: npx playwright test test/browser/phase-4.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "line icon above" (exit 1)
+     - C5 icons (Phase 4): our own line icon above the words of every button, in the order New game, Hint, Undo 5, Undo; hidden from screen readers, the names and aria-labels unchanged; at least 44 by 44 at every agreed width
+## 6 Version 4 writes into Version 3's prefs key
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/compat.test.mjs (exit 1)
+     - C7 stores (Phase 4): Version 3's storage code reads everything Version 4 saves during a game, the look key included, and deletes or changes nothing
+     - C7 stores (Phase 4): Version 3's storage code reads everything Version 4 saves after a finished game, the look key included, and deletes or changes nothing
+## 6 the Traditional pictures left out of the offline cache
+   files: scripts/build-sw.mjs
+   FAILED as expected: npx playwright test test/browser/z-offline-v3.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C7 update (Phase 4): from Version 3 to Version 4 through "Use it now"; the game, the statistics, XP and prefs are kept; the look key only once the player chooses; Version 4 then plays offline in the look chosen
+## C10 the app still called "Family solitaire"
+   files: public/manifest.webmanifest
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C10 name (Phase 4): the manifest's name and short name are "Solitaire", the same as the templates' and the page's title; the id, start address and scope are Version 3's
+## C10 the short name not changed
+   files: public/manifest.webmanifest
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C10 name (Phase 4): the manifest's name and short name are "Solitaire", the same as the templates' and the page's title; the id, start address and scope are Version 3's
+## C10 the installed app made a different app (a new id)
+   files: public/manifest.webmanifest
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C10 name (Phase 4): the manifest's name and short name are "Solitaire", the same as the templates' and the page's title; the id, start address and scope are Version 3's
+## C10 the page's title left behind
+   files: public/index.html
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C10 name (Phase 4): the manifest's name and short name are "Solitaire", the same as the templates' and the page's title; the id, start address and scope are Version 3's
+## C6 the owner's screenshot committed
+   files: docs/phases/phase-4-screens/compact-guide.png
+   FAILED as expected: node --test --test-timeout=200000 test/unit/phase-4.test.mjs (exit 1)
+     - C6 guide (Phase 4): the owner's two layout screenshots are not in the repo, under any name
+
+Every mutation was caught by the tests named for it.

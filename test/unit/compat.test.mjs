@@ -14,7 +14,7 @@ import { pathToFileURL } from "node:url";
 import { Game } from "../../public/js/rules.js";
 import { scoreOf } from "../../public/js/score.js";
 import { addGame, addScore, emptyScores, emptyStats } from "../../public/js/stats.js";
-import { defaultPrefs, newGameRecord, saveGame, savePrefs, saveScores, saveStats } from "../../public/js/storage.js";
+import { defaultPrefs, loadLook, newGameRecord, saveGame, saveLook, savePrefs, saveScores, saveStats } from "../../public/js/storage.js";
 
 const VERSION_1 = "89f94bb55046253ff3c4ffcc2353f9f3b8eb1866";
 const LINE = [20, 27, 19, 22, "s", "s", 23, "s", 10, 18, 21, 25, "s", 9, 13, 12, 5, "s", 3, "s", 24, 11, "s", 26, 17, 15, "s", 14, "s", "s", 4, "s", 0, "s", 16, "s", 7, "s", 6, "s", "s", "s", 1, "s", "s", 8, 2];
@@ -24,10 +24,12 @@ const VERSION_2 = "8de7475fd56f3f166d7dd2f223e19292abbff9a9"; // (Phase 3: Versi
 let root;
 let v1;
 let v2;
+let load;
+const loadVersion = (commit, name) => load(commit, name); // (Phase 4: Version 3's code, loaded in its test)
 before(async () => {
   root = mkdtempSync(join(tmpdir(), "family-solitaire-v1-code-"));
   const repo = new URL("../../", import.meta.url).pathname;
-  const load = async (commit, name) => {
+  load = async (commit, name) => {
     const tar = join(root, `${name}.tar`);
     execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, `--prefix=${name}/`, commit, "public/js"], { cwd: repo });
     execFileSync("tar", ["-xf", tar, "-C", root]);
@@ -111,5 +113,32 @@ for (const finished of [false, true]) {
     assert.deepEqual(prefs, { version: 1, winnableOnly: false, nextIndex: 7 });
     assert.deepEqual(oldStats, stats);
     assert.deepEqual(scores, JSON.parse(before.get("family-solitaire:score")));
+  });
+}
+
+// Phase 4: Version 3's own storage code (4faf33e), still open in another tab or for a moment while the
+// update waits, reads everything Version 4 saves (the new look key included, which it never reads) and
+// deletes or changes nothing.
+const VERSION_3 = "4faf33ec34fde956bf1414973432a37df61f8d4c";
+for (const finished of [false, true]) {
+  test(`C7 stores (Phase 4): Version 3's storage code reads everything Version 4 saves${finished ? " after a finished game" : " during a game"}, the look key included, and deletes or changes nothing`, async () => {
+    const v3 = await loadVersion(VERSION_3, "v3");
+    assert.ok(v3.loadGame && v3.loadScores && !v3.loadLook, "Version 3's storage.js was loaded");
+    const { store, record, stats } = savedByVersion2({ finished });
+    saveLook(store, { version: 1, layout: "compact", deck: "traditional" });
+    const before = new Map(store.items);
+    assert.deepEqual([...before.keys()].sort(), ["family-solitaire:game", "family-solitaire:look", "family-solitaire:prefs", "family-solitaire:score", "family-solitaire:stats"]);
+    const game = v3.loadGame(store);
+    const prefs = v3.loadPrefs(store);
+    const oldStats = v3.loadStats(store);
+    const scores = v3.loadScores(store);
+    assert.deepEqual(store.removed, [], "Version 3 deleted a store");
+    assert.deepEqual(store.items, before);
+    assert.deepEqual(game.record, record);
+    assert.deepEqual(prefs, { version: 1, winnableOnly: true, nextIndex: 3 });
+    assert.deepEqual(oldStats, stats);
+    assert.deepEqual(scores, JSON.parse(before.get("family-solitaire:score")));
+    // and Version 4 reads the look back as it was saved
+    assert.deepEqual(loadLook(store), { version: 1, layout: "compact", deck: "traditional" });
   });
 }

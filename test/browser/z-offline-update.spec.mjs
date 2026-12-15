@@ -10,6 +10,8 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PUBLIC_DIR, buildServiceWorker } from "../../scripts/build-sw.mjs";
+import { RELEASE } from "../../public/js/version.js";
+import { versionLine } from "../../public/js/version-line.js";
 import { openWith, playMoves, table, DEAL6_LINE, tool } from "./helpers.mjs";
 import { cacheNames, ownServer, storageSnapshot, workerInCharge } from "./offline-helpers.mjs";
 
@@ -20,7 +22,8 @@ test.beforeAll(() => {
   const index = join(versionB, "index.html");
   writeFileSync(index, readFileSync(index, "utf8").replace("<head>", '<head>\n  <meta name="test-version" content="B">'));
   const version = join(versionB, "js", "version.js");
-  writeFileSync(version, readFileSync(version, "utf8").replace(/number: 3,/, "number: 4,") /* (Phase 3: this page is Version 3, so B is 4) */);
+  // (Phase 4: worked out from RELEASE, so B is always the release after this one)
+  writeFileSync(version, readFileSync(version, "utf8").replace(/number: \d+,/, `number: ${RELEASE.number + 1},`));
   writeFileSync(join(versionB, "sw.js"), buildServiceWorker(versionB).text);
 });
 test.afterAll(() => rmSync(versionB, { recursive: true, force: true }));
@@ -70,7 +73,7 @@ test("C7 update: a new version found mid-game waits, unseen, through the game; o
     await page.locator("#back").click();
     await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
     await expect(offer(page)).toBeVisible();
-    await expect(page.locator("#update-offer-text")).toHaveText("Version 4 is ready.");
+    await expect(page.locator("#update-offer-text")).toHaveText(`Version ${RELEASE.number + 1} is ready.`);
     await expect(page.locator("#update-use")).toHaveText("Use it now");
     // ...but not on the Statistics screen
     await page.locator("#open-stats").click();
@@ -83,7 +86,7 @@ test("C7 update: a new version found mid-game waits, unseen, through the game; o
     await expect.poll(() => versionOf(page), { timeout: 20_000 }).toBe("B");
     await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
     await expect(page.locator("#play")).toHaveText("Continue");
-    await expect(page.locator("#version-line")).toHaveText("Version 4, 15 December 2026");
+    await expect(page.locator("#version-line")).toHaveText(versionLine({ ...RELEASE, number: RELEASE.number + 1 }));
     await expect(offer(page)).toBeHidden();
     expect(await storageSnapshot(page)).toEqual(saved);
     expect(await page.evaluate(() => sessionStorage.getItem("family-solitaire:after-update"))).toBeNull();

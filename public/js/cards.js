@@ -8,6 +8,11 @@
 // Minimum sizes at a 32 px card (tested): the rank's capital 12 px (52 units), the corner suit 8 px
 // (its box 31 units, the narrowest suit, the diamond, 25 units wide), the centre suit 16 px or more.
 // The words (the rank marks) come from words.js.
+// Phase 4: Jack, Queen and King show a picture under the same corner index, from one of two decks the
+// player chooses in Settings (Modern, the default, or Traditional): the top half of the court's
+// picture, a plain SVG file made by scripts/extract-courts.mjs into public/vendor/, drawn with an SVG
+// <image> (same site, so the strict CSP holds; an SVG shown as an image runs nothing). Number cards
+// and aces stay our own.
 import { RANK_MARKS } from "./words.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -20,8 +25,25 @@ export const RANK_SIZE = 52; // in the 100-wide box
 export const CORNER_SUIT = 32;
 export const CENTRE_SUIT = 64;
 export const ACE_SUIT = 74;
-export const COURT_LETTER = 56;
-export const COURT_SUIT = 32;
+// Phase 4: where a court card's picture sits, under the corner index (in the 100 by 150 box)
+export const PICTURE = { x: 6, y: 48, w: 88, h: 96 };
+// The two decks' folders (the same as DECKS in scripts/extract-courts.mjs; a test checks).
+export const DECK_FOLDERS = {
+  modern: "vendor/cardmeister@0ce99ba",
+  traditional: "vendor/vector-playing-cards@861b338",
+};
+export const DECK_NAMES = Object.keys(DECK_FOLDERS);
+let deck = "modern";
+
+// The deck every court card is drawn from from now on (the look chosen in Settings).
+export function setDeck(name) {
+  deck = DECK_FOLDERS[name] ? name : "modern";
+}
+
+// The file of a court card's picture: "vendor/cardmeister@0ce99ba/qh.svg".
+export function courtPicture(card, from = deck) {
+  return `${DECK_FOLDERS[from]}/${"jqk"[(card % 13) - 10]}${"cdhs"[Math.floor(card / 13)]}.svg`;
+}
 
 // The suit shapes, each drawn by us in a 100 by 100 box.
 export const SUIT_PATHS = [
@@ -53,8 +75,8 @@ function suit(index, x, y, size, cls) {
   return g;
 }
 
-// The face of card (0 to 51).
-export function drawFace(card) {
+// The face of card (0 to 51); a court card's picture from the deck chosen (or the one given).
+export function drawFace(card, from = deck) {
   const rank = card % 13;
   const s = Math.floor(card / 13);
   const colour = suitColour(s);
@@ -68,12 +90,10 @@ export function drawFace(card) {
   svg.append(text);
   svg.append(suit(s, 65, 6, CORNER_SUIT, "corner-suit"));
   if (rank >= 10) {
-    // Jack, Queen, King: a big letter and a medium suit in a thin frame
-    svg.append(el("rect", { x: 12, y: 54, width: 76, height: 88, rx: 6, fill: "none", stroke: colour, "stroke-width": 2.5 }));
-    const letter = el("text", { x: 50, y: 104, "text-anchor": "middle", "font-family": "Fraunces, Georgia, serif", "font-weight": 600, "font-size": COURT_LETTER, fill: colour, class: "court" });
-    letter.textContent = RANK_MARKS[rank];
-    svg.append(letter);
-    svg.append(suit(s, 50 - COURT_SUIT / 2, 108, COURT_SUIT, "suit"));
+    // Jack, Queen, King: the picture under the index, in a thin frame in the suit's colour
+    const { x, y, w, h } = PICTURE;
+    svg.append(el("image", { href: courtPicture(card, from), x, y, width: w, height: h, class: "picture", "data-deck": from }));
+    svg.append(el("rect", { x, y, width: w, height: h, fill: "none", stroke: colour, "stroke-width": 1.5 }));
   } else if (rank === 0) {
     svg.append(suit(s, 50 - ACE_SUIT / 2, 66, ACE_SUIT, "suit"));
   } else {
