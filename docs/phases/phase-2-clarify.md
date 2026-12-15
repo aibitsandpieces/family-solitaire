@@ -138,3 +138,46 @@ Everything else in the agreed answers stands.
 - `GAME.scrollMore` ("Scroll down for more.") is no longer used (no message box); it stays in words.js.
 - With the list of winnable deals failing while a game is on screen, the failure is the bar's message
   line there (the start screen's box shows it after Back).
+
+## Fix round after the fresh review (2026-12-15)
+
+The review's verdict: merge after fixes. It stays Version 2. What was done:
+
+1. The list-failure line no longer hides a question or a hint: the confirm and hint lines come before
+   it, and Give up, Hint, Undo and any move clear it.
+2. A failed New deal on the finished screen goes to the start screen, which says why with Try again
+   (as in Version 1); the finished game stays saved.
+3. The XP pill and the score never shrink, use figures of one width and get smaller tiers under 440,
+   380 and 340 px wide: 9,999,999 XP and a score of 5,510 show whole at 320, 360, 390 and 412 wide.
+4. Under 470 px high on a phone held upright: a slim layout (a 48 px header strip, tighter room round
+   the band, an 80 px bar with a one-line message, no info line and 44 px buttons; the finished
+   screen's bar takes the tab's room). The block may also rise into the top room by the pixel or two
+   that rounding takes. The open bar now covers no card down to 394 px high; below that it can cover
+   the bottom of the band (recorded in CLAUDE.md as known). The tab is in the overlap check, and
+   412x430, 360x450 and 412x400 are in the shape test. The start and Statistics screens are closer
+   together there, so the start screen fits at 412x400.
+5. The stores: Version 1's code deletes stores it cannot read. The game save stays version 2 (the score
+   is worked out from the moves, never saved; the version 3 and its fixture are gone), the statistics
+   stay version 1 exactly, and XP and the scores moved to a new key, `family-solitaire:score` (version
+   1, its own lastCounted guard). A unit test runs Version 1's storage code against Version 2's saved
+   data and checks nothing is deleted. A new CLAUDE.md rule: never raise a store's version in place
+   when older code deletes stores it does not know; add a new key.
+6. `aria-live="polite"` is back on `#status`.
+7. With reduced motion, a card that does not fit gets a 3 px dark outline for 300 ms (nothing moves,
+   nothing is announced).
+8. The keyboard's focus on a card or a pile is white with a dark edge each side, as the ring.
+9. CLAUDE.md restates the sideways width limit: under 624 px wide the cards are less than 32x48.
+10. Chosen: pressing the tab while "Looking for a hint..." shows closes the bar and cancels the hint
+    (the press still counts; its late answer is never shown).
+11. 320x568 is back in the message test, and in the new header test.
+12. The corner suit (and the court suit) test uses 8 exactly, and passes (8.19 at a 32 px card).
+13. The unused test constants found were removed (and `SIZES` is no longer exported).
+14. The words no longer shown were removed from `words.js` ("This deal can be won.", the old prompt,
+    the "not one higher or lower" sentence, "{n} left", "None left", "Scroll down for more.", "More");
+    the hooks' keys stay. The words test no longer checks the two that were in it.
+15. Statistics shows "XP and scores are counted from Version 2 on." under the score rows.
+16. The felt's height takes off `env(safe-area-inset-bottom)`.
+Changes to earlier tests in this round, all following from the fixes: the score, statistics, saving
+and review-fixes unit tests went back to Version 1's versions where the save and the statistics went
+back to their Version 1 shape, with a new score store test; the browser tests read XP from the score
+store; the message test checks the results on the finished screen (where they show).

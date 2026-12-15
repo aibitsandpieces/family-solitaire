@@ -52,7 +52,7 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
   post-deploy check.
 - `assets/icons/`: the icons' SVG sources and `made-from.json` (never shipped).
 - `test/unit/`: Node unit tests. `test/browser/`: Playwright. `test/fixtures/`: fixture deals and the
-  version 1, 2 and 3 saves, with `SOURCE.md`.
+  version 1 and version 2 saves, with `SOURCE.md`.
 - `docs/phases/`: each phase's clarify answers, fail-first script and log, test output and screens.
 
 ## Locked decisions
@@ -155,8 +155,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   must keep loading every earlier save version (`test/fixtures/game-v1.json` must always load).
   Settings: `family-solitaire:prefs` version 1 `{ version, winnableOnly, nextIndex }`. A reload opens
   the game in progress or the finished game; the back arrow keeps the game and the start screen's Play
-  then reads "Continue". Changed 2026-12-15 (Phase 2): new games are saved as version 3 (see "Score and
-  XP" below).
+  then reads "Continue". Phase 2 keeps version 2 (see "Score and XP" and "Stores across versions"
+  below).
 - 2026-12-14: **Statistics.** `family-solitaire:stats` version 1 `{ version, free: { played, won, lost,
   fewestMoves, wonClean }, lastCounted }`, never trimmed, checked field by field (a corrupt store starts
   again). A give-up counts as lost. `lastCounted` (the last game id counted) means a reload never counts
@@ -166,8 +166,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   when the Statistics screen opens, so another tab or the installed app never has its count overwritten.
   Second fix round: the copy with more games played is used (they only grow), so with storage blocked
   or full the page's own count still goes on for the session.
-  No times recorded, no streaks or days in a row. Changed 2026-12-15 (Phase 2): store version 2 with XP
-  (see "Score and XP" below).
+  No times recorded, no streaks or days in a row. Phase 2 keeps this store exactly as it is; XP and the
+  scores are in their own key (see "Score and XP" below).
 - 2026-12-14: **The table keeps its shape.** (Changed 2026-12-15 by Phase 2: see "The felt table" below.) Card size and every card's place come from the screen size
   only (100vw and 100svh, with a 100vh fallback), never from the content, and never change while a
   screen is open: pitch = floor((min(100vw, 744px) - 12px) / 10), also capped by the height; a peak card
@@ -186,7 +186,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   are 48 px high there and the Statistics rows two across. Sizes: 915x412 peak 61x85 and piles 73x102;
   800x360 49x69 and 59x83; 1280x300 50x70; 640x360 33x46. The width can still make cards smaller:
   a 320 px wide phone held upright gets 28x39 (ten cards need the width), and a sideways screen
-  under about 612 px wide gets less than 32x45. On a screen under 380 px wide the message card is
+  under about 612 px wide gets less than 32x45 (since Phase 2: under 624 px wide, less than 32x48;
+  see "The felt table" below). On a screen under 380 px wide the message card is
   168 px high, so every long message fits with the info line (tested at eight sizes); words longer than
   the card show "Scroll down for more." until scrolled to the end. Overscroll is off on the page and on
   everything that scrolls (no pull-to-refresh in Chrome for Android). The start screen's header is 56
@@ -260,7 +261,9 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   `#announce` (the hint's words for screen readers), `#xp` `data-xp`, `#score` `data-score` and `#table`
   `data-score` (empty off the board), `#cards-left`, and the `#status` keys `deal-loading` and
   `deal-failed`. The keys `can-win`, `prompt`, `not-touching`, `hint-play` and `hint-turn` are kept with
-  no words.
+  no words. Fix round: `.slot.no-fit` (the reduced-motion cue) and `#stats-score-note`; tests may read
+  `family-solitaire:score`. The words no longer shown were removed from `words.js` (the hooks' keys
+  stay).
 - 2026-12-15: **The felt table (Phase 2).** Rules agreed at the clarify gate, then the owner's change
   ("The message box can be removed."): `docs/phases/phase-2-clarify.md`.
   - Felt: a radial gradient from #2a7339 in the middle to #20592c and #17431f at the edges, white words
@@ -272,30 +275,46 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   - Layout, from the screen size only (100vw, 100svh with a 100vh fallback; never the content): the
     header strip 56 px (a 48x48 back button, the pill with our gold star and "{n} XP", "Score: {n}" on
     the right; the start screen has the pill only, Statistics back and pill), a 30 px line ("Deal {n}"
-    left, "Cards left: {n}" right: the peak cards still on the table), then the felt. pitch =
-    min(floor((min(100vw - side, 744px) - 12px) / 10), max(34px, floor((felt - below - 42px) / 5.25) +
-    2px)); a card is pitch - 2 wide and round(1.5 times) as tall; rows overlap by half a card. The
-    peaks and the band are one block whose middle sits at 58 per cent of the felt, never lower than
-    leaves the tab and the open bar's room (44 + 134 px) under it. The band is full width, the card's
-    height plus 16 px; the waste (a peak card's size) at its centre and the stock fanned to its right
+    left, "Cards left: {n}" right: the peak cards still on the table), then the felt (the screen's
+    height less the strip, the line and `env(safe-area-inset-bottom)`, so phones drawn edge to edge keep
+    the room). pitch = min(floor((min(100vw - side, 744px) - 12px) / 10), max(34px, floor((felt - below
+    - gap - 2 x band padding - 6px - top room) / 5.25) + 2px)) (gap 12, band padding 8, top room 8); a
+    card is pitch - 2 wide and round(1.5 times) as tall; rows overlap by half a card. The peaks and the
+    band are one block whose middle sits at 58 per cent of the felt, never lower than leaves the tab and
+    the open bar's room (44 + 134 px) under it (it may rise into the top room by the pixel or two that
+    rounding takes). The band is full width, the card's height plus twice the band padding; the waste (a peak card's size) at its centre and the stock fanned to its right
     after 0.4 card widths: one edge per card left, step max(3px, round(0.1 card width)), its box (and
     tap target) fixed at a card plus 22 steps, a dashed outline when empty. Sizes (peak card, stock
     box): 412x915 38x57, 126x57; 390x844 35x53, 123x53; 360x740, 360x640 and 360x500 32x48, 98x48;
     915x412 52x78, 162x78; 800x360 42x63, 130x63; 1280x800 71x107, 225x107. A screen under 540 px high
     and at least 560 wide puts the peaks and the band on the left and the tools (always open, no tab)
-    in a 272 px column on the right; its start screen is two columns. A phone upright under 530 px
-    high gets a 126 px bar. `test/browser/table-shape.spec.mjs` checks every box through a scripted
-    game at the brief's seven sizes and 360x500: nothing moves, nothing off screen, nothing overlaps.
+    in a 272 px column on the right; its start screen is two columns; under 624 px wide its cards are
+    less than 32x48 (the width's share). A phone upright under 530 px high gets a 126 px bar. Under 470
+    px high (fix round, 2026-12-15) it gets the slim layout: a 48 px header strip, gap 6, band padding
+    4, top room 4, and an 80 px bar with a one-line message (14 px, 13 under 340 wide), no info line
+    and 44 px buttons; the finished screen's bar takes the tab's room for its two-line result; the
+    start and Statistics screens are closer together. So the open bar never covers a card down to 394
+    px high (the cards at 32x48). Known: below 394 px high on a phone held upright the open bar can
+    cover the bottom of the band. `test/browser/table-shape.spec.mjs` checks every box through a
+    scripted game at the brief's seven sizes, 360x500, 412x430, 360x450 and 412x400: nothing moves,
+    nothing off screen, nothing overlaps (the tab included). The header (fix round): the XP pill and
+    the score never shrink and use figures of one width, with smaller tiers under 440, 380 and 340 px
+    wide, so 9,999,999 XP and a score of 5,510 show whole at 320, 360, 390 and 412 wide (tested).
   - Tools: a 64x44 tab at the bottom centre opens a bar (Undo, Hint, New deal, Give up, a two-line
     message line and the info line) sliding up over the empty felt in 200 ms (none with reduced
     motion); it never covers or moves a card and keeps its height for every message (tested at eight
     sizes). It is inert while closed and stays open until the tab is tapped; it opens by itself
     whenever it has something to say or ask, and closes after a hint that shows a move and after a
-    confirm. The finished screen: the bar open with the result and "Score for this deal: {n}.", New
-    deal and Statistics, no tab.
+    confirm. Closing it while "Looking for a hint..." shows cancels the hint (the press still counts;
+    fix round). The finished screen: the bar open with the result and "Score for this deal: {n}.", New
+    deal and Statistics, no tab. The message line is `aria-live="polite"`. Order of its lines (fix
+    round): a deal being dealt, the result, a confirm question, a hint, then the list's failure; the
+    failure's line is cleared by Give up, Hint, Undo and any move. A New deal that cannot get the list
+    on the finished screen goes to the start screen, which says why with Try again (as in Version 1);
+    the finished game stays saved.
   - No message box (the owner's change): "This deal can be won." is no longer shown on the table; a
-    card that does not fit gives no words, only a 150 ms shake of its drawing (none with reduced
-    motion); a hint that plays or turns shows the ring alone, its words in `#announce` (aria-live) for
+    card that does not fit gives no words, only a 150 ms shake of its drawing (with reduced motion: no
+    movement, a 3 px dark outline on the card for 300 ms; neither is announced); a hint that plays or turns shows the ring alone, its words in `#announce` (aria-live) for
     screen readers; every other message (looking for a hint, cannot be won from here, no hint found,
     the confirms, getting the list, the list failure on the game screen) is the bar's message line.
   - Cards (`public/js/cards.js`, a 100 by 150 box): white, rounded, soft shadow; a corner index (the
@@ -303,7 +322,10 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     the middle, the ace a larger one; Jack, Queen and King a big Fraunces letter over a suit inside a
     thin frame in the suit's colour. Minimum at a 32 px card, tested at every size: the rank's capital
     12 px, the corner suit 8 by 8, the centre suit 16 by 16 (on a court card the letter's capital 12 px
-    and its suit 8), "10" and its corner suit inside the card and apart. The back: our own deep blue
+    and its suit 8), "10" and its corner suit inside the card and apart (8 exactly, no tolerance, since
+    the fix round: the corner suit is 32 units of 100, the centre 64, the court letter 56 and its suit
+    32). The keyboard's focus on a card or a pile: white with a dark edge each side, as the hint's ring.
+    The back: our own deep blue
     #1f4e9c with a lighter lattice and a white border, drawn in code. Red #b3261e, black #2b2a26.
   - Tap targets: the agreed exception now reads "a peak card's target is the whole card, at least 32
     by 48"; every other target at least 44 by 44.
@@ -316,14 +338,24 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   (`public/js/score.js`): a card played scores 10 times its place in the run (cards played since the
   start or the last turn of the stock), a peak's top card (slots 0, 1, 2) 100 more, and a win 50 for
   each stock card not yet turned; no penalty for hints or undo, no "+points" animation; an undo takes it
-  back exactly. Saves: new games are version 3, version 2 plus `score`, which must equal the score
-  worked out from the moves (or the save is thrown away); versions 1 and 2 load with their score
-  worked out (`test/fixtures/game-v3.json`). Statistics: `family-solitaire:stats` version 2 `{ version,
-  xp, free: { played, won, lost, fewestMoves, wonClean, bestScore, scoreTotal, scored }, lastCounted }`;
-  a version 1 store loads with XP 0 and no scores; a finished game with a move adds its score to XP
-  once, at the moment it is counted (lastCounted and the newest copy as before); XP may be more than
-  free play's total (levels will add theirs). Statistics shows total XP, best score and average score
-  (rounded) under the Phase 1 rows. "score" is no longer a banned word. Version 2.
+  back exactly. Saves (changed in the fix round, 2026-12-15): the game stays version 2 and the score is
+  never saved, only worked out from the moves (a version 3 with the score was tried during the build
+  and dropped before release). Statistics (changed in the fix round): `family-solitaire:stats` stays
+  version 1 exactly; XP and the scores are in a new key, `family-solitaire:score` version 1 `{ version,
+  xp, free: { bestScore, scoreTotal, scored }, lastCounted }`, checked field by field (a corrupt one
+  starts again), with its own lastCounted guard and the newest copy (more games scored) used, under the
+  same rules as the statistics: a finished game with a move is added to both, once each, at the same
+  moment. Missing: XP 0 and no scores (games before Version 2 kept none). XP may be more than free
+  play's total (levels will add theirs). Statistics shows total XP, best score and average score
+  (rounded) under the Phase 1 rows, with the muted line "XP and scores are counted from Version 2 on."
+  "score" is no longer a banned word. Version 2.
+- 2026-12-15: **Stores across versions (fix round, the reviewer's finding).** Version 1's code throws
+  away any store it cannot read (a version it does not know), and it can still run: in another tab, or
+  for a moment while an update waits. So never raise the version of a store in place when older code
+  deletes stores it does not know; add a new key instead, and keep every existing key in a shape the
+  older versions read. `test/unit/compat.test.mjs` runs Version 1's own storage code (from 89f94bb, by
+  `git archive`) against everything Version 2 saves, during a game and after one, and checks that
+  nothing is deleted or changed.
 - 2026-12-14: **CI.** Unit and browser tests, the full deal list check and gitleaks (8.30.1, binary with
   its SHA-256 checked) on every push and pull request. Actions pinned to commit SHAs with the version in
   a comment; Dependabot keeps them and the npm packages up to date.
