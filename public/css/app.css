@@ -68,7 +68,7 @@
 @media (max-height: 529px) and (max-width: 559px) { :root { --panel: 126px; } }
 /* shorter still (under 470 px high): a slim panel (a one-line message, no info line, the buttons at
    least 44 px high), a 48 px header strip and tighter room round the band, so the panel never covers
-   a card down to 360 px high (the cards at their smallest, 32x48) */
+   a card down to 356 px high (the cards at their smallest, 32x48; measured) */
 @media (max-height: 469px) and (max-width: 559px) {
   :root { --strip-h: 48px; --panel: 90px; --gap-tb: 6px; --band-pad: 4px; --top-min: 4px; }
 }

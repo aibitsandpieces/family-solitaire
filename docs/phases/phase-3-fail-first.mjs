@@ -4,7 +4,7 @@
 // worker list is rebuilt there when a file in public/ changed.
 // Run from the repo root: node docs/phases/phase-3-fail-first.mjs > docs/phases/phase-3-fail-first.log
 import { execSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -26,14 +26,8 @@ const offline = (name) => `npx playwright test test/browser/${name}.spec.mjs --p
 const MOTIONJS = "public/js/motion.js";
 const CSS = "public/css/app.css";
 const APP = "public/js/app.js";
-const SCORE = "public/js/score.js";
 const STORAGE = "public/js/storage.js";
-const STATS = "public/js/stats.js";
-const CARDS = "public/js/cards.js";
 const WORDS = "public/js/words.js";
-const VERSION = "public/js/version.js";
-const ICON = "assets/icons/icon.svg";
-const MANIFEST = "public/manifest.webmanifest";
 
 // [name, [[file, from, to], ...], commands]; from null adds the file (to: its bytes)
 const MUTATIONS = [

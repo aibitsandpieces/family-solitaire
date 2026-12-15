@@ -379,8 +379,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     The felt keeps the panel's height free under the band, so nothing ever covers or moves a card.
     Under 470 px high upright: a slim panel, 90 px (a one-line message at 14 px, 13 under 340 wide, no
     info line, a 52 px row; the finished result in two 13 px lines over a 44 px row), a 48 px strip and
-    tighter room round the band: no card is covered down to 360 px high (cards 32x48); below that, known,
-    the panel can cover the bottom of the band. Sideways: the panel in the right column (message, info,
+    tighter room round the band: no card is covered down to 356 px high (cards 32x48; measured at
+    412 and 360 wide, not in a test); below that, known, the panel can cover the bottom of the band. Sideways: the panel in the right column (message, info,
     a 2x2 grid); the start screen's Play and Statistics side by side. Sizes are unchanged from Phase 2
     except 412x430 and 412x400, which now get 38x57 cards.
   - Rows: Undo, Undo 5, Hint, New game; a question (its words above, then "New game" in cream and "Keep

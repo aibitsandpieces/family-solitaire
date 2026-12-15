@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import { Game } from "../../public/js/rules.js";
 import { scoreSteps } from "../../public/js/score.js";
 import { fill, HEADER } from "../../public/js/words.js";
-import { DEAL6_LINE, GAME_KEY, SCORE_KEY, STATS_KEY, move, openTools, openWith, record, savedGame, savedScores, savedStats, settled, table, tool } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, SCORE_KEY, STATS_KEY, move, openWith, record, savedGame, savedScores, savedStats, settled, table, tool } from "./helpers.mjs";
 
 const n = (x) => x.toLocaleString("en-GB");
 const STEPS = scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
