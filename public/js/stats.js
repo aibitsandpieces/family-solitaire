@@ -1,50 +1,34 @@
 // The statistics, in plain code with no words. Kept on the device and never trimmed:
-// games played, won and lost (a game given up counts as lost), the fewest moves in a win, the games
-// won without hints or undo and, since Phase 2, the score: the total XP (every point scored in a
-// finished game), the best score in one game, and the average. Free play is the one group for now;
-// levels come later.
+// games played, won and lost (a game given up counts as lost), the fewest moves in a win, and the
+// games won without hints or undo. Version 1 has one group, free play; levels come later.
 // A game counts once it has at least one move and has ended (won, lost or given up). lastCounted
 // holds the id of the last game counted, so a reload never counts a game twice.
-// Version 1 (Phase 1) still loads: its XP starts at 0 and it has no scored games (old games kept no
-// score that could be added).
 
 export function emptyGroup() {
-  return { played: 0, won: 0, lost: 0, fewestMoves: null, wonClean: 0, bestScore: null, scoreTotal: 0, scored: 0 };
+  return { played: 0, won: 0, lost: 0, fewestMoves: null, wonClean: 0 };
 }
 
 export function emptyStats() {
-  return { version: 2, xp: 0, free: emptyGroup(), lastCounted: null };
+  return { version: 1, free: emptyGroup(), lastCounted: null };
 }
 
 const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
 const keysAre = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).sort().join() === [...keys].sort().join();
-const V1_GROUP = ["played", "won", "lost", "fewestMoves", "wonClean"];
 
-function checkGroup(g, version) {
-  if (!keysAre(g, version === 1 ? V1_GROUP : [...V1_GROUP, "bestScore", "scoreTotal", "scored"])) return null;
+function checkGroup(g) {
+  if (!keysAre(g, ["played", "won", "lost", "fewestMoves", "wonClean"])) return null;
   if (![g.played, g.won, g.lost, g.wonClean].every(isCount)) return null;
   if (g.won + g.lost !== g.played || g.wonClean > g.won) return null;
   if (g.won === 0 ? g.fewestMoves !== null : !(Number.isSafeInteger(g.fewestMoves) && g.fewestMoves >= 28)) return null;
-  const out = { played: g.played, won: g.won, lost: g.lost, fewestMoves: g.fewestMoves, wonClean: g.wonClean, bestScore: null, scoreTotal: 0, scored: 0 };
-  if (version === 1) return out;
-  if (!isCount(g.scoreTotal) || !isCount(g.scored) || g.scored > g.played) return null;
-  if (g.scored === 0 ? g.bestScore !== null || g.scoreTotal !== 0 : !(isCount(g.bestScore) && g.bestScore <= g.scoreTotal)) return null;
-  return { ...out, bestScore: g.bestScore, scoreTotal: g.scoreTotal, scored: g.scored };
+  return { played: g.played, won: g.won, lost: g.lost, fewestMoves: g.fewestMoves, wonClean: g.wonClean };
 }
 
 export function checkStats(data) {
-  const version = data?.version;
-  if (version === 1) {
-    if (!keysAre(data, ["version", "free", "lastCounted"])) return null;
-  } else if (version === 2) {
-    if (!keysAre(data, ["version", "xp", "free", "lastCounted"]) || !isCount(data.xp)) return null;
-  } else return null;
+  if (!keysAre(data, ["version", "free", "lastCounted"]) || data.version !== 1) return null;
   if (!(data.lastCounted === null || (typeof data.lastCounted === "string" && /^[0-9a-f]{8}$/.test(data.lastCounted)))) return null;
-  const free = checkGroup(data.free, version);
+  const free = checkGroup(data.free);
   if (!free) return null;
-  const xp = version === 1 ? 0 : data.xp;
-  if (xp < free.scoreTotal) return null; // XP is every group's points together
-  return { version: 2, xp, free, lastCounted: data.lastCounted };
+  return { version: 1, free, lastCounted: data.lastCounted };
 }
 
 // Whether a saved game record should be counted (ended, with at least one move).
@@ -52,9 +36,9 @@ export function counts(record) {
   return record.result !== null && record.moves.length > 0;
 }
 
-// Returns the statistics with this finished game (and its score) added, or the same object if it was
-// already counted (or does not count).
-export function addGame(stats, record, score = 0) {
+// Returns the statistics with this finished game added, or the same object if it was already counted
+// (or does not count).
+export function addGame(stats, record) {
   if (!counts(record) || stats.lastCounted === record.id) return stats;
   const g = { ...stats.free };
   g.played += 1;
@@ -65,15 +49,52 @@ export function addGame(stats, record, score = 0) {
   } else {
     g.lost += 1;
   }
-  g.scored += 1;
-  g.scoreTotal += score;
-  g.bestScore = g.bestScore === null ? score : Math.max(g.bestScore, score);
-  return { version: 2, xp: stats.xp + score, free: g, lastCounted: record.id };
+  return { version: 1, free: g, lastCounted: record.id };
 }
 
 // Win percentage, a whole number (rounded to the nearest), or null with no games.
 export function winPercent(group) {
   return group.played === 0 ? null : Math.round((100 * group.won) / group.played);
+}
+
+// ---- The score store (Phase 2), family-solitaire:score ----
+// { version: 1, xp, free: { bestScore, scoreTotal, scored }, lastCounted }: the total XP (every point
+// scored in a finished game, all groups together), and for free play the best score in one game, the
+// total and the number of games scored (for the average). Never trimmed. Its own lastCounted guards it
+// the same way as the statistics', so a reload never adds a game twice; a game that a Version 1 page
+// counted in the statistics is still added here when this version counts it. Missing: everything at
+// 0 (games played before Version 2 kept no score). Corrupt: it starts again.
+
+export function emptyScoreGroup() {
+  return { bestScore: null, scoreTotal: 0, scored: 0 };
+}
+
+export function emptyScores() {
+  return { version: 1, xp: 0, free: emptyScoreGroup(), lastCounted: null };
+}
+
+function checkScoreGroup(g) {
+  if (!keysAre(g, ["bestScore", "scoreTotal", "scored"])) return null;
+  if (!isCount(g.scoreTotal) || !isCount(g.scored)) return null;
+  if (g.scored === 0 ? g.bestScore !== null || g.scoreTotal !== 0 : !(isCount(g.bestScore) && g.bestScore <= g.scoreTotal)) return null;
+  return { bestScore: g.bestScore, scoreTotal: g.scoreTotal, scored: g.scored };
+}
+
+export function checkScores(data) {
+  if (!keysAre(data, ["version", "xp", "free", "lastCounted"]) || data.version !== 1 || !isCount(data.xp)) return null;
+  if (!(data.lastCounted === null || (typeof data.lastCounted === "string" && /^[0-9a-f]{8}$/.test(data.lastCounted)))) return null;
+  const free = checkScoreGroup(data.free);
+  if (!free || data.xp < free.scoreTotal) return null; // XP is every group's points together
+  return { version: 1, xp: data.xp, free, lastCounted: data.lastCounted };
+}
+
+// Returns the score store with this finished game's score added, or the same object if it was already
+// added (or does not count).
+export function addScore(scores, record, score) {
+  if (!counts(record) || scores.lastCounted === record.id) return scores;
+  const g = scores.free;
+  const free = { bestScore: g.bestScore === null ? score : Math.max(g.bestScore, score), scoreTotal: g.scoreTotal + score, scored: g.scored + 1 };
+  return { version: 1, xp: scores.xp + score, free, lastCounted: record.id };
 }
 
 // Average score of the games scored, a whole number, or null with none.

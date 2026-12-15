@@ -5,12 +5,12 @@
 // f094c9e, GPL-3.0-or-later).
 import { isDealNumber } from "./deal.js";
 import { Game, isMove } from "./rules.js";
-import { scoreOf } from "./score.js";
-import { checkStats, emptyStats } from "./stats.js";
+import { checkScores, checkStats, emptyScores, emptyStats } from "./stats.js";
 
 export const GAME_KEY = "family-solitaire:game";
 export const PREFS_KEY = "family-solitaire:prefs";
 export const STATS_KEY = "family-solitaire:stats";
+export const SCORE_KEY = "family-solitaire:score";
 export const RESULTS = [null, "won", "lost", "gave-up"];
 const MAX_MOVES = 28 + 23;
 
@@ -67,9 +67,10 @@ export const hasExactKeys = (o, keys) => o !== null && typeof o === "object" && 
 // Version 2 (after the Phase 1 fresh review): version 1's fields plus fromList (true when the deal was
 // picked from the list of winnable deals). New games are saved as version 2; a version 1 save still
 // loads, as it was saved (no fromList: not from the list).
-// Version 3 (Phase 2): version 2's fields plus score, which must equal the score worked out from the
-// moves. New games are saved as version 3; versions 1 and 2 still load as they were saved, and their
-// score is worked out from their moves.
+// Phase 2 keeps version 2: the score is always worked out from the moves (score.js), never saved. (A
+// version 3 with the score was tried during the Phase 2 build and dropped before release: Version 1's
+// loadGame throws away any version it does not know, so a Version 1 page still open would have deleted
+// the game. See CLAUDE.md: never bump a store's version in place; add a new key instead.)
 
 export function newGameId(random = globalThis.crypto) {
   const bytes = new Uint8Array(4);
@@ -78,7 +79,7 @@ export function newGameId(random = globalThis.crypto) {
 }
 
 export function newGameRecord(deal, id, fromList = false) {
-  return { version: 3, id, deal, moves: [], undos: 0, hints: 0, result: null, fromList: Boolean(fromList), score: 0 };
+  return { version: 2, id, deal, moves: [], undos: 0, hints: 0, result: null, fromList: Boolean(fromList) };
 }
 
 const V1_KEYS = ["version", "id", "deal", "moves", "undos", "hints", "result"];
@@ -89,8 +90,6 @@ export function checkGameRecord(data) {
     if (!hasExactKeys(data, V1_KEYS)) return null;
   } else if (data?.version === 2) {
     if (!hasExactKeys(data, [...V1_KEYS, "fromList"]) || typeof data.fromList !== "boolean") return null;
-  } else if (data?.version === 3) {
-    if (!hasExactKeys(data, [...V1_KEYS, "fromList", "score"]) || typeof data.fromList !== "boolean" || !isCount(data.score)) return null;
   } else return null;
   if (typeof data.id !== "string" || !/^[0-9a-f]{8}$/.test(data.id)) return null;
   if (!isDealNumber(data.deal)) return null;
@@ -108,10 +107,8 @@ export function checkGameRecord(data) {
   if (data.result === "won" && status !== "won") return null;
   if (data.result === "lost" && status !== "lost") return null;
   if (data.result === "gave-up" && (status !== "playing" || data.moves.length === 0)) return null;
-  if (data.version === 3 && data.score !== scoreOf(game)) return null;
   const record = { version: data.version, id: data.id, deal: data.deal, moves: [...data.moves], undos: data.undos, hints: data.hints, result: data.result };
-  if (data.version >= 2) record.fromList = data.fromList;
-  if (data.version === 3) record.score = data.score;
+  if (data.version === 2) record.fromList = data.fromList;
   return { record, game };
 }
 
@@ -155,4 +152,16 @@ export function loadStats(storage) {
 
 export function saveStats(storage, stats) {
   storage.setItem(STATS_KEY, JSON.stringify(stats));
+}
+
+// ---- The score store (Phase 2): XP and the scores, in their own key ----
+// Kept apart from the statistics so that Version 1 code, which throws away a statistics store whose
+// version it does not know, never meets anything new in its own keys.
+
+export function loadScores(storage) {
+  return loadChecked(storage, SCORE_KEY, checkScores, emptyScores);
+}
+
+export function saveScores(storage, scores) {
+  storage.setItem(SCORE_KEY, JSON.stringify(scores));
 }

@@ -7,8 +7,8 @@ import { DEAL_MAX, PEAK_COUNT, isDealNumber } from "./deal.js";
 import { Game, TURN } from "./rules.js";
 import { drawBack, drawFace } from "./cards.js";
 import { scoreOf } from "./score.js";
-import { loadGame, loadPrefs, loadStats, newGameId, newGameRecord, safeStorage, saveGame, savePrefs, saveStats } from "./storage.js";
-import { addGame, averageScore, winPercent } from "./stats.js";
+import { loadGame, loadPrefs, loadScores, loadStats, newGameId, newGameRecord, safeStorage, saveGame, savePrefs, saveScores, saveStats } from "./storage.js";
+import { addGame, addScore, averageScore, winPercent } from "./stats.js";
 import { A11Y, APP, DEALS, GAME, HEADER, HINT, RESULT, START, STATS, UPDATE, cardName, fill } from "./words.js";
 import { RELEASE } from "./version.js";
 import { versionLine } from "./version-line.js";
@@ -18,6 +18,7 @@ export const HINT_TIMEOUT_MS = 20_000;
 export const DEALS_WAIT_MS = 10_000; // visible time allowed for the list of winnable deals
 export const FLY_MS = 150;
 export const SHAKE_MS = 150;
+export const NO_FIT_MS = 300;
 export const SIDEWAYS = "(max-height: 539px) and (min-width: 560px)"; // the same rule as app.css
 
 const $ = (id) => document.getElementById(id);
@@ -61,6 +62,7 @@ const ui = {
   statsNone: $("stats-none"),
   statsRows: $("stats-rows"),
   statsNote: $("stats-note"),
+  statsScoreNote: $("stats-score-note"),
   statsVersionLine: $("stats-version-line"),
   statsLicencesLink: $("stats-licences-link"),
   buttons: {
@@ -88,6 +90,7 @@ const ROWS = {
 const storage = safeStorage(() => window.localStorage);
 let prefs = loadPrefs(storage);
 let stats = loadStats(storage);
+let scores = loadScores(storage);
 let deals = null; // the list of winnable deals, once loaded
 let dealsLoading = null; // the fetch on its way, if any
 let dealing = false; // a new deal is waiting for the list: Play and New deal do nothing meanwhile
@@ -208,6 +211,7 @@ function setWords() {
   ui.statsGroup.textContent = STATS.freePlay;
   ui.statsNone.textContent = STATS.none;
   ui.statsNote.textContent = STATS.lostNote;
+  ui.statsScoreNote.textContent = STATS.scoreNote;
 }
 
 // ---- Drawing ----
@@ -306,7 +310,7 @@ function statusText() {
     const result = resultText(record, game);
     return { key: result.key, text: `${result.text} ${fill(GAME.finalScore, { n: number(scoreOf(game)) })}` };
   }
-  if (dealState === "failed") return { key: "deal-failed", text: DEALS.failed };
+  // a question or a hint the player has just asked for comes before an older line about the list
   if (row === "confirm-give-up") return { key: "confirm-give-up", text: GAME.confirmGiveUp };
   if (row === "confirm-new-deal") return game.moves.length > 0 ? { key: "confirm-new-deal", text: GAME.confirmNewDeal } : { key: "confirm-new-deal", text: GAME.confirmNewDealFresh };
   if (hint) {
@@ -316,6 +320,7 @@ function statusText() {
     if (hint.kind === "lost") return { key: "hint-lost", text: HINT.lost };
     return { key: "hint-none", text: HINT.none };
   }
+  if (dealState === "failed") return { key: "deal-failed", text: DEALS.failed };
   if (notTouching) return { key: "not-touching", text: "" };
   // only for a deal picked from the list (a version 1 save has no fromList: not from the list)
   if (game.moves.length === 0 && record.fromList === true) return { key: "can-win", text: "" };
@@ -383,10 +388,13 @@ function renderGame() {
 
 function renderStats() {
   stats = latestStats(); // another tab or the installed app may have counted a game since
+  scores = latestScores();
   const g = stats.free;
+  const s = scores.free;
   ui.statsNone.hidden = g.played > 0;
   ui.statsRows.hidden = g.played === 0;
   ui.statsNote.hidden = g.played === 0;
+  ui.statsScoreNote.hidden = g.played === 0;
   ui.statsRows.replaceChildren();
   ui.statsRows.dataset.played = String(g.played);
   const none = (v, f) => (v === null ? STATS.noneYet : f(v));
@@ -397,9 +405,9 @@ function renderStats() {
     ["percent", STATS.percent, none(winPercent(g), (n) => fill(STATS.percentValue, { n }))],
     ["fewest", STATS.fewest, none(g.fewestMoves, String)],
     ["clean", STATS.clean, String(g.wonClean)],
-    ["xp", STATS.xp, number(stats.xp)],
-    ["best", STATS.best, none(g.bestScore, number)],
-    ["average", STATS.average, none(averageScore(g), number)],
+    ["xp", STATS.xp, number(scores.xp)],
+    ["best", STATS.best, none(s.bestScore, number)],
+    ["average", STATS.average, none(averageScore(s), number)],
   ];
   for (const [id, label, value] of rows) {
     const div = document.createElement("div");
@@ -426,9 +434,9 @@ function renderOffer() {
 
 // The header: the XP on every screen, the back button off the start screen, the score in a game.
 function renderHeader() {
-  stats = screen === "stats" ? stats : latestStats();
-  ui.xp.dataset.xp = String(stats.xp);
-  ui.xpText.textContent = fill(HEADER.xp, { n: number(stats.xp) });
+  scores = screen === "stats" ? scores : latestScores();
+  ui.xp.dataset.xp = String(scores.xp);
+  ui.xpText.textContent = fill(HEADER.xp, { n: number(scores.xp) });
   const board = screen === "game" || screen === "finished";
   const score = board ? scoreOf(current.game) : null;
   ui.score.dataset.score = score === null ? "" : String(score);
@@ -498,8 +506,16 @@ function fly(fromElement, card) {
 
 
 // A card that does not fit gives a short, calm shake (its drawing moves, never its place).
+// With reduced motion nothing moves: the card gets a dark outline for NO_FIT_MS instead. Neither is
+// announced.
 function shake(button) {
-  if (reduceMotion() || typeof Element.prototype.animate !== "function") return;
+  if (reduceMotion()) {
+    clearTimeout(button.noFitTimer);
+    button.classList.add("no-fit");
+    button.noFitTimer = setTimeout(() => button.classList.remove("no-fit"), NO_FIT_MS);
+    return;
+  }
+  if (typeof Element.prototype.animate !== "function") return;
   const drawing = button.querySelector("svg");
   drawing?.animate(
     [{ transform: "translateX(0)" }, { transform: "translateX(-3px)" }, { transform: "translateX(3px)" }, { transform: "translateX(-2px)" }, { transform: "translateX(0)" }],
@@ -510,17 +526,20 @@ function shake(button) {
 // ---- Playing ----
 
 function save() {
-  if (current.record.version === 3) current.record.score = scoreOf(current.game);
   saveGame(storage, current.record);
 }
 
 // The newest statistics are taken first (latestStats), so a count from another tab or the installed
 // app is never overwritten by this page's older copy, and with storage blocked or full the session's own
 // count still goes on.
+// The statistics and the score store are counted under the same rules, each with its own guard.
 function countIfFinished() {
   const fresh = latestStats();
-  stats = addGame(fresh, current.record, scoreOf(current.game));
+  stats = addGame(fresh, current.record);
   if (stats !== fresh) saveStats(storage, stats);
+  const freshScores = latestScores();
+  scores = addScore(freshScores, current.record, scoreOf(current.game));
+  if (scores !== freshScores) saveScores(storage, scores);
 }
 
 // The statistics only ever grow, so the copy with more games played is the newest: storage's when
@@ -529,6 +548,12 @@ function countIfFinished() {
 function latestStats() {
   const fresh = loadStats(storage);
   return fresh.free.played >= stats.free.played ? fresh : stats;
+}
+
+// The same for the score store: the copy with more games scored is the newest.
+function latestScores() {
+  const fresh = loadScores(storage);
+  return fresh.free.scored >= scores.free.scored ? fresh : scores;
 }
 
 function afterMove() {
@@ -640,6 +665,7 @@ async function askHint() {
   current.record.hints += 1;
   save();
   notTouching = false;
+  dealState = ""; // a failed list's line goes once the player does something else
   row = "normal";
   hint = { kind: "looking" };
   hintAsk += 1;
@@ -699,10 +725,12 @@ async function newDeal() {
   if (ticket !== dealTicket) return; // cancelled meanwhile: nothing changes
   dealing = false;
   if (!ready) {
-    // nothing is dealt: the game in progress (if any) is kept, and the game says why, in the tools bar
-    // on the game screen or the finished screen, and on the start screen when Play was pressed there
+    // nothing is dealt and the game is kept. On the game screen the tools bar says why; from the
+    // finished screen (as in Version 1) and from the start screen, the start screen says why and
+    // offers Try again; the finished game stays saved (a reload opens it again, as in Version 1).
     dealState = "failed";
-    row = screen === "finished" ? "finished" : hint?.kind === "lost" ? "hint-lost" : "normal";
+    if (screen === "finished") screen = "start";
+    row = screen === "game" ? (hint?.kind === "lost" ? "hint-lost" : "normal") : row;
     render();
     return;
   }
@@ -776,6 +804,11 @@ ui.toolsTab.addEventListener("click", () => {
     if (row === "confirm-give-up" || row === "confirm-new-deal") row = "normal";
     if (row === "hint-lost") row = "normal";
     if (hint?.kind === "lost" || hint?.kind === "none") hint = null;
+    // closing the bar while a hint is being worked out cancels it (the press still counts)
+    if (hint?.kind === "looking") {
+      hint = null;
+      hintAsk += 1;
+    }
     dealState = "";
     toolsOpen = false;
   } else {
@@ -798,6 +831,7 @@ b.giveUp.addEventListener("click", () => {
   row = "confirm-give-up";
   hint = null;
   hintAsk += 1;
+  dealState = "";
   render();
 });
 b.newDeal.addEventListener("click", () => {

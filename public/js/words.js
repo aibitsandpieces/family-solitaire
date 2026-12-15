@@ -32,17 +32,10 @@ export const START = {
 
 export const GAME = {
   title: "Deal {n}",
-  canWin: "This deal can be won.",
-  prompt: "Tap a card one higher or one lower than the open card. King and ace go round.",
-  notTouching: "The {card} is not one higher or one lower than the {open}.",
-  stockLeft: "{n} left",
-  stockEmpty: "None left",
   info: "Moves {moves}, undos {undos}, hints {hints}",
-  scrollMore: "Scroll down for more.",
   finalScore: "Score for this deal: {n}.",
   undo: "Undo",
   hint: "Hint",
-  more: "More",
   giveUp: "Give up",
   newDeal: "New deal",
   close: "Close",
@@ -91,6 +84,7 @@ export const STATS = {
   xp: "Total XP",
   best: "Best score",
   average: "Average score",
+  scoreNote: "XP and scores are counted from Version 2 on.",
   freePlay: "Free play",
 };
 

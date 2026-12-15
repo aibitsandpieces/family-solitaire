@@ -10,7 +10,6 @@
 - `game-v2.json`: a saved game in version 2 of the save format (version 1 plus `fromList`), written by
   hand on 2026-12-14 after the Phase 1 fresh review. Every later version must keep loading it and
   `game-v1.json`.
-- `game-v3.json`: a saved game in version 3 of the save format (version 2 plus `score`), written by
-  hand on 2026-12-15 for Phase 2 (the first five moves of deal 6's winning line: 10, 20, 30 and 40
-  points in one run, then a turn). Every later version must keep loading it, `game-v1.json` and
-  `game-v2.json`.
+- (A `game-v3.json`, version 2 plus `score`, was added during the Phase 2 build and removed in its
+  fix round before release: the save stays version 2 and the score is worked out from the moves, so
+  that a Version 1 page still open never throws a game away.)
