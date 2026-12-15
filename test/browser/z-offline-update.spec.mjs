@@ -10,7 +10,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PUBLIC_DIR, buildServiceWorker } from "../../scripts/build-sw.mjs";
-import { openWith, playMoves, table, DEAL6_LINE } from "./helpers.mjs";
+import { openWith, playMoves, table, DEAL6_LINE, tool } from "./helpers.mjs";
 import { cacheNames, ownServer, storageSnapshot, workerInCharge } from "./offline-helpers.mjs";
 
 let versionB;
@@ -20,7 +20,7 @@ test.beforeAll(() => {
   const index = join(versionB, "index.html");
   writeFileSync(index, readFileSync(index, "utf8").replace("<head>", '<head>\n  <meta name="test-version" content="B">'));
   const version = join(versionB, "js", "version.js");
-  writeFileSync(version, readFileSync(version, "utf8").replace(/number: 1,/, "number: 2,"));
+  writeFileSync(version, readFileSync(version, "utf8").replace(/number: 2,/, "number: 3,") /* (Phase 2: this page is Version 2, so B is 3) */);
   writeFileSync(join(versionB, "sw.js"), buildServiceWorker(versionB).text);
 });
 test.afterAll(() => rmSync(versionB, { recursive: true, force: true }));
@@ -47,7 +47,7 @@ async function startAGame(page) {
   await playMoves(page, DEAL6_LINE.slice(0, 3));
 }
 
-test("C7 update: a new version found mid-game waits, unseen, through the game; on the start screen \"Version 2 is ready.\" and \"Use it now\" bring it in, and the game in progress and every saved thing are kept", async ({ browser }) => {
+test("C7 update: a new version found mid-game waits, unseen, through the game; on the start screen \"Version 3 is ready.\" and \"Use it now\" bring it in, and the game in progress and every saved thing are kept", async ({ browser }) => {
   test.setTimeout(120_000);
   const { site, context, page, switchToB } = await setUp(browser);
   try {
@@ -60,8 +60,7 @@ test("C7 update: a new version found mid-game waits, unseen, through the game; o
     await expect(offer(page)).toBeHidden();
     await playMoves(page, DEAL6_LINE.slice(3, 6));
     // the More row and its confirms say nothing either
-    await page.locator("#more").click();
-    await page.locator("#give-up").click();
+    await tool(page, "give-up");
     await expect(offer(page)).toBeHidden();
     await page.locator("#confirm-no").click();
     expect(await sameLoad(page)).toBe(true);
@@ -71,7 +70,7 @@ test("C7 update: a new version found mid-game waits, unseen, through the game; o
     await page.locator("#back").click();
     await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
     await expect(offer(page)).toBeVisible();
-    await expect(page.locator("#update-offer-text")).toHaveText("Version 2 is ready.");
+    await expect(page.locator("#update-offer-text")).toHaveText("Version 3 is ready.");
     await expect(page.locator("#update-use")).toHaveText("Use it now");
     // ...but not on the Statistics screen
     await page.locator("#open-stats").click();
@@ -84,7 +83,7 @@ test("C7 update: a new version found mid-game waits, unseen, through the game; o
     await expect.poll(() => versionOf(page), { timeout: 20_000 }).toBe("B");
     await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
     await expect(page.locator("#play")).toHaveText("Continue");
-    await expect(page.locator("#version-line")).toHaveText("Version 2, 14 December 2026");
+    await expect(page.locator("#version-line")).toHaveText("Version 3, 15 December 2026");
     await expect(offer(page)).toBeHidden();
     expect(await storageSnapshot(page)).toEqual(saved);
     expect(await page.evaluate(() => sessionStorage.getItem("family-solitaire:after-update"))).toBeNull();

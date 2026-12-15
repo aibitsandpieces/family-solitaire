@@ -67,3 +67,19 @@ export async function startFresh(page) {
 
 export const savedGame = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), GAME_KEY);
 export const savedStats = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATS_KEY);
+
+// Phase 2: the game's buttons live in the tools bar, which slides up from a tab at the bottom. This
+// opens the bar when it is closed, then presses the button.
+export async function openTools(page) {
+  if ((await page.locator("#tools").getAttribute("data-open")) !== "true") await page.locator("#tools-tab").click();
+  await expect(page.locator("#tools")).toHaveAttribute("data-open", "true");
+  await settled(page);
+}
+
+// Waits until every running animation (the bar's slide, a card's move) has finished.
+export const settled = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
+
+export async function tool(page, id) {
+  await openTools(page);
+  await page.locator(`#${id}`).click();
+}

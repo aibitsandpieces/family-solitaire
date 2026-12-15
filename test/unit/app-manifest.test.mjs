@@ -24,8 +24,9 @@ test("C7 manifest: name \"Family solitaire\", start address, standalone display,
   assert.equal(manifest.scope, "./");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.orientation, "portrait");
-  assert.equal(manifest.background_color, LOOK.background);
-  assert.equal(manifest.theme_color, LOOK.background);
+  // (Phase 2: the felt's darkest green, so the splash and the bar match the table)
+  assert.equal(manifest.background_color, "#17431f");
+  assert.equal(manifest.theme_color, "#17431f");
   assert.equal(manifest.lang, "en-GB");
 });
 

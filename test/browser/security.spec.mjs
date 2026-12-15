@@ -1,7 +1,7 @@
 // Criterion 8: the Content Security Policy holds with no violations through a whole game (hints in their
 // worker included) and the Statistics and Licences pages, and the game asks no other site for anything.
 import { test, expect } from "@playwright/test";
-import { DEAL6_LINE, move, playMoves, startFresh } from "./helpers.mjs";
+import { DEAL6_LINE, move, playMoves, startFresh, tool } from "./helpers.mjs";
 
 test("C8 security: a whole game, a hint, statistics and the Licences page: no policy violation, no request to another site, the headers on every page", async ({ page, context, baseURL }) => {
   const outside = [];
@@ -20,7 +20,7 @@ test("C8 security: a whole game, a hint, statistics and the Licences page: no po
   expect(headers["referrer-policy"]).toBe("no-referrer");
   expect(headers["x-frame-options"]).toBe("DENY");
   await startFresh(page);
-  await page.locator("#hint-button").click();
+  await tool(page, "hint-button");
   await expect(page.locator("#status")).not.toHaveAttribute("data-message", "hint-looking", { timeout: 20_000 });
   await playMoves(page, DEAL6_LINE.slice(0, -1));
   await move(page, DEAL6_LINE.at(-1));

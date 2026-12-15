@@ -3,7 +3,9 @@
 // statistics are right for scripted games and never count a game twice on reload.
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { DEAL6_LINE, GAME_KEY, losingMoves, move, openWith, playMoves, record, savedGame, savedStats, slot, startFresh, table } from "./helpers.mjs";
+import { Game } from "../../public/js/rules.js";
+import { scoreOf } from "../../public/js/score.js";
+import { DEAL6_LINE, GAME_KEY, losingMoves, move, openWith, playMoves, record, savedGame, savedStats, slot, startFresh, table, tool } from "./helpers.mjs";
 
 const V1 = JSON.parse(readFileSync(new URL("../fixtures/game-v1.json", import.meta.url), "utf8"));
 
@@ -21,9 +23,9 @@ async function snapshot(page) {
 test("C4 saving: a game reloaded mid-way is exactly as it was, undo and hint counts included", async ({ page }) => {
   await startFresh(page);
   await playMoves(page, DEAL6_LINE.slice(0, 9));
-  await page.locator("#undo").click();
+  await tool(page, "undo");
   await playMoves(page, [DEAL6_LINE[8]]);
-  await page.locator("#hint-button").click();
+  await tool(page, "hint-button");
   await expect(page.locator("#status")).not.toHaveAttribute("data-message", "hint-looking");
   const before = await snapshot(page);
   expect(before.table.undos).toBe("1");
@@ -65,7 +67,7 @@ test("C4 saving: the back arrow keeps the game; the start screen then says Conti
 test("C4 saving: a finished game reloads on its finished screen with the final table", async ({ page }) => {
   await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
-  await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves.`);
+  await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves. Score for this deal: 1,010.`);
 });
 
 async function statsRows(page) {
@@ -100,24 +102,26 @@ test("C5 statistics: scripted games (a clean win, a win with a hint, a win with 
   // a give-up through Give up
   await page.locator("#finished-new").click();
   await playMoves(page, ["s"]);
-  await page.locator("#more").click();
-  await page.locator("#give-up").click();
+  await tool(page, "give-up");
   await page.locator("#confirm-yes").click();
   await expect(table(page)).toHaveAttribute("data-state", "gave-up");
   // a deal left by New deal mid-game, and one with no moves (not counted)
   await page.locator("#finished-new").click();
   await playMoves(page, ["s"]);
-  await page.locator("#more").click();
-  await page.locator("#new-deal").click();
+  await tool(page, "new-deal");
   await page.locator("#confirm-yes").click();
-  await page.locator("#more").click();
-  await page.locator("#new-deal").click();
+  await tool(page, "new-deal");
   await page.locator("#confirm-yes").click();
   const rows = await statsRows(page);
-  expect(rows).toEqual({ played: "6", won: "3", lost: "3", percent: "50%", fewest: String(DEAL6_LINE.length), clean: "1" });
+  // (Phase 2: the score's rows too: three wins of 1,010, the loss's score, and two give-ups after one turn, 0)
+  const lossScore = scoreOf(Game.fromDeal(139, losing));
+  const xp = 3 * 1010 + lossScore;
+  const n = (v) => v.toLocaleString("en-GB");
+  expect(rows).toEqual({ played: "6", won: "3", lost: "3", percent: "50%", fewest: String(DEAL6_LINE.length), clean: "1", xp: n(xp), best: "1,010", average: n(Math.round(xp / 6)) });
   await expect(page.locator("#stats-note")).toHaveText("A game given up counts as lost.");
   await page.reload();
-  expect((await savedStats(page)).free).toEqual({ played: 6, won: 3, lost: 3, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
+  expect((await savedStats(page)).free).toEqual({ played: 6, won: 3, lost: 3, fewestMoves: DEAL6_LINE.length, wonClean: 1, bestScore: 1010, scoreTotal: xp, scored: 6 });
+  expect((await savedStats(page)).xp).toBe(xp);
 });
 
 test("C5 statistics: a game that ended just before the page closed (saved as finished, not yet counted) is counted once on the next start", async ({ page }) => {
@@ -125,7 +129,8 @@ test("C5 statistics: a game that ended just before the page closed (saved as fin
   expect((await savedStats(page)).free.played).toBe(1);
   await page.reload();
   await page.reload();
-  expect((await savedStats(page)).free).toEqual({ played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0 });
+  expect((await savedStats(page)).free).toEqual({ played: 1, won: 0, lost: 1, fewestMoves: null, wonClean: 0, bestScore: 10, scoreTotal: 10, scored: 1 });
+  expect((await savedStats(page)).xp).toBe(10);
   expect((await savedStats(page)).lastCounted).toBe("00000009");
   await expect(slot(page, 20)).toHaveAttribute("data-face", "gone");
 });

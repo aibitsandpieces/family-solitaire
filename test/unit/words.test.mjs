@@ -17,14 +17,16 @@ function allStrings(value, out = []) {
 }
 const strings = allStrings(Object.fromEntries(Object.entries(WORDS).filter(([, v]) => typeof v !== "function")));
 
-test("C8 words: the house style: no em or en dashes, UK spelling, short plain sentences, no banned names, no timers, scores or streaks", () => {
+// (Phase 2: the owner asked for a score and XP, so "score" is no longer banned; timers, points as a
+// word, streaks and days in a row still are.)
+test("C8 words: the house style: no em or en dashes, UK spelling, short plain sentences, no banned names, no timers or streaks", () => {
   assert.ok(strings.length > 70);
   for (const s of strings) {
     assert.ok(!s.includes("\u2014") && !s.includes("\u2013"), `dash in: ${s}`);
     assert.ok(!/\bcolor|\bcenter|\bfavorite|\bfavor\b|\bpracticing\b|\banalyz/i.test(s), `US spelling in: ${s}`);
     for (const pattern of BANNED) assert.ok(!pattern.test(s), `banned name in: ${s}`);
     for (const sentence of s.split(/(?<=[.!?])\s+/)) assert.ok(sentence.split(/\s+/).length <= 20, `long sentence: ${sentence}`);
-    assert.ok(!/\bstreak|\bin a row\b|\btimer\b|\bseconds?\b|\bminutes?\b|\bscore|\bpoints?\b|\bhurry\b|\bdaily\b/i.test(s), `timer, score or streak in: ${s}`);
+    assert.ok(!/\bstreak|\bin a row\b|\btimer\b|\bseconds?\b|\bminutes?\b|\bpoints?\b|\bhurry\b|\bdaily\b/i.test(s), `timer or streak in: ${s}`);
   }
 });
 
