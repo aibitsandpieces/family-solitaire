@@ -130,3 +130,20 @@ test("C6 guide (Phase 4): the owner's two layout screenshots are not in the repo
     assert.ok(!Object.values(SCREENSHOTS).includes(sha), `${file} is one of the owner's screenshots`);
   }
 });
+
+// The owner's addition to Version 4 (agreed 15 December 2026): the home-screen app is called just
+// "Solitaire"; its id, start address and scope stay exactly as in Version 3, so the installed app stays
+// the same app and updates in place.
+test("C10 name (Phase 4): the manifest's name and short name are \"Solitaire\", the same as the templates' and the page's title; the id, start address and scope are Version 3's", async () => {
+  const manifest = JSON.parse(readFileSync(join(root, "public", "manifest.webmanifest"), "utf8"));
+  assert.equal(manifest.name, "Solitaire");
+  assert.equal(manifest.short_name, "Solitaire");
+  const { APP } = await import("../../public/js/words.js");
+  assert.equal(APP.name, "Solitaire");
+  assert.equal(APP.shortName, "Solitaire");
+  assert.equal(readFileSync(join(root, "public", "index.html"), "utf8").match(/<title>([^<]*)<\/title>/)[1], "Solitaire");
+  const v3 = JSON.parse(execFileSync("git", ["show", "4faf33ec34fde956bf1414973432a37df61f8d4c:public/manifest.webmanifest"], { cwd: root }).toString());
+  assert.equal(v3.name, "Family solitaire");
+  for (const key of ["id", "start_url", "scope"]) assert.equal(manifest[key], v3[key], key);
+  assert.deepEqual([manifest.id, manifest.start_url, manifest.scope], ["./", "./", "./"]);
+});

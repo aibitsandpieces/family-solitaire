@@ -12,7 +12,7 @@ const LIST = JSON.parse(readFileSync(new URL("../../public/data/deals.json", imp
 test("C1 game: the start screen; Play deals the first listed deal; only the bottom row is face up", async ({ page }) => {
   await openWith(page, {});
   await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
-  await expect(page.locator("#head-title")).toHaveText("Family solitaire");
+  await expect(page.locator("#head-title")).toHaveText("Solitaire"); // (Phase 4, agreed wording change)
   await expect(page.locator("#head-sub")).toHaveText("TriPeaks");
   await expect(page.locator("#play")).toHaveText("Play");
   await expect(page.locator("#open-stats")).toHaveText("Statistics");

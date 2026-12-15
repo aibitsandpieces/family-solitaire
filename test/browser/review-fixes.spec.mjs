@@ -269,7 +269,7 @@ for (const kind of ["full", "blocked"]) {
       }
     }, kind);
     await page.goto("./");
-    await expect(page.locator("#head-title")).toHaveText("Family solitaire");
+    await expect(page.locator("#head-title")).toHaveText("Solitaire"); // (Phase 4, agreed wording change)
     for (let i = 0; i < 2; i += 1) {
       await page.locator("#play").click();
       await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
