@@ -1,4 +1,5 @@
-// Takes the Phase 5 screenshots at 412x915 (the owner's Pixel held upright; 2 pixels per CSS pixel, to keep the files small)
+// Takes the Phase 5 screenshots at 412x915 (the owner's Pixel held upright) and 360x640, as JPEG at one pixel per CSS
+// pixel (after the Phase 5 fresh review: small files; the earlier PNGs stay in history)
 // and 360x640: the start screen, the Levels screen (one level finished), a level game with a picture
 // back, the level-complete screen with a frame of its fireworks, the week's level-complete screen,
 // Settings with locked and unlocked backs and tables, Statistics, the Walnut wood table, and a sheet of
@@ -25,7 +26,7 @@ function progress(wins, extra = {}) {
   return { ...s, ...extra };
 }
 const browser = await chromium.launch();
-const DPR = (width) => (width === 412 ? 2 : 2);
+const DPR = () => 1; // (after the Phase 5 fresh review: small files, JPEG at one pixel per CSS pixel)
 
 async function open(size, items) {
   const [width, height] = size;
@@ -40,7 +41,7 @@ async function open(size, items) {
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
-const shot = (page, size, name) => page.screenshot({ path: `${out}${size[0]}x${size[1]}-${name}.png` });
+const shot = (page, size, name) => page.screenshot({ path: `${out}${size[0]}x${size[1]}-${name}.jpg`, type: "jpeg", quality: 80 });
 const levelGame = (level, board, moves) => ({ ...newLevelRecord(WEEK, level, board, "5c5c5c5c"), moves });
 const someBacks = { "family-solitaire:levels": progress([[1, 1], [1, 2], [1, 3], [2, 1]], { backs: 2, levels: 6, weeks: 1 }) };
 
@@ -94,7 +95,7 @@ for (const size of [[412, 915], [360, 640]]) {
   await shot(page, size, "8-settings-tables");
   await page.close();
   // Statistics after some games, and the Walnut wood table with a picture back in another theme
-  page = await open(size, { ...someBacks, "family-solitaire:scoring": { version: 1, best: 41200, total: 132400, scored: 6, streak: 14, bands: [4, 1, 0], counted: ["00000001", "00000002", "00000003", "00000004", "00000005", "00000006"] } });
+  page = await open(size, { ...someBacks, "family-solitaire:scoring": { version: 1, best: 41200, total: 132400, scored: 6, streak: 14, bands: [4, 1, 0], lastFree: "00000006", lastLevel: "00000005" } });
   await page.locator("#open-stats").click();
   await page.locator("#stats-scores-group").scrollIntoViewIfNeeded();
   await shot(page, size, "9-statistics");
@@ -107,7 +108,7 @@ for (const size of [[412, 915], [360, 640]]) {
 
 // the 17 backs (our blue one first) on 32x48 face-down cards and in the stock's fan, at 360x640 (the
 // cards at their smallest), each cut from the game's own drawing and put together on one sheet
-const sheet = await browser.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, serviceWorkers: "block" });
+const sheet = await browser.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1, serviceWorkers: "block" });
 await sheet.clock.setFixedTime(WEDNESDAY);
 const crops = [];
 for (const back of BACKS) {
@@ -129,6 +130,6 @@ await sheet.goto("about:blank"); // (off the game's site, so its policy does not
 await sheet.setContent(`<body style="margin:0;padding:8px;background:#17431f;color:#fff;font:12px sans-serif;display:grid;grid-template-columns:repeat(3,360px);gap:8px">${crops.map(([b, d]) => `<figure style="margin:0"><img style="width:360px;display:block" src="data:image/png;base64,${d}"><figcaption>${b}</figcaption></figure>`).join("")}</body>`);
 await sheet.setViewportSize({ width: 3 * 360 + 32, height: 640 });
 await sheet.waitForTimeout(300);
-await sheet.screenshot({ path: `${out}360x640-backs-sheet.png`, fullPage: true });
+await sheet.screenshot({ path: `${out}360x640-backs-sheet.jpg`, type: "jpeg", quality: 85, fullPage: true });
 await browser.close();
 console.log(`wrote the screenshots and a sheet of ${crops.length} backs to ${out}`);
