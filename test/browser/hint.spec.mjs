@@ -28,7 +28,7 @@ test("C3 hint: on positions of real deals the hint is a legal move after which t
       expect(g.canPlay(m)).toBe(true);
       await expect(page.locator("#announce")).toHaveText(`Play the ${cardName(g.layout.peak[m])}.`);
       await expect(page.locator("#status")).toHaveAttribute("data-message", "hint-play");
-      await expect(page.locator("#tools")).toHaveAttribute("data-open", "false"); // the bar closes, so the ring is in plain view
+      await expect(page.locator(`#table .slot[data-slot="${m}"] #hint`)).toHaveCSS("opacity", "1"); // (Phase 3: the ring fades in)
       await expect(page.locator(`#table .slot[data-slot="${m}"] #hint`)).toBeVisible();
     }
     expect(solve(Game.fromDeal(deal, [...moves, m]).position()).status).toBe("won");
@@ -41,7 +41,8 @@ test("C3 hint: on positions of real deals the hint is a legal move after which t
   }
 });
 
-test("C3 hint: when the deal cannot be won from here it says so exactly, with Undo and New deal", async ({ page }) => {
+// (Phase 3: the row stays Undo, Undo 5, Hint and New game, with Hint off until something changes)
+test("C3 hint: when the deal cannot be won from here it says so exactly, with Undo, Undo 5 and New game", async ({ page }) => {
   // deal 139 cannot be won from the start, so it cannot after a move either
   const g = Game.fromDeal(139);
   const first = g.playableSlots()[0] ?? TURN;
@@ -51,11 +52,12 @@ test("C3 hint: when the deal cannot be won from here it says so exactly, with Un
   await expect(page.locator("#hint")).toHaveAttribute("data-hint", "lost");
   await expect(page.locator("#undo")).toBeVisible();
   await expect(page.locator("#undo")).toBeEnabled();
-  await expect(page.locator("#new-deal")).toBeVisible();
-  await expect(page.locator("#hint-button")).toBeHidden();
+  await expect(page.locator("#undo-five")).toBeEnabled();
+  await expect(page.locator("#new-game")).toBeVisible();
+  await expect(page.locator("#hint-button")).toBeDisabled();
   await page.locator("#undo").click();
   await expect(table(page)).toHaveAttribute("data-moves", "0");
-  await expect(page.locator("#hint-button")).toBeVisible();
+  await expect(page.locator("#hint-button")).toBeEnabled();
 });
 
 test("C3 hint: when the solver cannot decide, or its worker fails or never answers, the hint says only \"No hint found.\"", async ({ page }) => {
@@ -117,21 +119,22 @@ test("C3 hint: a move made while the hint is being worked out cancels it; the la
   await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt");
 });
 
+// (Phase 3: the row is the normal one, with Hint off; "Close" went)
 test("C3 hint (fresh review 9): after \"This deal cannot be won from here.\", Back and then Continue show the same message and row", async ({ page }) => {
   const first = Game.fromDeal(139).playableSlots()[0] ?? TURN;
   await openWith(page, { [GAME_KEY]: record(139, [first]) });
   await askHint(page);
-  await expect(page.locator("#actions")).toHaveAttribute("data-row", "hint-lost");
+  await expect(page.locator("#hint-button")).toBeDisabled();
   await page.locator("#back").click();
   await page.locator("#play").click();
   await expect(page.locator("#status")).toHaveText("This deal cannot be won from here.");
-  await expect(page.locator("#actions")).toHaveAttribute("data-row", "hint-lost");
+  await expect(page.locator("#actions")).toHaveAttribute("data-row", "normal");
+  await expect(page.locator("#hint-button")).toBeDisabled();
   await expect(page.locator("#undo")).toBeVisible();
-  await expect(page.locator("#new-deal")).toBeVisible();
-  await expect(page.locator("#close-more")).toBeVisible();
-  // the More row and confirms close on leaving
-  await page.locator("#close-more").click();
-  await tool(page, "new-deal"); // a confirm, which closes on leaving
+  await expect(page.locator("#new-game")).toBeVisible();
+  // a confirm closes on leaving
+  await tool(page, "new-game");
+  await expect(page.locator("#actions")).toHaveAttribute("data-row", "confirm-new-game");
   await page.locator("#back").click();
   await page.locator("#play").click();
   await expect(page.locator("#actions")).toHaveAttribute("data-row", "normal");

@@ -77,7 +77,7 @@ async function statsRows(page) {
   return page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#stats-rows .stats-row")].map((r) => [r.dataset.row, r.querySelector("dd").textContent])));
 }
 
-test("C5 statistics: scripted games (a clean win, a win with a hint, a win with an undo, a loss, a give-up and a deal left by New deal) are counted right, and a reload never counts one twice", async ({ page }) => {
+test("C5 statistics: scripted games (a clean win, a win with a hint, a win with an undo, a loss, and two deals left by New game) are counted right, and a reload never counts one twice", async ({ page }) => {
   await openWith(page, {});
   await page.locator("#open-stats").click();
   await expect(page.locator("#stats-none")).toHaveText("No games yet.");
@@ -99,26 +99,24 @@ test("C5 statistics: scripted games (a clean win, a win with a hint, a win with 
   await expect(table(page)).toHaveAttribute("data-state", "lost");
   await page.reload();
   await page.reload();
-  // a give-up through Give up
-  await page.locator("#finished-new").click();
+  // (Phase 3: Give up went) two deals left by New game mid-game, and one with no moves (not counted)
+  await page.locator("#finished-new-game").click();
   await playMoves(page, ["s"]);
-  await tool(page, "give-up");
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
-  await expect(table(page)).toHaveAttribute("data-state", "gave-up");
-  // a deal left by New deal mid-game, and one with no moves (not counted)
-  await page.locator("#finished-new").click();
+  await expect(table(page)).toHaveAttribute("data-moves", "0");
   await playMoves(page, ["s"]);
-  await tool(page, "new-deal");
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
-  await tool(page, "new-deal");
-  await page.locator("#confirm-yes").click();
+  await expect(table(page)).toHaveAttribute("data-moves", "0");
+  await tool(page, "new-game"); // no move made: a new deal at once, nothing counted
   const rows = await statsRows(page);
-  // (Phase 2: the score's rows too: three wins of 1,010, the loss's score, and two give-ups after one turn, 0)
+  // (Phase 2: the score's rows too: three wins of 1,010, the loss's score, and two deals left after one turn, 0)
   const lossScore = scoreOf(Game.fromDeal(139, losing));
   const xp = 3 * 1010 + lossScore;
   const n = (v) => v.toLocaleString("en-GB");
   expect(rows).toEqual({ played: "6", won: "3", lost: "3", percent: "50%", fewest: String(DEAL6_LINE.length), clean: "1", xp: n(xp), best: "1,010", average: n(Math.round(xp / 6)) });
-  await expect(page.locator("#stats-note")).toHaveText("A game given up counts as lost.");
+  await expect(page.locator("#stats-note")).toHaveText("A game left with New game counts as lost.");
   await page.reload();
   expect((await savedStats(page)).free).toEqual({ played: 6, won: 3, lost: 3, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
   // (Phase 2 fix round: XP and the scores in their own store)

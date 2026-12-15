@@ -71,7 +71,7 @@ test("C4 contrast (Phase 2): the felt's lightest point is the felt the gradient 
 test("C4 contrast (Phase 2): every white or pale word and mark is at least 4.5:1 against what is under it", () => {
   const felt = "var(--felt-light)";
   const strip = prop(".strip", "background");
-  const tools = prop(".tools-body", "background");
+  const tools = prop(".panel", "background"); // (Phase 3: the panel at the bottom replaced the tools bar)
   const square = prop(".square-button", "background");
   const white = over(prop(":root", "color"));
   const muted = over(prop(".muted", "color"));
@@ -83,9 +83,8 @@ test("C4 contrast (Phase 2): every white or pale word and mark is at least 4.5:1
     ["white in the XP pill", white, over(felt, strip, prop(".pill", "background"))],
     ["white on a glass button or box", over(prop(".big-button, .small-button, .action", "color")), over(felt, prop(".big-button, .small-button, .action", "background"))],
     ["pale row names on Statistics", over(prop(".stats-row dt", "color")), over(felt, prop(".stats-rows", "background"))],
-    ["white in the tools bar", white, over(felt, tools)],
-    ["pale info line in the tools bar", over(prop(".info", "color")), over(felt, tools)],
-    ["the tools tab's arrow", over(prop(".tools-tab", "color")), over(felt, prop(".tools-tab", "background"))],
+    ["white in the panel", white, over(felt, tools)],
+    ["pale info line in the panel", over(prop(".info", "color")), over(felt, tools)],
     ["green words on a cream button", over(prop(".primary", "color")), over(prop(".primary", "background"))],
     ["the hint ring on the felt", over("var(--ring)"), over(felt)],
     ["the hint ring on the band", over("var(--ring)"), over(felt, prop(".band", "background"))],

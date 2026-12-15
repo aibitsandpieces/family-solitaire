@@ -1,15 +1,16 @@
 // Criterion 6 (Phase 1) and Phase 2's criterion 1: the table keeps its shape. At each screen size, the
 // box of every card place (the 28 peak slots, the stock and the waste), the table and the band are
 // identical to the pixel through every step of a scripted game: plays and runs, a tap that does not
-// fit, turning the stock, a hint, the tools bar opened and closed, a confirm, undo and a win. Nothing is
-// off screen; the header, the line under it, the table, the band and the open tools bar never overlap;
+// fit, turning the stock, a hint, a confirm, undo, Undo 5 and a win (Phase 3: each also in the middle of
+// its animation). Nothing is
+// off screen; the header, the line under it, the table, the band and the panel never overlap;
 // every tap target is at least 44 by 44 px except the peak cards, whose target is the whole card
 // (agreed: at least 32 by 48 since Phase 2, never overlapping); the corner index stays readable (the
 // rank's capital at least 12 px, the corner suit at least 8 by 8 (exactly, since the fix round), the centre suit at least 16 by 16,
 // "10" and its corner suit inside the card with 1 px each side and apart).
 // (Rewritten for the Phase 2 layout, as agreed at the Phase 2 clarify gate.)
 import { test, expect } from "@playwright/test";
-import { DEAL6_LINE, move, openTools, openWith, playMoves, settled, table, tool } from "./helpers.mjs";
+import { DEAL6_LINE, openWith, playMoves, settled, table, tool } from "./helpers.mjs";
 
 const SIZES = [
   { width: 412, height: 915 },
@@ -24,6 +25,7 @@ const SIZES = [
   { width: 412, height: 430 },
   { width: 360, height: 450 },
   { width: 412, height: 400 },
+  { width: 360, height: 356 }, // (Phase 3 fix round: the smallest height that keeps every card clear)
 ];
 const INTER_CAP_HEIGHT = 1490 / 2048; // Inter's capital height as a share of the font size
 
@@ -47,7 +49,7 @@ async function checkScreen(page, size) {
       return s.display !== "none" && s.visibility !== "hidden" && b.width > 0 && b.height > 0 && !el.closest("[hidden]") && !el.closest("[inert]");
     };
     // (the tools bar, when closed, waits below the screen with only its tab showing)
-    const items = [...document.querySelectorAll("main *")].filter((el) => visible(el) && !el.closest("svg") && el.id !== "tools");
+    const items = [...document.querySelectorAll("main *")].filter((el) => visible(el) && !el.closest("svg"));
     const outside = items.filter((el) => {
       const b = el.getBoundingClientRect();
       return b.left < -0.5 || b.top < -0.5 || b.right > innerWidth + 0.5 || b.bottom > innerHeight + 0.5;
@@ -56,8 +58,7 @@ async function checkScreen(page, size) {
       const b = el.getBoundingClientRect();
       return { id: el.id || el.className, slot: el.classList.contains("slot"), enabled: !el.disabled, x: b.x, y: b.y, w: b.width, h: b.height };
     });
-    const sel = [".strip", ".subline", "#table", ".band", "#tools-tab"];
-    if (document.getElementById("tools").dataset.open === "true") sel.push("#tools-body");
+    const sel = [".strip", ".subline", "#table", ".band", "#panel"]; // (Phase 3: the panel, always there)
     const parts = sel.map((s) => [s, document.querySelector(s)]).filter(([, el]) => el && visible(el));
     const overlaps = [];
     for (const [i, [na, a]] of parts.entries()) for (const [nb, b] of parts.slice(i + 1)) {
@@ -129,7 +130,23 @@ for (const size of SIZES) {
     // the sizes below are measured with the real font, not a fallback
     expect(await page.evaluate(() => ["400", "700"].map((w) => [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Inter" && f.weight === w && f.status === "loaded")))).toEqual([true, true]);
     const first = await boxes(page);
-    const same = async (step) => {
+    // (Phase 3) every step is also checked in the middle of its animation: the taps and the stop at half
+    // their time happen in one task in the page (fix round: so a slow machine cannot let the pictures
+    // end first), and a step with pictures must have some; the boxes must already be the still ones
+    const same = async (step, selectors = [], animated = false) => {
+      const count = await page.evaluate((list) => {
+        for (const sel of list) document.querySelector(sel).click();
+        const anims = document.getAnimations();
+        for (const a of anims) {
+          const end = a.effect.getComputedTiming().endTime;
+          a.pause();
+          a.currentTime = end / 2;
+        }
+        return anims.length;
+      }, selectors);
+      if (animated) expect(count, `pictures for: ${step}`).toBeGreaterThan(0);
+      expect(await boxes(page), `in the middle of: ${step}`).toEqual(first);
+      await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
       await settled(page);
       expect(await boxes(page), `after: ${step}`).toEqual(first);
       await checkScreen(page, size);
@@ -153,36 +170,26 @@ for (const size of SIZES) {
       }
     }
     expect((await indices(page)).find((i) => i.mark === "10"), "deal 6 shows a 10").toBeTruthy();
-    await page.locator('#table .slot[data-slot="18"]').click(); // does not fit: a shake
+    const at = (m) => (m === "s" ? "#stock" : `#table .slot[data-slot="${m}"]`);
+    await same("a tap that does not fit", [at(18)], true); // a shake
     await expect(page.locator("#status")).toHaveAttribute("data-message", "not-touching");
-    await same("a tap that does not fit");
-    await playMoves(page, DEAL6_LINE.slice(0, 4));
-    await same("a run of four");
+    await same("a run of four", DEAL6_LINE.slice(0, 4).map(at), true);
     await tool(page, "hint-button");
     await same("a hint asked for");
     await expect(page.locator("#status")).not.toHaveAttribute("data-message", "hint-looking", { timeout: 20_000 });
     await same("a hint shown");
-    await openTools(page);
-    await same("the tools bar open");
-    await page.locator("#give-up").click();
-    await same("the Give up confirm");
+    await tool(page, "new-game");
+    await same("the New game confirm");
     await page.locator("#confirm-no").click();
-    await tool(page, "new-deal");
-    await same("the New deal confirm");
-    await page.locator("#confirm-no").click();
-    await playMoves(page, DEAL6_LINE.slice(4, 7));
-    await same("turns of the stock and a play");
-    await tool(page, "undo");
-    await same("an undo");
-    if ((await page.locator("#tools").getAttribute("data-open")) === "true" && (await page.locator("#tools-tab").isVisible())) {
-      await page.locator("#tools-tab").click();
-      await same("the tools bar closed");
-    }
-    await playMoves(page, DEAL6_LINE.slice(6, -1));
-    await same("most of the deal cleared");
-    await move(page, DEAL6_LINE.at(-1));
+    await same("turns of the stock and a play", DEAL6_LINE.slice(4, 7).map(at), true);
+    await same("an undo", ["#undo"], true);
+    await same("plays that free one and two cards", DEAL6_LINE.slice(6, 12).map(at), true);
+    await same("Undo 5", ["#undo-five"], true);
+    await expect(table(page)).toHaveAttribute("data-moves", "7");
+    await playMoves(page, DEAL6_LINE.slice(7, -2));
+    await same("most of the deal cleared", [at(DEAL6_LINE.at(-2))], true);
+    await same("the finished screen", [at(DEAL6_LINE.at(-1))], true);
     await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
-    await same("the finished screen");
     await page.locator("#back").click();
     await page.locator("#play").click();
     await expect(table(page)).toHaveAttribute("data-deal", "7");

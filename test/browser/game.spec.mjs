@@ -1,6 +1,6 @@
 // Criteria 1 and 4 on the game screen: plays, the stock, illegal taps, uncovering, undo, a win, "No
-// more moves", the confirms for Give up and New deal, which deal comes next, and the short move of a
-// card to the waste (none when the device asks for reduced motion).
+// more moves", the confirm for New game (Phase 3: it replaced Give up and New deal), which deal comes
+// next, and the move of a card to the waste (none when the device asks for reduced motion).
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { Game } from "../../public/js/rules.js";
@@ -9,20 +9,20 @@ import { scoreOf } from "../../public/js/score.js";
 
 const LIST = JSON.parse(readFileSync(new URL("../../public/data/deals.json", import.meta.url), "utf8")).deals;
 
-test("C1 game: the start screen; Play deals the first listed deal, which says it can be won; only the bottom row is face up", async ({ page }) => {
+test("C1 game: the start screen; Play deals the first listed deal; only the bottom row is face up", async ({ page }) => {
   await openWith(page, {});
   await expect(page.locator("body")).toHaveAttribute("data-screen", "start");
   await expect(page.locator("#head-title")).toHaveText("Family solitaire");
   await expect(page.locator("#head-sub")).toHaveText("TriPeaks");
   await expect(page.locator("#play")).toHaveText("Play");
   await expect(page.locator("#open-stats")).toHaveText("Statistics");
-  await expect(page.locator("#winnable-only")).toBeChecked();
-  await expect(page.locator("#winnable-label")).toHaveText("Winnable deals only");
+  // (Phase 3: the "Winnable deals only" switch is gone)
+  await expect(page.locator("#winnable-only")).toHaveCount(0);
   await page.locator("#play").click();
   await expect(table(page)).toHaveAttribute("data-deal", String(LIST[0]));
   await expect(page.locator("#head-title")).toHaveText(`Deal ${LIST[0]}`);
-  await expect(page.locator("#status")).toHaveAttribute("data-message", "can-win");
-  // (Phase 2, the owner's change: no message box on the table; the hook stays, with no words)
+  await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt");
+  // (Phase 2, the owner's change: no message box on the table; Phase 3: the "can-win" hook went too)
   await expect(page.locator("#status")).toHaveText("");
   await expect(page.locator("#xp-text")).toHaveText("0 XP");
   await expect(page.locator("#score")).toHaveText("Score: 0");
@@ -88,7 +88,7 @@ test("C1 game: clearing all 28 cards wins; the finished screen keeps the table a
   await expect(table(page)).toHaveAttribute("data-state", "won");
   await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves. Score for this deal: 1,010.`);
   await expect(page.locator("#table")).toBeVisible();
-  await expect(page.locator("#finished-new")).toHaveText("New deal");
+  await expect(page.locator("#finished-new-game")).toHaveText("New game");
   await expect(page.locator("#finished-stats")).toHaveText("Statistics");
   await expect(page.locator("#undo")).toBeHidden();
   expect((await savedGame(page)).result).toBe("won");
@@ -106,65 +106,45 @@ test("C1 game: with the stock empty and nothing to play, the game ends with \"No
   await expect(page.locator("#stock")).toHaveAttribute("data-left", "0");
 });
 
-test("C4 game: Give up needs a confirm tap; Keep playing changes nothing; it is off before the first move", async ({ page }) => {
+// (Phase 3: Give up went; New game in the middle of a deal asks first and counts the deal as lost)
+test("C4 game: New game mid-game needs a confirm tap, counts the deal as lost and deals the next listed deal; Keep playing changes nothing; with no move made it deals at once", async ({ page }) => {
   await startFresh(page);
-  await openTools(page);
-  await expect(page.locator("#give-up")).toBeDisabled();
   await playMoves(page, [20]);
-  await tool(page, "give-up");
-  await expect(page.locator("#status")).toHaveText("Give up this deal? It counts as lost.");
-  await expect(page.locator("#confirm-yes")).toHaveText("Give up");
+  await tool(page, "new-game");
+  await expect(page.locator("#status")).toHaveText("Start a new game? This deal counts as lost.");
+  await expect(page.locator("#status")).toHaveAttribute("data-message", "confirm-new-game");
+  await expect(page.locator("#confirm-yes")).toHaveText("New game");
   await expect(page.locator("#confirm-no")).toHaveText("Keep playing");
   await page.locator("#confirm-no").click();
-  await expect(table(page)).toHaveAttribute("data-state", "playing");
-  await tool(page, "give-up");
-  await page.locator("#confirm-yes").click();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
-  await expect(page.locator("#status")).toHaveText("You gave up. 27 cards left. Score for this deal: 10.");
-  expect((await savedGame(page)).result).toBe("gave-up");
-});
-
-test("C4 game: New deal mid-game needs a confirm tap and then deals the next listed deal", async ({ page }) => {
-  await startFresh(page);
-  await playMoves(page, [20]);
-  await tool(page, "new-deal");
-  await expect(page.locator("#status")).toHaveText("Start a new deal? This deal counts as lost.");
-  await page.locator("#confirm-no").click();
   await expect(table(page)).toHaveAttribute("data-deal", String(LIST[0]));
-  await tool(page, "new-deal");
+  await expect(table(page)).toHaveAttribute("data-state", "playing");
+  const firstId = (await savedGame(page)).id;
+  await tool(page, "new-game");
   await page.locator("#confirm-yes").click();
   await expect(table(page)).toHaveAttribute("data-deal", String(LIST[1]));
   await expect(table(page)).toHaveAttribute("data-moves", "0");
-  // before any move the question does not mention losing
-  await tool(page, "new-deal");
-  await expect(page.locator("#status")).toHaveText("Start a new deal?");
-  await page.locator("#confirm-yes").click();
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem("family-solitaire:stats")));
+  expect(stats.free).toMatchObject({ played: 1, lost: 1 });
+  expect(stats.lastCounted).toBe(firstId);
+  // before any move nothing is lost: New game deals at once, with no question
+  await tool(page, "new-game");
   await expect(table(page)).toHaveAttribute("data-deal", String(LIST[2]));
+  await expect(page.locator("#confirm-yes")).toBeHidden();
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).nextIndex, PREFS_KEY)).toBe(3);
 });
 
-test("C2 game: with \"Winnable deals only\" off, new deals come from every deal number and make no claim", async ({ page }) => {
-  await page.addInitScript(() => (Math.random = () => 0.5));
-  await openWith(page, {});
-  await page.locator("#winnable-label").click();
-  await expect(page.locator("#winnable-only")).not.toBeChecked();
-  await expect(page.locator("#winnable-note")).toHaveText("New deals may not be winnable.");
-  await page.locator("#play").click();
-  await expect(table(page)).toHaveAttribute("data-deal", "500001");
-  expect(LIST.includes(500001)).toBe(false);
-  await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt");
-  await expect(page.locator("#status")).not.toContainText("can be won");
-});
-
-test("C1 game: a played card moves to the waste in under 200 ms; with reduced motion it does not move at all", async ({ page }) => {
+// (Phase 3, agreed: the glide is now about 250 ms, MOTION.play, on a gentle ease)
+test("C1 game: a played card glides to the waste in about 250 ms; with reduced motion it does not move at all", async ({ page }) => {
   await startFresh(page);
   const added = await page.evaluate(() => {
     document.querySelector('#table .slot[data-slot="20"]').click();
-    // the copy of the card is added at once, with its move
-    return [...document.getElementById("flying").children].flatMap((el) => el.getAnimations().map((a) => a.effect.getTiming().duration));
+    // the moving copy of the card is added at once, with its glide
+    return [...document.querySelectorAll('#flying > [data-motion="play"]')].flatMap((el) => el.getAnimations().map((a) => a.effect.getTiming()));
   });
   expect(added.length).toBe(1);
-  expect(added[0]).toBeLessThan(200);
+  expect(added[0].duration).toBe(250);
+  expect(added[0].delay).toBe(0);
+  expect(added[0].easing).toBe("cubic-bezier(0.2, 0.7, 0.2, 1)");
   // the copy is gone once its move is over (waited for, not slept)
   await expect(page.locator("#flying > *")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });

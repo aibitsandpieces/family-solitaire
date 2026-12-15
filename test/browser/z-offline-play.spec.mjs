@@ -29,7 +29,7 @@ test("C7 offline: after one visit the game, a hint (its worker), a whole won dea
     await expect(page.locator("#head-title")).toHaveText("Family solitaire");
     await page.locator("#play").click();
     await expect(table(page)).toHaveAttribute("data-deal", "6"); // the deal list comes from the phone's copy
-    await expect(page.locator("#status")).toHaveAttribute("data-message", "can-win");
+    await expect(page.locator("#status")).toHaveAttribute("data-message", "prompt"); // (Phase 3: "can-win" went)
     await tool(page, "hint-button");
     await expect(page.locator("#hint")).not.toHaveAttribute("data-hint", "", { timeout: 20_000 });
     await expect(page.locator("#hint")).not.toHaveAttribute("data-hint", "none");

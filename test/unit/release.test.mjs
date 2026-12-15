@@ -20,9 +20,9 @@ const pub = (f) => readFileSync(join(PUBLIC_DIR, f), "utf8");
 const SW = pub("sw.js");
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
-test("C9 version: the release number is a whole number of 1 or more and the date is a real date; this is Version 2 (Phase 2)", () => {
+test("C9 version: the release number is a whole number of 1 or more and the date is a real date; this is Version 3 (Phase 3)", () => {
   assert.ok(Number.isInteger(RELEASE.number) && RELEASE.number >= 1, `${RELEASE.number}`);
-  assert.equal(RELEASE.number, 2);
+  assert.equal(RELEASE.number, 3);
   assert.match(RELEASE.date, /^\d{4}-\d{2}-\d{2}$/);
   const d = new Date(`${RELEASE.date}T12:00:00Z`);
   assert.equal(d.toISOString().slice(0, 10), RELEASE.date);

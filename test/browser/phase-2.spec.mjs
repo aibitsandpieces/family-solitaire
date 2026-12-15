@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import { Game } from "../../public/js/rules.js";
 import { scoreSteps } from "../../public/js/score.js";
 import { fill, HEADER } from "../../public/js/words.js";
-import { DEAL6_LINE, GAME_KEY, SCORE_KEY, STATS_KEY, move, openTools, openWith, record, savedGame, savedScores, savedStats, settled, table, tool } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, SCORE_KEY, STATS_KEY, move, openWith, record, savedGame, savedScores, savedStats, settled, table, tool } from "./helpers.mjs";
 
 const n = (x) => x.toLocaleString("en-GB");
 const STEPS = scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
@@ -28,9 +28,7 @@ test("C2 score (Phase 2): the header shows the exact score after every move of a
       // an undo takes the score back exactly, and playing the move again gives it again
       await tool(page, "undo");
       await expectScore(page, STEPS[i - 1]);
-      await page.locator("#tools-tab").click();
-      await expect(page.locator("#tools")).toHaveAttribute("data-open", "false");
-      await settled(page);
+      await settled(page); // (Phase 3: no bar to close)
       await move(page, DEAL6_LINE[i]);
       await expectScore(page, STEPS[i]);
     }
@@ -90,30 +88,25 @@ test("C3 XP (Phase 2): the header shows the XP on every screen with a header, a 
   expect(await savedStats(page)).toEqual({ version: 1, free: { played: 2, won: 1, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1 }, lastCounted: "1234abcd" });
 });
 
-test("C1 tools bar (Phase 2): closed at the start and out of reach, the tab opens and closes it, and no card or pile moves", async ({ page }) => {
+// (Phase 3: the tab and the sliding bar went; the panel is always there)
+test("C1 panel (Phase 3): the panel is always at the bottom, under the band, with Undo, Undo 5, Hint and New game; pressing them never moves a card", async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, 5)) });
-  const boxes = () => page.evaluate(() => ["#table", "#stock", "#waste", ...[...document.querySelectorAll("#table .slot")].map((s) => `#table .slot[data-slot="${s.dataset.slot}"]`)].map((s) => JSON.stringify(document.querySelector(s).getBoundingClientRect())));
-  const tools = page.locator("#tools");
-  const body = page.locator("#tools-body");
-  const tab = page.locator("#tools-tab");
-  await expect(tools).toHaveAttribute("data-open", "false");
-  expect(await body.evaluate((b) => b.inert)).toBe(true);
-  await expect(tab).toHaveAttribute("aria-expanded", "false");
-  const before = await boxes();
-  await openTools(page);
-  expect(await body.evaluate((b) => b.inert)).toBe(false);
-  await expect(tab).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#undo")).toBeVisible();
-  // the open bar sits below the band, over empty felt only
+  const boxes = () => page.evaluate(() => ["#table", "#stock", "#waste", "#panel", ...[...document.querySelectorAll("#table .slot")].map((s) => `#table .slot[data-slot="${s.dataset.slot}"]`)].map((s) => JSON.stringify(document.querySelector(s).getBoundingClientRect())));
+  for (const id of ["undo", "undo-five", "hint-button", "new-game"]) await expect(page.locator(`#${id}`)).toBeVisible();
+  expect(await page.locator("#actions button:visible").evaluateAll((list) => list.map((b) => b.textContent))).toEqual(["Undo", "Undo 5", "Hint", "New game"]);
+  expect(await page.locator("#panel").evaluate((p) => p.inert)).toBe(false);
   const band = await page.locator(".band").boundingBox();
-  const bar = await body.boundingBox();
-  expect(bar.y).toBeGreaterThanOrEqual(band.y + band.height);
-  expect(await boxes()).toEqual(before);
-  await tab.click();
-  await expect(tools).toHaveAttribute("data-open", "false");
+  const panel = await page.locator("#panel").boundingBox();
+  expect(panel.y).toBeGreaterThanOrEqual(band.y + band.height);
+  expect(panel.y + panel.height).toBeCloseTo(915, 0);
+  const before = await boxes();
+  await page.locator("#new-game").click(); // a question
   await settled(page);
-  expect(await body.evaluate((b) => b.inert)).toBe(true);
+  expect(await boxes()).toEqual(before);
+  await page.locator("#confirm-no").click();
+  await page.locator("#undo").click();
+  await settled(page);
   expect(await boxes()).toEqual(before);
 });
 
@@ -132,7 +125,6 @@ test("C6 shake (Phase 2, the owner's change): a card that does not fit shakes fo
   await card.click();
   await expect(page.locator("#status")).toHaveAttribute("data-message", "not-touching");
   await expect(page.locator("#status")).toHaveText("");
-  await expect(page.locator("#tools")).toHaveAttribute("data-open", "false");
   const shakes = await card.evaluate((c) => c.querySelector("svg").getAnimations().map((a) => a.effect.getTiming().duration));
   expect(shakes).toEqual([150]);
   await settled(page);
