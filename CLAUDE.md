@@ -484,7 +484,8 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     px under the peaks' block and its middle at 62 per cent of the screen's height (`--box-at`; for the
     thumb of the hand holding the phone; the stock is the most-tapped target, the peaks' bottom row
     just above, the buttons lowest). Held inside Classic's limits (never above the line, never into the
-    real panel). At 412x915: the box 530 to 603, the peaks 371 to 518.
+    real panel; at 62 per cent the panel's limit is not reached at any agreed size, the top one is on
+    short phones). At 412x915: the box 530 to 603, the peaks 371 to 518.
   - Classic keeps Version 3's numbers exactly: the felt keeps Version 3's room under the band (`--room`
     142, 126 and 90 px) for its card sizes and place, though the panel is shorter; a test measures
     Version 3's own files (4faf33e) against Version 4 at every agreed size.

@@ -61,7 +61,11 @@ const MUTATIONS = [
   ["2 the Settings words changed", [[WORDS, "  compact: \"Compact\",", "  compact: \"Compact layout\","]], [unit("phase-4")]],
   ["3 the box at 58 per cent", [[CSS, "  --box-at: 0.62;", "  --box-at: 0.58;"]], [unit("phase-4"), browser("phase-4", "the box's middle at 62")]],
   ["3 Compact sideways too", [[CSS, "/* Compact (Phase 4), upright and on a computer; sideways it is Classic's layout */\n@media not all and (max-height: 539px) and (min-width: 560px) {", "/* Compact (Phase 4), upright and on a computer; sideways it is Classic's layout */\n@media all {"]], [unit("phase-4"), browser("phase-4", "on short phones")]],
-  ["3 Compact allowed into the panel", [[CSS, "    --below: var(--panel);\n    --block-top:", "    --below: 0px;\n    --block-top:"]], [browser("phase-4", "on short phones")]],
+  // (A first run also tried "Compact allowed into the panel" (--below 0): not caught, and it cannot be: at
+  // 62 per cent the room under the box is always more than the panel's height (0.38 of the screen less
+  // half the box, at least 120 px down to 400 px high, against a panel of 90 to 121), so that limit is
+  // a guard that no agreed size reaches. The limit that short phones do reach is the top one.)
+  ["3 Compact allowed above the line", [[CSS, "    --block-top: max(0px, round(down, min(var(--vh) * var(--box-at)", "    --block-top: max(-100px, round(down, min(var(--vh) * var(--box-at)"]], [browser("phase-4", "on short phones")]],
   ["3 Classic moved by the shorter panel", [[CSS, "  --room: 142px;", "  --room: 121px;"]], [unit("phase-4"), browser("phase-4", "exactly Version 3's")]],
   ["4 the info line back", [[CSS, "  --panel: 121px;", "  --panel: 142px;"]], [unit("phase-4"), browser("phase-4", "no info line")]],
   ["4 the undo count shown as the hints", [[APP, "    [\"undos\", STATS.undos, String(deal.record.undos)],", "    [\"undos\", STATS.undos, String(deal.record.hints)],"]], [browser("phase-4", "This deal"), browser("game", "undo takes back")]],
