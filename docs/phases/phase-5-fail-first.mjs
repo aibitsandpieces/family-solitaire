@@ -94,7 +94,9 @@ const MUTATIONS = [
   ["C8 the face-down cards keep the blue back", [["public/js/cards.js", "  if (typeof from !== \"string\" || from === DEFAULT_BACK || !BACKS.includes(from)) return drawBlueBack();", "  return drawBlueBack();"]], [browser("phase-5", "every back reads")]],
   // ---- C9: words and names ----
   ["C9 a Microsoft feature name in the words", [[WORDS, '  levels: "Levels", // (Phase 5)', '  levels: "Levels", // (Phase 5)\n  extra: "Achievements",']], [unit("phase-5"), unit("names")]],
-  ["C9 the week's words changed", [[WORDS, '  ends: "Open until the end of Sunday, UK time.",', '  ends: "Open until Sunday.",']], [unit("phase-5"), browser("phase-5", "New York")]],
+  // (the browser tests read their words from words.js, as the screen does, so a word changed there is the
+  // unit test's to catch; the first run also named the New York test here, which passed, as it should)
+  ["C9 the week's words changed", [[WORDS, '  ends: "Open until the end of Sunday, UK time.",', '  ends: "Open until Sunday.",']], [unit("phase-5")]],
   ["C9 a challenge on the Levels screen", [[WORDS, '  title: "Levels",\n  level: "Level {n}: {name}",', '  title: "Weekly challenge",\n  level: "Level {n}: {name}",']], [unit("phase-5"), browser("phase-5", "no screen says")]],
   // ---- C10: the update ----
   ["C10 the levels' key written at every start", [[APP, "levelStore = latestLevels();\napplyLook();", "levelStore = latestLevels();\nsaveLevels(storage, levelStore);\napplyLook();"]], [offline("z-offline-v4")]],
@@ -104,7 +106,7 @@ const MUTATIONS = [
 const root = process.cwd();
 // --only <text>: run only the mutations whose name holds the text (a second run after a test was fixed)
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : null;
-if (only) MUTATIONS.splice(0, MUTATIONS.length, ...MUTATIONS.filter(([name]) => name.includes(only)));
+if (only) MUTATIONS.splice(0, MUTATIONS.length, ...MUTATIONS.filter(([name]) => only.split("|").some((o) => name.includes(o))));
 if (process.argv.includes("--check")) {
   let ok = true;
   for (const [name, changes] of MUTATIONS) {

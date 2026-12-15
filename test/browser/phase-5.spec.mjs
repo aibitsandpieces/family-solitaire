@@ -204,8 +204,9 @@ test("C2 levels (Phase 5): Restart asks first and counts nothing; another board 
 test("C2 week's end (Phase 5): a board on screen when the week ends plays to its end, counts in statistics and XP and ticks nothing; the rewards stay; the Levels screen says a new week has begun", async ({ page }) => {
   await at(page, "2027-01-10T23:50:00Z"); // Sunday, ten minutes before the end of week 3
   await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
-  const line = lineFor(WEEK, 2, 1);
-  await finishBoardWithoutLastMove(page, WEEK, 2, 1, line);
+  // board 1 of level 1, open in every week: its win after the end must not tick the new week's board 1
+  const line = lineFor(WEEK, 1, 1);
+  await finishBoardWithoutLastMove(page, WEEK, 1, 1, line, "1a1a1a1a");
   await at(page, "2027-01-11T00:05:00Z"); // week 4
   await move(page, line.at(-1));
   await expect(table(page)).toHaveAttribute("data-state", "won");
@@ -222,8 +223,8 @@ test("C2 week's end (Phase 5): a board on screen when the week ends plays to its
   await expect(page.locator(".level-row[data-level=\"1\"] .level-picture")).toHaveAttribute("data-unlocked", "true");
 });
 
-async function finishBoardWithoutLastMove(page, week, level, board, line) {
-  await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [LEVEL_GAME_KEY, levelRecord(week, level, board, line.slice(0, -1))]);
+async function finishBoardWithoutLastMove(page, week, level, board, line, id = "5eed0001") {
+  await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [LEVEL_GAME_KEY, levelRecord(week, level, board, line.slice(0, -1), { id })]);
   await page.reload();
   await openLevels(page);
   await boardButton(page, level, board).click();
@@ -486,7 +487,7 @@ test("C7 fireworks (Phase 5): a small show for a board won, a bigger one for a l
   await finishBoard(page, WEEK, 1, 2);
   await expect(page.locator("#fireworks")).toHaveAttribute("data-kind", "board");
   await page.locator("#next-board").click();
-  await expect(page.locator("#fireworks")).toBeHidden();
+  await expect(page.locator("#fireworks")).toBeHidden({ timeout: 300 });
   await expect(table(page)).toHaveAttribute("data-deal", String(boardDeal(WEEK, 1, 3)));
   // the level's show over the level-complete screen
   await finishBoard(page, WEEK, 1, 3);
@@ -503,8 +504,8 @@ test("C7 fireworks (Phase 5): a small show for a board won, a bigger one for a l
   await expect(page.locator("#next-level")).toBeHidden();
   await page.waitForTimeout(2600);
   await expect(page.locator("#fireworks")).toHaveAttribute("data-kind", "week"); // still going at 2.6 s
-  await page.mouse.click(5, 5); // a tap anywhere ends it
-  await expect(page.locator("#fireworks")).toBeHidden();
+  await page.mouse.click(5, 5); // a tap anywhere ends it, at once (the show would go on to 5 s)
+  await expect(page.locator("#fireworks")).toBeHidden({ timeout: 300 });
   // free play keeps its own win: no fireworks
   await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, -1)) });
   await move(page, DEAL6_LINE.at(-1));
