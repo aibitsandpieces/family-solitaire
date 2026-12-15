@@ -13,6 +13,13 @@ export const RANKS = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack
 export const RANK_MARKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 export const SUITS = ["clubs", "diamonds", "hearts", "spades"];
 
+// The header strip and the line under it (Phase 2).
+export const HEADER = {
+  xp: "{n} XP",
+  score: "Score: {n}",
+  cardsLeft: "Cards left: {n}",
+};
+
 export const START = {
   play: "Play",
   continue: "Continue",
@@ -32,6 +39,7 @@ export const GAME = {
   stockEmpty: "None left",
   info: "Moves {moves}, undos {undos}, hints {hints}",
   scrollMore: "Scroll down for more.",
+  finalScore: "Score for this deal: {n}.",
   undo: "Undo",
   hint: "Hint",
   more: "More",
@@ -80,6 +88,9 @@ export const STATS = {
   fewest: "Fewest moves to win",
   noneYet: "None yet",
   clean: "Won without hints or undo",
+  xp: "Total XP",
+  best: "Best score",
+  average: "Average score",
   freePlay: "Free play",
 };
 
@@ -97,6 +108,8 @@ export const VERSION = {
 
 export const A11Y = {
   back: "Back",
+  openTools: "Open the tools",
+  closeTools: "Close the tools",
   card: "{card}",
   faceDown: "Face-down card",
   stock: "Turn the next card, {n} left",

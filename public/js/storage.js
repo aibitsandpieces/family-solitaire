@@ -5,6 +5,7 @@
 // f094c9e, GPL-3.0-or-later).
 import { isDealNumber } from "./deal.js";
 import { Game, isMove } from "./rules.js";
+import { scoreOf } from "./score.js";
 import { checkStats, emptyStats } from "./stats.js";
 
 export const GAME_KEY = "family-solitaire:game";
@@ -66,6 +67,9 @@ export const hasExactKeys = (o, keys) => o !== null && typeof o === "object" && 
 // Version 2 (after the Phase 1 fresh review): version 1's fields plus fromList (true when the deal was
 // picked from the list of winnable deals). New games are saved as version 2; a version 1 save still
 // loads, as it was saved (no fromList: not from the list).
+// Version 3 (Phase 2): version 2's fields plus score, which must equal the score worked out from the
+// moves. New games are saved as version 3; versions 1 and 2 still load as they were saved, and their
+// score is worked out from their moves.
 
 export function newGameId(random = globalThis.crypto) {
   const bytes = new Uint8Array(4);
@@ -74,7 +78,7 @@ export function newGameId(random = globalThis.crypto) {
 }
 
 export function newGameRecord(deal, id, fromList = false) {
-  return { version: 2, id, deal, moves: [], undos: 0, hints: 0, result: null, fromList: Boolean(fromList) };
+  return { version: 3, id, deal, moves: [], undos: 0, hints: 0, result: null, fromList: Boolean(fromList), score: 0 };
 }
 
 const V1_KEYS = ["version", "id", "deal", "moves", "undos", "hints", "result"];
@@ -85,6 +89,8 @@ export function checkGameRecord(data) {
     if (!hasExactKeys(data, V1_KEYS)) return null;
   } else if (data?.version === 2) {
     if (!hasExactKeys(data, [...V1_KEYS, "fromList"]) || typeof data.fromList !== "boolean") return null;
+  } else if (data?.version === 3) {
+    if (!hasExactKeys(data, [...V1_KEYS, "fromList", "score"]) || typeof data.fromList !== "boolean" || !isCount(data.score)) return null;
   } else return null;
   if (typeof data.id !== "string" || !/^[0-9a-f]{8}$/.test(data.id)) return null;
   if (!isDealNumber(data.deal)) return null;
@@ -102,8 +108,10 @@ export function checkGameRecord(data) {
   if (data.result === "won" && status !== "won") return null;
   if (data.result === "lost" && status !== "lost") return null;
   if (data.result === "gave-up" && (status !== "playing" || data.moves.length === 0)) return null;
+  if (data.version === 3 && data.score !== scoreOf(game)) return null;
   const record = { version: data.version, id: data.id, deal: data.deal, moves: [...data.moves], undos: data.undos, hints: data.hints, result: data.result };
-  if (data.version === 2) record.fromList = data.fromList;
+  if (data.version >= 2) record.fromList = data.fromList;
+  if (data.version === 3) record.score = data.score;
   return { record, game };
 }
 

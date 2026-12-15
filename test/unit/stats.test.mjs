@@ -15,7 +15,8 @@ test("C5 statistics: scripted games give the right numbers", () => {
   s = addGame(s, game("00000003", "won", [...LINE.slice(0, 4), "s", ...LINE.slice(4)], { undos: 2 })); // win in 48 with undo
   s = addGame(s, game("00000004", "lost", Array(23).fill("s"))); // no more moves
   s = addGame(s, game("00000005", "gave-up", [20])); // given up: lost
-  assert.deepEqual(s.free, { played: 5, won: 3, lost: 2, fewestMoves: 47, wonClean: 1 });
+  // (Phase 2: version 2 of the store also has the score fields; these games were added without one)
+  assert.deepEqual(s.free, { played: 5, won: 3, lost: 2, fewestMoves: 47, wonClean: 1, bestScore: 0, scoreTotal: 0, scored: 5 });
   assert.equal(winPercent(s.free), 60);
   assert.equal(s.lastCounted, "00000005");
   assert.ok(checkStats(s));
@@ -40,8 +41,9 @@ test("C5 statistics: fewest moves keeps the smallest win; win percentage is a wh
 });
 
 test("C5 statistics: the store is checked field by field; impossible numbers are refused", () => {
+  // (Phase 2: a version 1 store still loads, as version 2 with XP 0 and no scored games)
   const ok = { version: 1, free: { played: 2, won: 1, lost: 1, fewestMoves: 40, wonClean: 1 }, lastCounted: "abcdef01" };
-  assert.deepEqual(checkStats(ok), ok);
+  assert.deepEqual(checkStats(ok), { version: 2, xp: 0, free: { ...ok.free, bestScore: null, scoreTotal: 0, scored: 0 }, lastCounted: "abcdef01" });
   for (const bad of [
     { ...ok, version: 2 },
     { ...ok, free: { ...ok.free, played: 3 } },
@@ -51,5 +53,30 @@ test("C5 statistics: the store is checked field by field; impossible numbers are
     { ...ok, free: { ...ok.free, won: 0, played: 1, fewestMoves: 40, wonClean: 0 } },
     { ...ok, lastCounted: "nope" },
     { ...ok, extra: 1 },
+  ]) assert.equal(checkStats(bad), null, JSON.stringify(bad));
+});
+
+test("C3 XP (Phase 2): each finished game's score is added once to the XP, with the best and the average score; a version 2 store is checked field by field", async () => {
+  const { averageScore, emptyStats: empty } = await import("../../public/js/stats.js");
+  let s = empty();
+  assert.deepEqual(s, { version: 2, xp: 0, free: { played: 0, won: 0, lost: 0, fewestMoves: null, wonClean: 0, bestScore: null, scoreTotal: 0, scored: 0 }, lastCounted: null });
+  assert.equal(averageScore(s.free), null);
+  const a = game("000000a1", "won", LINE);
+  s = addGame(s, a, 1010);
+  assert.equal(addGame(s, a, 1010), s, "never twice");
+  s = addGame(s, game("000000a2", "gave-up", [20]), 10);
+  s = addGame(s, game("000000a3", "lost", Array(23).fill("s")), 0);
+  assert.equal(s.xp, 1020);
+  assert.deepEqual([s.free.bestScore, s.free.scoreTotal, s.free.scored], [1010, 1020, 3]);
+  assert.equal(averageScore(s.free), 340);
+  assert.deepEqual(checkStats(JSON.parse(JSON.stringify(s))), s);
+  for (const bad of [
+    { ...s, xp: -1 },
+    { ...s, xp: 1019 },
+    { ...s, free: { ...s.free, scored: 4 } },
+    { ...s, free: { ...s.free, bestScore: null } },
+    { ...s, free: { ...s.free, bestScore: 2000 } },
+    { ...s, free: (({ scored, ...rest }) => rest)(s.free) },
+    (({ xp, ...rest }) => rest)(s),
   ]) assert.equal(checkStats(bad), null, JSON.stringify(bad));
 });

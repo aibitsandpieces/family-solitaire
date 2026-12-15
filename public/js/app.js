@@ -1,11 +1,15 @@
 // The game's screens: the start screen, the game, the finished game and the statistics.
 // Every word comes from words.js and is set with textContent.
+// Phase 2: the felt table (a header strip with the XP and the score, a line with the deal and the
+// cards left, the peaks, the band with the waste and the fanned stock, and the tools bar that slides
+// up from a tab at the bottom and holds every message), the score and the XP.
 import { DEAL_MAX, PEAK_COUNT, isDealNumber } from "./deal.js";
 import { Game, TURN } from "./rules.js";
 import { drawBack, drawFace } from "./cards.js";
+import { scoreOf } from "./score.js";
 import { loadGame, loadPrefs, loadStats, newGameId, newGameRecord, safeStorage, saveGame, savePrefs, saveStats } from "./storage.js";
-import { addGame, winPercent } from "./stats.js";
-import { A11Y, APP, DEALS, GAME, HINT, RESULT, START, STATS, UPDATE, cardName, fill } from "./words.js";
+import { addGame, averageScore, winPercent } from "./stats.js";
+import { A11Y, APP, DEALS, GAME, HEADER, HINT, RESULT, START, STATS, UPDATE, cardName, fill } from "./words.js";
 import { RELEASE } from "./version.js";
 import { versionLine } from "./version-line.js";
 import { takeAfterUpdate, watchForUpdates } from "./updates.js";
@@ -13,13 +17,19 @@ import { takeAfterUpdate, watchForUpdates } from "./updates.js";
 export const HINT_TIMEOUT_MS = 20_000;
 export const DEALS_WAIT_MS = 10_000; // visible time allowed for the list of winnable deals
 export const FLY_MS = 150;
+export const SHAKE_MS = 150;
+export const SIDEWAYS = "(max-height: 539px) and (min-width: 560px)"; // the same rule as app.css
 
 const $ = (id) => document.getElementById(id);
 const ui = {
   body: document.body,
   back: $("back"),
+  xp: $("xp"),
+  xpText: $("xp-text"),
+  score: $("score"),
   title: $("head-title"),
   sub: $("head-sub"),
+  cardsLeft: $("cards-left"),
   start: $("start"),
   play: $("play"),
   openStats: $("open-stats"),
@@ -37,13 +47,14 @@ const ui = {
   playArea: $("play-area"),
   table: $("table"),
   stock: $("stock"),
-  stockLeft: $("stock-left"),
   waste: $("waste"),
+  tools: $("tools"),
+  toolsTab: $("tools-tab"),
+  toolsBody: $("tools-body"),
   status: $("status"),
   info: $("game-info"),
-  panelScroll: $("panel-scroll"),
-  panelMore: $("panel-more"),
   hint: $("hint"),
+  announce: $("announce"),
   flying: $("flying"),
   stats: $("stats"),
   statsGroup: $("stats-group"),
@@ -55,9 +66,8 @@ const ui = {
   buttons: {
     undo: $("undo"),
     hint: $("hint-button"),
-    more: $("more"),
-    giveUp: $("give-up"),
     newDeal: $("new-deal"),
+    giveUp: $("give-up"),
     closeMore: $("close-more"),
     confirmYes: $("confirm-yes"),
     confirmNo: $("confirm-no"),
@@ -66,10 +76,9 @@ const ui = {
   },
 };
 
-// Which buttons each action row shows.
+// Which buttons each row of the tools bar shows.
 const ROWS = {
-  normal: ["undo", "hint", "more"],
-  more: ["giveUp", "newDeal", "closeMore"],
+  normal: ["undo", "hint", "newDeal", "giveUp"],
   "confirm-give-up": ["confirmYes", "confirmNo"],
   "confirm-new-deal": ["confirmYes", "confirmNo"],
   "hint-lost": ["undo", "newDeal", "closeMore"],
@@ -83,12 +92,13 @@ let deals = null; // the list of winnable deals, once loaded
 let dealsLoading = null; // the fetch on its way, if any
 let dealing = false; // a new deal is waiting for the list: Play and New deal do nothing meanwhile
 let dealTicket = 0; // each waiting deal's ticket; it goes on only if its ticket is still the current one
-let dealState = ""; // the start screen's line about the list: "", "loading" or "failed"
+let dealState = ""; // the line about the list: "", "loading" or "failed"
 let current = null; // { record, game }
 let screen = "start"; // start | game | finished | stats
 let statsFrom = "start";
 let row = "normal";
-let message = null; // { key, text } shown in the card until the next action
+let toolsOpen = false; // the player opened the tools bar
+let notTouching = false; // the last tap was on a card that does not fit (a hook only; no words)
 let hint = null; // { kind: "looking" | "slot" | "stock" | "lost" | "none", slot? }
 let hintAsk = 0;
 let updates = { ready: () => false, useNow: () => false, waitingNumber: () => null };
@@ -96,11 +106,13 @@ const slots = [];
 const drawn = new Map(); // element -> what it shows, so a card is drawn again only when it changes
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+const sideways = () => window.matchMedia?.(SIDEWAYS).matches ?? false;
 const inProgress = () => Boolean(current && current.record.result === null);
+const number = (n) => n.toLocaleString("en-GB");
 
 // ---- The deal list (public/data/deals.json, made by scripts/find-deals.mjs) ----
 // With "Winnable deals only" on, a deal never comes from outside the list: if the list cannot be had
-// within DEALS_WAIT_MS of visible time, nothing is dealt and the start screen says so plainly.
+// within DEALS_WAIT_MS of visible time, nothing is dealt and the game says so plainly (on the start screen, or in the tools bar).
 
 // Resolves after ms of time while the page is visible (phones pause hidden pages).
 function visibleDelay(ms) {
@@ -180,7 +192,6 @@ function setWords() {
   ui.winnableLabel.textContent = START.winnableOnly;
   ui.updateUse.textContent = UPDATE.useNow;
   ui.dealRetry.textContent = DEALS.tryAgain;
-  ui.panelMore.textContent = GAME.scrollMore;
   ui.licencesLink.textContent = START.licences;
   ui.statsLicencesLink.textContent = START.licences;
   ui.versionLine.textContent = versionLine(RELEASE);
@@ -188,7 +199,6 @@ function setWords() {
   const b = ui.buttons;
   b.undo.textContent = GAME.undo;
   b.hint.textContent = GAME.hint;
-  b.more.textContent = GAME.more;
   b.giveUp.textContent = GAME.giveUp;
   b.newDeal.textContent = GAME.newDeal;
   b.closeMore.textContent = GAME.close;
@@ -209,6 +219,29 @@ function show(element, what, make) {
   if (make) element.prepend(make());
 }
 
+// The stock: the next card in full at the left, one edge for each further card fanned to its right.
+function drawStock(left) {
+  const box = document.createDocumentFragment();
+  if (left === 0) {
+    const empty = document.createElement("span");
+    empty.className = "stock-empty";
+    box.append(empty);
+    return box;
+  }
+  for (let i = left - 1; i >= 1; i -= 1) {
+    const edge = document.createElement("span");
+    edge.className = "stock-card stock-edge";
+    edge.style.setProperty("--i", String(i));
+    box.append(edge);
+  }
+  const top = document.createElement("span");
+  top.className = "stock-card stock-top";
+  top.style.setProperty("--i", "0");
+  top.append(drawBack());
+  box.append(top);
+  return box;
+}
+
 function renderTable() {
   const { game, record } = current;
   ui.table.dataset.deal = String(record.deal);
@@ -216,6 +249,7 @@ function renderTable() {
   ui.table.dataset.moves = String(game.moves.length);
   ui.table.dataset.undos = String(record.undos);
   ui.table.dataset.hints = String(record.hints);
+  ui.table.dataset.score = String(scoreOf(game));
   const playing = screen === "game" && record.result === null;
   for (let s = 0; s < PEAK_COUNT; s += 1) {
     const button = slots[s];
@@ -244,8 +278,7 @@ function renderTable() {
   ui.stock.dataset.left = String(left);
   ui.stock.disabled = !playing || left === 0;
   ui.stock.setAttribute("aria-label", left > 0 ? fill(A11Y.stock, { n: left }) : A11Y.stockEmpty);
-  show(ui.stock, left > 0 ? "back" : "empty", left > 0 ? drawBack : null);
-  ui.stockLeft.textContent = left > 0 ? fill(GAME.stockLeft, { n: left }) : GAME.stockEmpty;
+  show(ui.stock, `stock${left}`, () => drawStock(left));
   const open = game.wasteCard;
   ui.waste.dataset.card = cardCode(open);
   ui.waste.setAttribute("aria-label", fill(A11Y.waste, { card: cardName(open) }));
@@ -263,27 +296,41 @@ function resultText(record, game) {
   return { key: "gave-up", text: left === 1 ? RESULT.gaveUpOne : fill(RESULT.gaveUp, { left }) };
 }
 
+// The tools bar's message line. Phase 2 (the owner's change): no message box on the table; a hint
+// that plays a card or turns the stock is the ring alone (its words are read out), a card that does
+// not fit gives a short shake, and the opening words are not shown (their hooks are kept).
 function statusText() {
   const { record, game } = current;
   if (dealing) return { key: "deal-loading", text: DEALS.loading };
-  if (record.result !== null) return resultText(record, game);
+  if (record.result !== null) {
+    const result = resultText(record, game);
+    return { key: result.key, text: `${result.text} ${fill(GAME.finalScore, { n: number(scoreOf(game)) })}` };
+  }
+  if (dealState === "failed") return { key: "deal-failed", text: DEALS.failed };
   if (row === "confirm-give-up") return { key: "confirm-give-up", text: GAME.confirmGiveUp };
   if (row === "confirm-new-deal") return game.moves.length > 0 ? { key: "confirm-new-deal", text: GAME.confirmNewDeal } : { key: "confirm-new-deal", text: GAME.confirmNewDealFresh };
   if (hint) {
     if (hint.kind === "looking") return { key: "hint-looking", text: HINT.looking };
-    if (hint.kind === "slot") return { key: "hint-play", text: fill(HINT.play, { card: cardName(game.layout.peak[hint.slot]) }) };
-    if (hint.kind === "stock") return { key: "hint-turn", text: HINT.turn };
+    if (hint.kind === "slot") return { key: "hint-play", text: "" };
+    if (hint.kind === "stock") return { key: "hint-turn", text: "" };
     if (hint.kind === "lost") return { key: "hint-lost", text: HINT.lost };
     return { key: "hint-none", text: HINT.none };
   }
-  if (message) return message;
+  if (notTouching) return { key: "not-touching", text: "" };
   // only for a deal picked from the list (a version 1 save has no fromList: not from the list)
-  if (game.moves.length === 0 && record.fromList === true) return { key: "can-win", text: `${GAME.canWin} ${GAME.prompt}` };
-  return { key: "prompt", text: GAME.prompt };
+  if (game.moves.length === 0 && record.fromList === true) return { key: "can-win", text: "" };
+  return { key: "prompt", text: "" };
+}
+
+// The words read out for a hint (the ring shows it; the words are for screen readers only).
+function hintWords() {
+  if (hint?.kind === "slot") return fill(HINT.play, { card: cardName(current.game.layout.peak[hint.slot]) });
+  if (hint?.kind === "stock") return HINT.turn;
+  return "";
 }
 
 function renderHintRing() {
-  const target = hint?.kind === "slot" ? slots[hint.slot] : hint?.kind === "stock" ? ui.stock : null;
+  const target = hint?.kind === "slot" ? slots[hint.slot] : hint?.kind === "stock" ? ui.stock.querySelector(".stock-top") : null;
   ui.hint.dataset.hint = !hint || hint.kind === "looking" ? "" : hint.kind === "slot" ? String(hint.slot) : hint.kind;
   if (target) {
     if (ui.hint.parentElement !== target) target.append(ui.hint);
@@ -292,6 +339,15 @@ function renderHintRing() {
     ui.hint.hidden = true;
     if (ui.hint.parentElement !== ui.playArea) ui.playArea.append(ui.hint);
   }
+  const words = hintWords();
+  if (ui.announce.textContent !== words) ui.announce.textContent = words;
+}
+
+// The bar is open when the player opened it, or whenever it has something to say or ask; on a screen
+// turned sideways it is always open (beside the table).
+function barOpen() {
+  if (sideways() || screen === "finished") return true;
+  return toolsOpen || row !== "normal" || dealing || dealState === "failed" || hint?.kind === "looking" || hint?.kind === "lost" || hint?.kind === "none";
 }
 
 function renderActions() {
@@ -307,6 +363,11 @@ function renderActions() {
   ui.buttons.confirmYes.disabled = dealing;
   ui.buttons.finishedNew.disabled = dealing;
   $("actions").dataset.row = row;
+  const open = barOpen();
+  ui.tools.dataset.open = String(open);
+  ui.toolsBody.inert = !open;
+  ui.toolsTab.setAttribute("aria-label", open ? A11Y.closeTools : A11Y.openTools);
+  ui.toolsTab.setAttribute("aria-expanded", String(open));
 }
 
 function renderGame() {
@@ -318,14 +379,6 @@ function renderGame() {
   ui.info.textContent = fill(GAME.info, { moves: game.moves.length, undos: record.undos, hints: record.hints });
   renderHintRing();
   renderActions();
-  updateMore();
-}
-
-// "Scroll down for more." while the card's words go on below what it shows.
-function updateMore() {
-  const box = ui.panelScroll;
-  const more = box.scrollHeight > box.clientHeight + 1 && box.scrollTop + box.clientHeight < box.scrollHeight - 1;
-  ui.panelMore.hidden = !more;
 }
 
 function renderStats() {
@@ -336,13 +389,17 @@ function renderStats() {
   ui.statsNote.hidden = g.played === 0;
   ui.statsRows.replaceChildren();
   ui.statsRows.dataset.played = String(g.played);
+  const none = (v, f) => (v === null ? STATS.noneYet : f(v));
   const rows = [
     ["played", STATS.played, String(g.played)],
     ["won", STATS.won, String(g.won)],
     ["lost", STATS.lost, String(g.lost)],
-    ["percent", STATS.percent, winPercent(g) === null ? STATS.noneYet : fill(STATS.percentValue, { n: winPercent(g) })],
-    ["fewest", STATS.fewest, g.fewestMoves === null ? STATS.noneYet : String(g.fewestMoves)],
+    ["percent", STATS.percent, none(winPercent(g), (n) => fill(STATS.percentValue, { n }))],
+    ["fewest", STATS.fewest, none(g.fewestMoves, String)],
     ["clean", STATS.clean, String(g.wonClean)],
+    ["xp", STATS.xp, number(stats.xp)],
+    ["best", STATS.best, none(g.bestScore, number)],
+    ["average", STATS.average, none(averageScore(g), number)],
   ];
   for (const [id, label, value] of rows) {
     const div = document.createElement("div");
@@ -367,6 +424,18 @@ function renderOffer() {
   ui.updateOfferText.textContent = n === null ? UPDATE.ready : fill(UPDATE.readyNumber, { n });
 }
 
+// The header: the XP on every screen, the back button off the start screen, the score in a game.
+function renderHeader() {
+  stats = screen === "stats" ? stats : latestStats();
+  ui.xp.dataset.xp = String(stats.xp);
+  ui.xpText.textContent = fill(HEADER.xp, { n: number(stats.xp) });
+  const board = screen === "game" || screen === "finished";
+  const score = board ? scoreOf(current.game) : null;
+  ui.score.dataset.score = score === null ? "" : String(score);
+  ui.score.textContent = score === null ? "" : fill(HEADER.score, { n: number(score) });
+  ui.cardsLeft.textContent = board ? fill(HEADER.cardsLeft, { n: current.game.peaksLeft }) : "";
+}
+
 function render() {
   ui.body.dataset.screen = screen;
   // the hint's worker is made when a game opens, so its code is the same version as this page's
@@ -377,6 +446,8 @@ function render() {
   ui.playArea.hidden = !board;
   ui.stats.hidden = screen !== "stats";
   ui.back.hidden = screen === "start";
+  if (screen === "stats") renderStats();
+  renderHeader();
   if (screen === "start") {
     ui.title.textContent = APP.name;
     ui.sub.textContent = APP.game;
@@ -396,7 +467,6 @@ function render() {
   } else {
     ui.title.textContent = STATS.title;
     ui.sub.textContent = "";
-    renderStats();
   }
 }
 
@@ -426,9 +496,21 @@ function fly(fromElement, card) {
   animation.oncancel = () => flyer.remove();
 }
 
+
+// A card that does not fit gives a short, calm shake (its drawing moves, never its place).
+function shake(button) {
+  if (reduceMotion() || typeof Element.prototype.animate !== "function") return;
+  const drawing = button.querySelector("svg");
+  drawing?.animate(
+    [{ transform: "translateX(0)" }, { transform: "translateX(-3px)" }, { transform: "translateX(3px)" }, { transform: "translateX(-2px)" }, { transform: "translateX(0)" }],
+    { duration: SHAKE_MS, easing: "ease-in-out" },
+  );
+}
+
 // ---- Playing ----
 
 function save() {
+  if (current.record.version === 3) current.record.score = scoreOf(current.game);
   saveGame(storage, current.record);
 }
 
@@ -437,7 +519,7 @@ function save() {
 // count still goes on.
 function countIfFinished() {
   const fresh = latestStats();
-  stats = addGame(fresh, current.record);
+  stats = addGame(fresh, current.record, scoreOf(current.game));
   if (stats !== fresh) saveStats(storage, stats);
 }
 
@@ -455,7 +537,8 @@ function afterMove() {
   record.moves = [...game.moves];
   hint = null;
   hintAsk += 1;
-  message = null;
+  notTouching = false;
+  dealState = "";
   row = "normal";
   const status = game.status;
   if (status !== "playing") {
@@ -471,7 +554,7 @@ function afterMove() {
 }
 
 function canTap() {
-  return screen === "game" && inProgress() && (row === "normal" || row === "hint-lost" || row === "more");
+  return screen === "game" && inProgress() && (row === "normal" || row === "hint-lost");
 }
 
 function tapSlot(slot) {
@@ -482,7 +565,8 @@ function tapSlot(slot) {
     hint = null;
     hintAsk += 1;
     row = "normal";
-    message = { key: "not-touching", text: fill(GAME.notTouching, { card: cardName(game.layout.peak[slot]), open: cardName(game.wasteCard) }) };
+    notTouching = true;
+    shake(slots[slot]);
     render();
     return;
   }
@@ -495,7 +579,7 @@ function tapStock() {
   if (!canTap()) return;
   const { game } = current;
   if (game.stockLeft === 0) return;
-  fly(ui.stock, game.nextStockCard);
+  fly(ui.stock.querySelector(".stock-top") ?? ui.stock, game.nextStockCard);
   game.apply(TURN);
   afterMove();
 }
@@ -555,7 +639,7 @@ async function askHint() {
   if (!inProgress() || hint?.kind === "looking") return;
   current.record.hints += 1;
   save();
-  message = null;
+  notTouching = false;
   row = "normal";
   hint = { kind: "looking" };
   hintAsk += 1;
@@ -573,6 +657,8 @@ async function askHint() {
   } else {
     hint = { kind: "none" };
   }
+  // a hint that shows a move closes the bar, so the ring is in plain view
+  if (hint.kind === "slot" || hint.kind === "stock") toolsOpen = false;
   render();
 }
 
@@ -582,8 +668,9 @@ function startDeal(n, fromList) {
   current = { record: newGameRecord(n, newGameId(), fromList), game: Game.fromDeal(n) };
   hint = null;
   hintAsk += 1;
-  message = null;
+  notTouching = false;
   row = "normal";
+  toolsOpen = false;
   screen = "game";
   save();
   render();
@@ -612,10 +699,10 @@ async function newDeal() {
   if (ticket !== dealTicket) return; // cancelled meanwhile: nothing changes
   dealing = false;
   if (!ready) {
-    // nothing is dealt: the game in progress (if any) is kept, and the start screen says why
+    // nothing is dealt: the game in progress (if any) is kept, and the game says why, in the tools bar
+    // on the game screen or the finished screen, and on the start screen when Play was pressed there
     dealState = "failed";
-    row = hint?.kind === "lost" ? "hint-lost" : "normal";
-    screen = "start";
+    row = screen === "finished" ? "finished" : hint?.kind === "lost" ? "hint-lost" : "normal";
     render();
     return;
   }
@@ -633,7 +720,7 @@ function giveUp() {
   current.record.result = "gave-up";
   hint = null;
   hintAsk += 1;
-  message = null;
+  notTouching = false;
   save();
   countIfFinished();
   screen = "finished";
@@ -663,7 +750,7 @@ ui.play.addEventListener("click", () => {
   if (inProgress()) {
     dealState = ""; // a failed list's words go; Try again is only for a start with no game in progress
     screen = "game";
-    // the More row and confirms close on leaving; a "cannot be won" hint comes back with its row
+    // confirms close on leaving; a "cannot be won" hint comes back with its row
     row = hint?.kind === "lost" ? "hint-lost" : "normal";
     render();
   } else newDeal();
@@ -671,13 +758,6 @@ ui.play.addEventListener("click", () => {
 ui.dealRetry.addEventListener("click", () => {
   if (!inProgress()) newDeal(); // Try again never gives up a game in progress
 });
-ui.panelScroll.addEventListener("scroll", updateMore);
-if (typeof ResizeObserver === "function") {
-  const watch = new ResizeObserver(updateMore);
-  watch.observe(ui.status);
-  watch.observe(ui.info);
-  watch.observe(ui.panelScroll);
-}
 ui.openStats.addEventListener("click", () => openStats("start"));
 ui.winnableOnly.addEventListener("change", () => {
   cancelWaitingDeal();
@@ -689,13 +769,26 @@ ui.updateUse.addEventListener("click", () => {
   if (screen === "start" && updates.useNow()) render();
 });
 ui.stock.addEventListener("click", tapStock);
+ui.toolsTab.addEventListener("click", () => {
+  if (barOpen()) {
+    // closing the bar answers a question with "no": a confirm or a waiting deal is dropped
+    cancelWaitingDeal();
+    if (row === "confirm-give-up" || row === "confirm-new-deal") row = "normal";
+    if (row === "hint-lost") row = "normal";
+    if (hint?.kind === "lost" || hint?.kind === "none") hint = null;
+    dealState = "";
+    toolsOpen = false;
+  } else {
+    toolsOpen = true;
+  }
+  render();
+});
+window.matchMedia?.(SIDEWAYS).addEventListener?.("change", () => {
+  if (screen === "game" || screen === "finished") render();
+});
 const b = ui.buttons;
 b.undo.addEventListener("click", undo);
 b.hint.addEventListener("click", askHint);
-b.more.addEventListener("click", () => {
-  row = "more";
-  render();
-});
 b.closeMore.addEventListener("click", () => {
   row = "normal";
   if (hint?.kind === "lost") hint = null;
@@ -711,14 +804,17 @@ b.newDeal.addEventListener("click", () => {
   row = "confirm-new-deal";
   hint = null;
   hintAsk += 1;
+  dealState = "";
   render();
 });
 b.confirmNo.addEventListener("click", () => {
   cancelWaitingDeal();
   row = "normal";
+  toolsOpen = false;
   render();
 });
 b.confirmYes.addEventListener("click", () => {
+  toolsOpen = false;
   if (row === "confirm-give-up") giveUp();
   else if (row === "confirm-new-deal") newDeal();
 });
