@@ -13,7 +13,7 @@ import { PUBLIC_DIR } from "../../scripts/build-sw.mjs";
 import { Game } from "../../public/js/rules.js";
 import { dealPosition, solve } from "../../public/js/solver.js";
 import { scoreOf, scoreSteps } from "../../public/js/score.js";
-import { boardDeal } from "../../public/js/levels.js";
+import { BACKS, backFile, boardDeal } from "../../public/js/levels.js";
 import { RELEASE } from "../../public/js/version.js";
 import { versionLine } from "../../public/js/version-line.js";
 import { DEAL6_LINE, GAME_KEY, PREFS_KEY, SCORE_KEY, STATS_KEY, openWith, playMoves, record, table } from "./helpers.mjs";
@@ -102,6 +102,12 @@ test("C10 update (Phase 5): from Version 4 to Version 5 through \"Use it now\"; 
     await expect(page.locator("#version-line")).toHaveCount(1);
     await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
     await expect(page.locator("body")).toHaveAttribute("data-kind", "level");
+    // the 16 card backs are in the cache too, for when one is chosen
+    const backs = await page.evaluate(async (files) => Promise.all(files.map(async (f) => {
+      const r = await fetch(f);
+      return [r.status, r.headers.get("content-type")];
+    })), BACKS.slice(1).map(backFile));
+    expect(backs).toEqual(Array(16).fill([200, "image/svg+xml"]));
     const line = solve(dealPosition(boardDeal(3, 1, 1))).line;
     await playMoves(page, line);
     await expect(table(page)).toHaveAttribute("data-state", "won");

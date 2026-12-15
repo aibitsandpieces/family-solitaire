@@ -296,12 +296,12 @@ test("C5 stores (Phase 5): the style store is read tolerantly: unknown values sh
 
 // A layout where every peak card can be played in one streak: the bottom row first, then each row
 // above, each card one rank above the one before (the waste starts with an ace of clubs).
-function oneStreakLayout() {
+function oneStreakLayout(tops = [0, 1, 2]) {
   const order = [];
   for (let s = 18; s < 28; s += 1) order.push(s);
   for (let s = 9; s < 18; s += 1) order.push(s);
   for (let s = 3; s < 9; s += 1) order.push(s);
-  order.push(0, 1, 2);
+  order.push(...tops);
   const used = new Set([0]);
   const peak = Array(28);
   order.forEach((slot, k) => {
@@ -336,7 +336,12 @@ test("Addendum 1 scoring (Phase 5): the k-th card of a streak scores 100 + 200 x
   // a turn ends the streak: the next card scores 100 again; no bonus for stock cards left at a win
   const broken = scoreSteps(layout, [18, 19, TURN, 20]); // the 2, the 3, a turn (a 3), the 4
   assert.deepEqual(broken, [100, 400, 400, 500]);
-  // peaks score by the order cleared, not by which peak: deal 6's line clears 0, then 1, then 2
+  // peaks score by the order cleared, not by which peak: the right peak first, then the left, then the middle
+  const other = oneStreakLayout([2, 0, 1]);
+  const late = scoreSteps(other.layout, other.order);
+  assert.deepEqual(late.slice(-3).map((t, i) => t - late.at(-4 + i)), [100 + 200 * 25 + 500, 100 + 200 * 26 + 1000, 100 + 200 * 27 + 5000]);
+  assert.equal(late.at(-1), 84_900);
+  // and deal 6's line clears 0, then 1, then 2
   const line = solve(dealPosition(6)).line;
   const six = scoreSteps(Game.fromDeal(6).layout, line);
   const tops = line.map((m, i) => [m, six[i] - (i ? six[i - 1] : 0)]).filter(([m]) => m === 0 || m === 1 || m === 2);
