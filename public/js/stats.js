@@ -56,3 +56,53 @@ export function addGame(stats, record) {
 export function winPercent(group) {
   return group.played === 0 ? null : Math.round((100 * group.won) / group.played);
 }
+
+// ---- The score store (Phase 2), family-solitaire:score ----
+// { version: 1, xp, free: { bestScore, scoreTotal, scored }, counted }: the total XP (every point
+// scored in a finished game, all groups together), and for free play the best score in one game, the
+// total and the number of games scored (for the average). Never trimmed. counted holds the ids of the
+// last COUNTED_KEPT games added, oldest first, so a reload, or the same game finished in two clients
+// (two tabs, or a tab and the installed app), never adds a game twice while it is among them. A game
+// that a Version 1 page counted in the statistics is still added here when this version counts it.
+// Missing: everything at 0 (games played before Version 2 kept no score). Corrupt: it starts again.
+
+export const COUNTED_KEPT = 20;
+const isGameId = (id) => typeof id === "string" && /^[0-9a-f]{8}$/.test(id);
+
+export function emptyScoreGroup() {
+  return { bestScore: null, scoreTotal: 0, scored: 0 };
+}
+
+export function emptyScores() {
+  return { version: 1, xp: 0, free: emptyScoreGroup(), counted: [] };
+}
+
+function checkScoreGroup(g) {
+  if (!keysAre(g, ["bestScore", "scoreTotal", "scored"])) return null;
+  if (!isCount(g.scoreTotal) || !isCount(g.scored)) return null;
+  if (g.scored === 0 ? g.bestScore !== null || g.scoreTotal !== 0 : !(isCount(g.bestScore) && g.bestScore <= g.scoreTotal)) return null;
+  return { bestScore: g.bestScore, scoreTotal: g.scoreTotal, scored: g.scored };
+}
+
+export function checkScores(data) {
+  if (!keysAre(data, ["version", "xp", "free", "counted"]) || data.version !== 1 || !isCount(data.xp)) return null;
+  const c = data.counted;
+  if (!Array.isArray(c) || c.length > COUNTED_KEPT || !c.every(isGameId) || new Set(c).size !== c.length) return null;
+  const free = checkScoreGroup(data.free);
+  if (!free || data.xp < free.scoreTotal) return null; // XP is every group's points together
+  return { version: 1, xp: data.xp, free, counted: [...c] };
+}
+
+// Returns the score store with this finished game's score added, or the same object if it was already
+// added (or does not count).
+export function addScore(scores, record, score) {
+  if (!counts(record) || scores.counted.includes(record.id)) return scores;
+  const g = scores.free;
+  const free = { bestScore: g.bestScore === null ? score : Math.max(g.bestScore, score), scoreTotal: g.scoreTotal + score, scored: g.scored + 1 };
+  return { version: 1, xp: scores.xp + score, free, counted: [...scores.counted, record.id].slice(-COUNTED_KEPT) };
+}
+
+// Average score of the games scored, a whole number, or null with none.
+export function averageScore(group) {
+  return group.scored === 0 ? null : Math.round(group.scoreTotal / group.scored);
+}

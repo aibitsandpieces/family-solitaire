@@ -1,0 +1,215 @@
+Phase 2 test output after the re-check fixes, 2026-12-15T02:52:47Z, branch phase-2 at 8824e12
+
+$ npm run test:unit
+ok 1 - C8 headers: vercel.json serves /sw.js with no caching and keeps the vendored files immutable
+ok 2 - C8 headers: the local server's rules (read from vercel.json) give the same answer for every kind of file
+ok 3 - C8 headers: real responses from the local server
+ok 4 - C8 serve: startServer({ dir }) serves another folder, switchable per request, and still nothing outside it
+ok 5 - C8 headers: the Content Security Policy allows scripts, workers, styles, fonts and images from this site only, with no inline code, no wasm and no framing; nosniff, no referrer
+ok 6 - C7 manifest: name "Family solitaire", start address, standalone display, portrait, the look's colours
+ok 7 - C7 manifest: icons of 192 and 512 px for any use and for masking, each a PNG that exists at that size
+ok 8 - C7 manifest: the pages link it and the tab icon; the bar colour matches
+ok 9 - C8 manifest words: they are the templates file's APP words and the page's title, in the house style
+ok 10 - C5 icons: drawn from the committed SVGs (made-from.json matches them), shapes of our own, referring only to their own gradient and filter
+ok 11 - C5 icons: our cards on the felt; the maskable icon is full-bleed and keeps the cards inside the central safe zone
+ok 12 - C7 service worker: the committed sw.js is up to date with public/ (run npm run sw after changing any file)
+ok 13 - C7 service worker: the list is every file under public/ except sw.js itself, each with its SHA-256
+ok 14 - C7 service worker: every file the pages refer to (HTML, the manifest's icons, JS imports, the solver's Worker, fetched data, CSS) is in the list
+ok 15 - C7 service worker: the version changes whenever any kept file changes, and when the worker's own code changes; not otherwise
+ok 16 - C7 worker rules: install keeps every file after checking its hash; vendored files may come from the browser's own copy, the rest are asked of the server; no skipWaiting
+ok 17 - C7 worker rules: a file that does not match is asked for once more straight from the server; if it still does not match the install fails
+ok 18 - C7 worker rules: activate removes only this game's caches of other versions, then looks after the open pages
+ok 19 - C7 worker rules: a new version takes over only on the game's "use-now" message
+ok 20 - C7 worker rules: listed same-site files come from the cache (the page for the start address too); anything else is left to the network
+ok 21 - C7 worker rules: a listed file missing from the cache is fetched from the network
+ok 22 - C7 service worker: the generated block holds only the version and the list
+ok 23 - C7 worker rules: an install whose cache was deleted while it was being filled (an older version taking over) fails, so it is tried again
+ok 24 - C7 worker rules: a listed file missing from the cache is fetched, checked and kept again; one that does not match is used but not kept
+ok 25 - C7 worker rules: a redirected answer is never kept, even with the right content
+ok 26 - C7 service worker: hidden files are never listed, and public/ holds none
+ok 27 - C7 updates: registers the worker at the root with the HTTP cache bypassed; a refused registration is silent
+ok 28 - C7 updates: a new version is reported once it has installed, only when an old one is in charge (not on the first install)
+ok 29 - C7 updates: "Use it now" tells the waiting version to take over, marks the next start for the start screen, and reloads only when the new version is in charge
+ok 30 - C7 updates: when the new version takes over late, after the player started a game or opened something, the page is not loaded again and no mark is left
+ok 31 - C7 updates: a version asked to take over but replaced by a newer one before it did is forgotten, and the newer one is offered
+ok 32 - C7 updates: a change of version this page did not ask for (another tab) never reloads it
+ok 33 - C7 updates: at the start of the app a waiting version is used at once only if the game allows it, and then opens on the start screen (fresh review 13)
+ok 34 - C7 updates: nothing is registered or switched until the page's first requests are done (Chrome can hold a new version back while the old one still serves files)
+ok 35 - C7 updates: coming back into view checks for a new version at most once an hour
+ok 36 - C7 updates: the browser is asked to keep the files and saved data only in the installed app
+ok 37 - C7 updates: the start-screen mark is read once and removed
+ok 38 - C7 updates: the page side and the worker never touch localStorage
+ok 39 - C7 updates: the new code holds no words of its own; the offer's words come from the templates file and are set with textContent
+ok 40 - C8 workflows: every action is pinned to a full commit SHA with its version in a comment
+ok 41 - C2 workflows: CI runs the unit and browser tests, the full deal list check, and gitleaks (pinned, checksum checked)
+ok 42 - C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves during a game and deletes or changes nothing
+ok 43 - C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves after a finished game and deletes or changes nothing
+ok 44 - C2 deals: the same number always gives the same 52 cards (fixed snapshots of deals 1 and 1,000,000)
+ok 45 - C2 deals: deal numbers are whole numbers from 1 to 1,000,000; anything else is refused
+ok 46 - C2 solver: the fixture deals get exactly the same answer, line and step count on every run
+ok 47 - C2 solver: the unwinnable fixture deals are proved lost, and an independent search over the rules agrees, state for state
+ok 48 - C2 solver: with too small a limit it says "unknown", never won or lost
+ok 49 - C2 easy rule: proved winnable and the seeded player wins at least 100 of 200 games
+ok 50 - C2 deal list: public/data/deals.json is the committed format: 5,000 easy deal numbers, ascending, with its rule
+ok 51 - C2 deal list: a sample of 100 listed deals (every 50th) is solved again: each is won, its line replays to a win through the rules, and it passes the easy rule
+ok 52 - C8 fonts: the vendored font files match the pinned Fontsource packages exactly, with their OFL licence
+ok 53 - C8 fonts: the stylesheet loads only the vendored woff2 files, never another site
+ok 54 - C8 licences: the Licences page lists both fonts with their licence, and this game's own licence and source
+ok 55 - C3 hints: from every position the answer is a move after which a win is proved, or a proved loss; the brute-force search agrees
+ok 56 - C4 contrast (Phase 2): the felt's lightest point is the felt the gradient starts from
+ok 57 - C4 contrast (Phase 2): every white or pale word and mark is at least 4.5:1 against what is under it
+ok 58 - C6 guide (Phase 2): the owner's guide screenshot is not in the repo, under any name
+ok 59 - C6 guide (Phase 2): the only pictures are our icons (made from our own SVGs) and our own screenshots
+ok 60 - C4 contrast (fix round 8): the keyboard's focus on a card or a pile is white with a dark edge each side, as the hint's ring
+ok 61 - C1 shape (fix round 16): the felt's height leaves out the room a phone drawn edge to edge keeps at the bottom
+ok 62 - C8 names: no shipped file uses Microsoft's names or its solitaire feature names
+ok 63 - C8 names: nor do the icons' sources or the README
+ok 64 - C8 names: the banned list catches each name
+ok 65 - C9 version: the release number is a whole number of 1 or more and the date is a real date; this is Version 2 (Phase 2)
+ok 66 - C9 version: the line reads "Version 1, 14 December 2026" from the templates' words, for any date
+ok 67 - C9 version: one source; the number is written nowhere else in the shipped code
+ok 68 - C7 update: a waiting version answers with the release number its own files say
+ok 69 - C7 worker: a checked file that cannot be kept (no room) is still served, offline afterwards too while it stays open
+ok 70 - C7 update: with its number known, a waiting version is offered as "Version {n} is ready."; until it answers it is not offered
+ok 71 - C7 update: no answer, a number that is not whole, or one not above this version's: the plain "A new version is ready."
+ok 72 - C7 update: the question to the worker gives up after 2 seconds, so the offer comes anyway
+ok 73 - C7 updates: after a start switch, the page still registers and keeps watching, so a switch Chrome holds back is not the end
+ok 74 - C1 shape: the cover table, worked out again from where each slot is drawn, is exactly COVERED_BY
+ok 75 - C2 solver: a limit above half the size of its set of states (or not a whole number) is refused
+ok 76 - C4 saving: new games are saved as version 2 with fromList; version 1 and version 2 saves both load as they were saved
+ok 77 - C8 licences: the project's own licence is shipped with the game (readable offline) and the Licences page links to it
+ok 78 - C1 rules: at the start only the bottom row (slots 18 to 27) is face up
+ok 79 - C1 rules: the shape: each card above the bottom row is covered by the two cards that overlap it
+ok 80 - C1 rules: a face-up card one rank higher or lower than the open card can be played; others cannot
+ok 81 - C1 rules: the king and the ace go round: K on A and A on K are allowed, Q on A and 2 on K are not
+ok 82 - C1 rules: a face-down card cannot be played even when its rank fits; it turns face up when both covering cards are gone
+ok 83 - C1 rules: tapping the stock turns its next card onto the waste; nothing to turn once it is empty
+ok 84 - C1 rules: "No more moves": the stock is empty and nothing can be played; no move is accepted after
+ok 85 - C1 rules: won when all 28 peak cards are cleared, on a real deal's winning line
+ok 86 - C1 rules: undo takes back exactly the last move, a play or a turn
+ok 87 - C1 rules: a game built from a list of moves refuses an illegal one; moves are slot numbers or "s"
+ok 88 - C2 score: the rule's numbers
+ok 89 - C2 score: a scripted game gives exactly the expected score after every move (runs, a turn ending the run, peak tops, the win)
+ok 90 - C2 score: undo takes back exactly the points of the move it takes back
+ok 91 - C2 score: saves of versions 1 and 2 load as they were and their score comes from their moves; new games stay version 2, with no score saved (fix round 5)
+ok 92 - C5 statistics: scripted games give the right numbers
+ok 93 - C5 statistics: the same game is never counted twice; a game with no moves or still going is not counted
+ok 94 - C5 statistics: fewest moves keeps the smallest win; win percentage is a whole number
+ok 95 - C5 statistics: the store is checked field by field; impossible numbers are refused
+ok 96 - C3 XP (Phase 2): each finished game's score is added once to the score store, with the best and the average score; the store is checked field by field
+ok 97 - C3 XP (re-check R2): a game finished in two clients adds its score to the XP once
+ok 98 - C4 saving: the committed version 1 save loads exactly, with its undo and hint counts (every later version must keep this)
+ok 99 - C4 saving: save and load give back exactly the same game
+ok 100 - C4 saving: anything corrupt or unknown is thrown away and the game starts fresh
+ok 101 - C4 saving: a finished game is kept with its result; the result must match the moves
+ok 102 - C4 saving: settings: winnable deals only is on by default; a bad value is thrown away
+ok 103 - C4 saving: a full or blocked storage never stops the game
+ok 104 - C4 saving: game ids are 8 lower-case hex characters
+ok 105 - C8 words: the house style: no em or en dashes, UK spelling, short plain sentences, no banned names, no timers or streaks
+ok 106 - C8 words: the exact sentences agreed at the clarify gate
+ok 107 - C8 words: no other shipped code holds words of its own
+ok 108 - C8 words: the page holds no visible words; everything is set from words.js (its title matches)
+ok 109 - C8 words: text is set with textContent, never as HTML
+# tests 109
+# pass 109
+# fail 0
+
+$ npm run test:browser
+> family-solitaire@0.0.0 test:browser
+> playwright test --reporter=list
+Running 83 tests using 2 workers
+  ✓   2 [game] › test/browser/game.spec.mjs:12:1 › C1 game: the start screen; Play deals the first listed deal, which says it can be won; only the bottom row is face up (621ms)
+  ✓   3 [game] › test/browser/game.spec.mjs:40:1 › C1 game: a legal play clears the card and makes it the open card; a card turns face up when both covering cards are gone; the stock turns its next card (576ms)
+  ✓   4 [game] › test/browser/game.spec.mjs:58:1 › C1 game: tapping a card that does not fit gives a short shake and changes nothing (Phase 2: no words); a face-down card does nothing (452ms)
+  ✓   5 [game] › test/browser/game.spec.mjs:70:1 › C1 game: undo takes back one move at a time and is counted; it is off with no moves (737ms)
+  ✓   1 [game] › test/browser/hint.spec.mjs:15:1 › C3 hint: on positions of real deals the hint is a legal move after which the deal is proved winnable (2.7s)
+  ✓   6 [game] › test/browser/game.spec.mjs:83:1 › C1 game: clearing all 28 cards wins; the finished screen keeps the table and says so in plain words (357ms)
+  ✓   8 [game] › test/browser/game.spec.mjs:97:1 › C1 game: with the stock empty and nothing to play, the game ends with "No more moves" (389ms)
+  ✓   7 [game] › test/browser/hint.spec.mjs:44:1 › C3 hint: when the deal cannot be won from here it says so exactly, with Undo and New deal (910ms)
+  ✓   9 [game] › test/browser/game.spec.mjs:109:1 › C4 game: Give up needs a confirm tap; Keep playing changes nothing; it is off before the first move (1.5s)
+  ✓  10 [game] › test/browser/hint.spec.mjs:61:1 › C3 hint: when the solver cannot decide, or its worker fails or never answers, the hint says only "No hint found." (1.7s)
+  ✓  12 [game] › test/browser/hint.spec.mjs:90:1 › C3 hint: a move made while the hint is being worked out cancels it; the late answer is never shown (605ms)
+  ✓  11 [game] › test/browser/game.spec.mjs:127:1 › C4 game: New deal mid-game needs a confirm tap and then deals the next listed deal (1.9s)
+  ✓  14 [game] › test/browser/game.spec.mjs:146:1 › C2 game: with "Winnable deals only" off, new deals come from every deal number and make no claim (385ms)
+  ✓  13 [game] › test/browser/hint.spec.mjs:120:1 › C3 hint (fresh review 9): after "This deal cannot be won from here.", Back and then Continue show the same message and row (1.0s)
+  ✓  15 [game] › test/browser/game.spec.mjs:159:1 › C1 game: a played card moves to the waste in under 200 ms; with reduced motion it does not move at all (661ms)
+  ✓  16 [game] › test/browser/hint.spec.mjs:140:1 › C3 hint (fresh review 6): the hint's worker is made when a game opens, before any hint is asked for (830ms)
+  ✓  17 [game] › test/browser/phase-2-fixes.spec.mjs:13:1 › C4 deals (fix round 1): after the list fails, Give up still shows its question (770ms)
+  ✓  19 [game] › test/browser/phase-2-fixes.spec.mjs:25:1 › C3 hint (fix round 1): after the list fails, a hint in a lost position says the deal cannot be won from here (978ms)
+  ✓  20 [game] › test/browser/phase-2-fixes.spec.mjs:40:1 › C4 deals (fix round 2): New deal on the finished screen with no list goes to the start screen, which says why with Try again; the finished game is kept (423ms)
+  ✓  21 [game] › test/browser/phase-2-fixes.spec.mjs:56:3 › C3 header (fix round 3) at 320 px wide: 9,999,999 XP and a score of 5,510 show whole, with nothing cut or past the screen (375ms)
+  ✓  22 [game] › test/browser/phase-2-fixes.spec.mjs:56:3 › C3 header (fix round 3) at 360 px wide: 9,999,999 XP and a score of 5,510 show whole, with nothing cut or past the screen (373ms)
+  ✓  23 [game] › test/browser/phase-2-fixes.spec.mjs:56:3 › C3 header (fix round 3) at 390 px wide: 9,999,999 XP and a score of 5,510 show whole, with nothing cut or past the screen (386ms)
+  ✓  24 [game] › test/browser/phase-2-fixes.spec.mjs:56:3 › C3 header (fix round 3) at 412 px wide: 9,999,999 XP and a score of 5,510 show whole, with nothing cut or past the screen (340ms)
+  ✓  25 [game] › test/browser/phase-2-fixes.spec.mjs:86:1 › C6 look (fix round 6): the message line is read out politely (260ms)
+  ✓  18 [game] › test/browser/phase-2.spec.mjs:19:1 › C2 score (Phase 2): the header shows the exact score after every move of a whole game, an undo takes it back, and a reload keeps it (4.0s)
+  ✓  26 [game] › test/browser/phase-2-fixes.spec.mjs:91:1 › C6 shake (fix round 7): with reduced motion a card that does not fit gets a dark outline for about 300 ms, nothing moves and nothing is announced (482ms)
+  ✓  27 [game] › test/browser/phase-2.spec.mjs:53:1 › C2 score (Phase 2): version 1 and version 2 saves load with their score worked out from the moves (499ms)
+  ✓  29 [game] › test/browser/phase-2.spec.mjs:62:1 › C3 XP (Phase 2): the header shows the XP on every screen with a header, a won game adds its score once, and a reload adds nothing (854ms)
+  ✓  28 [game] › test/browser/phase-2-fixes.spec.mjs:115:1 › C3 hint (fix round 10): closing the bar while the hint is being worked out cancels the hint; its late answer is never shown (1.3s)
+  ✓  31 [game] › test/browser/phase-2-fixes.spec.mjs:152:1 › C5 statistics (fix round 15): under the score rows a plain line says XP and scores are counted from Version 2 on (258ms)
+  ✓  32 [game] › test/browser/phase-2-fixes.spec.mjs:174:1 › C4 deals (re-check R1): while a new deal waits for the list, the finished screen's Statistics is off; the deal goes on when the list comes (326ms)
+  ✓  30 [game] › test/browser/phase-2.spec.mjs:93:1 › C1 tools bar (Phase 2): closed at the start and out of reach, the tab opens and closes it, and no card or pile moves (860ms)
+  ✓  33 [game] › test/browser/phase-2-fixes.spec.mjs:187:1 › C4 deals (re-check R1): opening Statistics while a deal waits for the list drops the deal; nothing is dealt when the list comes (485ms)
+  ✓  34 [game] › test/browser/phase-2.spec.mjs:126:1 › C6 shake (Phase 2, the owner's change): a card that does not fit shakes for 150 ms, with no words, and stays where it is (530ms)
+  ✓  36 [game] › test/browser/phase-2.spec.mjs:143:1 › C6 shake (Phase 2): with reduced motion there is no shake (372ms)
+  ✓  35 [game] › test/browser/review-fixes.spec.mjs:12:1 › C2 deals (fresh review 2): when the list of winnable deals cannot be loaded, nothing is dealt and the start screen says so; Try again deals once it can (1.2s)
+  ✓  38 [game] › test/browser/review-fixes.spec.mjs:49:1 › C2 deals (fresh review 4): two quick taps on Play while the list is on its way deal one deal; the next deal is the next in the list (275ms)
+  ✓  39 [game] › test/browser/review-fixes.spec.mjs:70:1 › C2 deals (fresh review 4): a list that never comes is given up after 10 seconds of visible time, with the plain message (289ms)
+  ✓  37 [game] › test/browser/saving.spec.mjs:23:1 › C4 saving: a game reloaded mid-way is exactly as it was, undo and hint counts included (1.5s)
+  ✓  40 [game] › test/browser/review-fixes.spec.mjs:84:1 › C6 look (fresh review 3): no pull-to-refresh: overscroll is off on the page and on everything that scrolls (253ms)
+  ✓  41 [game] › test/browser/saving.spec.mjs:38:1 › C4 saving: the committed version 1 save loads as it was saved (293ms)
+  ✓  43 [game] › test/browser/saving.spec.mjs:47:1 › C4 saving: a corrupt or unknown save is thrown away and a fresh start is shown (646ms)
+  ✓  42 [game] › test/browser/review-fixes.spec.mjs:93:1 › C5 statistics (fresh review 5): a game counted in another tab is never overwritten by this tab's older numbers (1.0s)
+  ✓  44 [game] › test/browser/saving.spec.mjs:56:1 › C4 saving: the back arrow keeps the game; the start screen then says Continue and goes back to it (571ms)
+  ✓  45 [game] › test/browser/review-fixes.spec.mjs:114:1 › C2 deals (fresh review 8): "This deal can be won." only for a deal picked from the list, even when another way gives a listed number (753ms)
+  ✓  46 [game] › test/browser/saving.spec.mjs:67:1 › C4 saving: a finished game reloads on its finished screen with the final table (312ms)
+  ✓  47 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 412x915: every message fits in the bar's line, whole, without moving anything (925ms)
+  ✓  49 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 390x844: every message fits in the bar's line, whole, without moving anything (891ms)
+  ✓  50 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 360x740: every message fits in the bar's line, whole, without moving anything (735ms)
+  ✓  51 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 360x640: every message fits in the bar's line, whole, without moving anything (795ms)
+  ✓  48 [game] › test/browser/saving.spec.mjs:80:1 › C5 statistics: scripted games (a clean win, a win with a hint, a win with an undo, a loss, a give-up and a deal left by New deal) are counted right, and a reload never counts one twice (3.5s)
+  ✓  53 [game] › test/browser/saving.spec.mjs:133:1 › C5 statistics: a game that ended just before the page closed (saved as finished, not yet counted) is counted once on the next start (431ms)
+  ✓  52 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 360x500: every message fits in the bar's line, whole, without moving anything (881ms)
+  ✓  55 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 320x568: every message fits in the bar's line, whole, without moving anything (860ms)
+  ✓  56 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 412x430: every message fits in the bar's line, whole, without moving anything (851ms)
+  ✓  57 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 360x450: every message fits in the bar's line, whole, without moving anything (796ms)
+  ✓  58 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 412x400: every message fits in the bar's line, whole, without moving anything (805ms)
+  ✓  54 [game] › test/browser/security.spec.mjs:6:1 › C8 security: a whole game, a hint, statistics and the Licences page: no policy violation, no request to another site, the headers on every page (3.8s)
+  ✓  59 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 915x412: every message fits in the bar's line, whole, without moving anything (596ms)
+  ✓  61 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 800x360: every message fits in the bar's line, whole, without moving anything (640ms)
+  ✓  62 [game] › test/browser/review-fixes.spec.mjs:169:3 › C6 tools bar (Phase 2) at 1280x800: every message fits in the bar's line, whole, without moving anything (792ms)
+  ✓  63 [game] › test/browser/review-fixes.spec.mjs:181:1 › C6 table (fresh review 1): on short and sideways screens a peak card is never below 32 by 45 and the table stays on screen (1.0s)
+  ✓  64 [game] › test/browser/review-fixes.spec.mjs:208:1 › C4 deals (second fix round, A): Keep playing cancels a New deal that waits for the list; when the list comes, the same deal goes on and nothing is counted (1.3s)
+  ✓  65 [game] › test/browser/review-fixes.spec.mjs:239:1 › C4 deals (second fix round, A): after the list fails, Try again is never offered beside a game in progress, so it can never give the game up (828ms)
+  ✓  66 [game] › test/browser/review-fixes.spec.mjs:261:3 › C5 statistics (second fix round, D): with storage full, games are still counted for the session (1.2s)
+card size at 412x915: peak 38x57, stock box 126x57
+  ✓  60 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 412x915: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (6.2s)
+  ✓  67 [game] › test/browser/review-fixes.spec.mjs:261:3 › C5 statistics (second fix round, D): with storage blocked, games are still counted for the session (1.2s)
+  ✓  69 [game] › test/browser/version.spec.mjs:8:1 › C9 version: the start screen and the Statistics screen show the same version line from version.js (229ms)
+card size at 390x844: peak 35x53, stock box 123x53
+  ✓  68 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 390x844: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (5.5s)
+card size at 360x740: peak 32x48, stock box 98x48
+  ✓  70 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 360x740: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (5.6s)
+card size at 360x640: peak 32x48, stock box 98x48
+  ✓  71 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (5.7s)
+card size at 915x412: peak 52x78, stock box 162x78
+  ✓  72 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 915x412: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (4.0s)
+card size at 800x360: peak 42x63, stock box 130x63
+  ✓  73 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 800x360: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (3.8s)
+card size at 1280x800: peak 71x107, stock box 225x107
+  ✓  74 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 1280x800: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (5.6s)
+card size at 360x500: peak 32x48, stock box 98x48
+  ✓  75 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 360x500: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (5.4s)
+card size at 412x430: peak 38x57, stock box 126x57
+  ✓  76 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 412x430: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (5.4s)
+card size at 360x450: peak 32x48, stock box 98x48
+  ✓  77 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 360x450: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (5.4s)
+card size at 412x400: peak 33x50, stock box 99x50
+  ✓  78 [game] › test/browser/table-shape.spec.mjs:120:3 › C6 table shape at 412x400: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough (5.3s)
+  ✓  80 [offline app] › test/browser/z-offline-play.spec.mjs:9:1 › C7 offline: after one visit the game, a hint (its worker), a whole won deal, the statistics and the Licences page all work with no network (3.6s)
+  ✓  79 [offline app] › test/browser/z-offline-update.spec.mjs:50:1 › C7 update: a new version found mid-game waits, unseen, through the game; on the start screen "Version 3 is ready." and "Use it now" bring it in, and the game in progress and every saved thing are kept (4.9s)
+  ✓  82 [offline app] › test/browser/z-offline-update.spec.mjs:101:1 › C7 update: when the app starts again on the start screen with no game in progress, a waiting version is used at once (2.7s)
+  ✓  81 [offline app] › test/browser/z-offline-v1.spec.mjs:34:1 › C7 update (Phase 2): from Version 1 to Version 2 through "Use it now"; the game in progress goes on with its score, the old statistics keep their numbers with XP 0, and Version 2 then plays offline (4.3s)
+  ✓  83 [offline app] › test/browser/z-offline-update.spec.mjs:119:1 › C7 update: with a game in progress a new version is not used when the page loads again; once the app is closed and opened, the saved game goes on in the new version (4.0s)
+  83 passed (1.6m)

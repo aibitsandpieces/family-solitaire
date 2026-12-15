@@ -1,0 +1,23 @@
+Phase 2 re-check fail-first run, 2026-12-15T02:52:27.185Z, 4 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## R1 the finished screen's Statistics stays on while a deal waits
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "Statistics is off" (exit 1)
+     - C4 deals (re-check R1): while a new deal waits for the list, the finished screen's Statistics is off; the deal goes on when the list comes
+## R1 opening Statistics leaves the waiting deal
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "drops the deal" (exit 1)
+     - C4 deals (re-check R1): opening Statistics while a deal waits for the list drops the deal; nothing is dealt when the list comes
+## R2 the score store remembers only the last game
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C3 XP (Phase 2): each finished game's score is added once to the score store, with the best and the average score; the store is checked field by field
+     - C3 XP (re-check R2): a game finished in two clients adds its score to the XP once
+## R2 the guard looks only at the last id
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C3 XP (re-check R2): a game finished in two clients adds its score to the XP once
+
+Every mutation was caught by the tests named for it.

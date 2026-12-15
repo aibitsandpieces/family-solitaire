@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Family solitaire</title>
-  <meta name="theme-color" content="#f4efe6">
+  <meta name="theme-color" content="#17431f">
   <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="preload" href="vendor/inter@5.3.1/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -15,13 +15,18 @@
 <body data-screen="start">
   <!-- Every word on this page is set from js/words.js. -->
   <main class="layout">
-    <header class="head">
-      <button type="button" id="back" class="icon-button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <div class="head-titles">
-        <h1 id="head-title" class="head-title"></h1>
-        <p id="head-sub" class="head-sub"></p>
+    <header class="strip">
+      <div class="strip-in">
+        <button type="button" id="back" class="square-button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></button>
+        <p id="xp" class="pill" data-xp="0"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg><span id="xp-text"></span></p>
+        <p id="score" class="score" data-score="0"></p>
       </div>
     </header>
+    <div class="subline">
+      <h1 id="head-title" class="head-title"></h1>
+      <p id="head-sub" class="head-sub"></p>
+      <p id="cards-left" class="cards-left"></p>
+    </div>
 
     <section id="start" class="start" hidden>
       <button type="button" id="play" class="big-button primary"></button>
@@ -31,7 +36,7 @@
         <input type="checkbox" role="switch" id="winnable-only" class="switch">
       </div>
       <p id="winnable-note" class="muted"></p>
-      <div id="deal-error" class="offer" data-state="" role="status" hidden>
+      <div id="deal-error" class="glass-box" data-state="" role="status" hidden>
         <p id="deal-error-text"></p>
         <button type="button" id="deal-retry" class="small-button primary" hidden></button>
       </div>
@@ -46,42 +51,40 @@
     </section>
 
     <section id="play-area" class="play-area" hidden>
-      <div class="felt">
-      <div id="table" class="table" role="group"></div>
-      <div class="piles">
-        <div class="pile-side">
+      <div class="felt-area">
+        <div id="table" class="table" role="group"></div>
+        <div class="band">
+          <div id="waste" class="pile waste" role="img"></div>
           <button type="button" id="stock" class="pile stock"></button>
-          <p id="stock-left" class="pile-note"></p>
         </div>
-        <div id="waste" class="pile waste" role="img"></div>
       </div>
-      </div>
-      <div class="panel">
-        <div id="panel-scroll" class="panel-scroll">
+      <div id="tools" class="tools" data-open="false">
+        <button type="button" id="tools-tab" class="tools-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+        <div id="tools-body" class="tools-body">
           <p id="status" class="status" aria-live="polite"></p>
-          <p id="game-info" class="muted"></p>
+          <p id="game-info" class="info"></p>
+          <div id="actions" class="actions">
+            <button type="button" id="undo" class="action"></button>
+            <button type="button" id="hint-button" class="action"></button>
+            <button type="button" id="new-deal" class="action"></button>
+            <button type="button" id="give-up" class="action"></button>
+            <button type="button" id="close-more" class="action"></button>
+            <button type="button" id="confirm-yes" class="action primary"></button>
+            <button type="button" id="confirm-no" class="action"></button>
+            <button type="button" id="finished-new" class="action primary"></button>
+            <button type="button" id="finished-stats" class="action"></button>
+          </div>
         </div>
-        <p id="panel-more" class="panel-more" hidden></p>
-      </div>
-      <div id="actions" class="actions">
-        <button type="button" id="undo" class="action"></button>
-        <button type="button" id="hint-button" class="action"></button>
-        <button type="button" id="more" class="action"></button>
-        <button type="button" id="give-up" class="action"></button>
-        <button type="button" id="new-deal" class="action"></button>
-        <button type="button" id="close-more" class="action"></button>
-        <button type="button" id="confirm-yes" class="action primary"></button>
-        <button type="button" id="confirm-no" class="action"></button>
-        <button type="button" id="finished-new" class="action primary"></button>
-        <button type="button" id="finished-stats" class="action"></button>
       </div>
       <span id="hint" class="hint-ring" data-hint="" aria-hidden="true" hidden></span>
+      <p id="announce" class="visually-hidden" aria-live="polite"></p>
     </section>
 
     <section id="stats" class="stats" hidden>
       <p id="stats-group" class="stats-group"></p>
       <p id="stats-none" class="muted"></p>
       <dl id="stats-rows" class="stats-rows"></dl>
+      <p id="stats-score-note" class="muted"></p>
       <p id="stats-note" class="muted"></p>
       <footer class="foot">
         <p id="stats-version-line" class="muted"></p>

@@ -5,11 +5,12 @@
 // f094c9e, GPL-3.0-or-later).
 import { isDealNumber } from "./deal.js";
 import { Game, isMove } from "./rules.js";
-import { checkStats, emptyStats } from "./stats.js";
+import { checkScores, checkStats, emptyScores, emptyStats } from "./stats.js";
 
 export const GAME_KEY = "family-solitaire:game";
 export const PREFS_KEY = "family-solitaire:prefs";
 export const STATS_KEY = "family-solitaire:stats";
+export const SCORE_KEY = "family-solitaire:score";
 export const RESULTS = [null, "won", "lost", "gave-up"];
 const MAX_MOVES = 28 + 23;
 
@@ -66,6 +67,10 @@ export const hasExactKeys = (o, keys) => o !== null && typeof o === "object" && 
 // Version 2 (after the Phase 1 fresh review): version 1's fields plus fromList (true when the deal was
 // picked from the list of winnable deals). New games are saved as version 2; a version 1 save still
 // loads, as it was saved (no fromList: not from the list).
+// Phase 2 keeps version 2: the score is always worked out from the moves (score.js), never saved. (A
+// version 3 with the score was tried during the Phase 2 build and dropped before release: Version 1's
+// loadGame throws away any version it does not know, so a Version 1 page still open would have deleted
+// the game. See CLAUDE.md: never bump a store's version in place; add a new key instead.)
 
 export function newGameId(random = globalThis.crypto) {
   const bytes = new Uint8Array(4);
@@ -147,4 +152,16 @@ export function loadStats(storage) {
 
 export function saveStats(storage, stats) {
   storage.setItem(STATS_KEY, JSON.stringify(stats));
+}
+
+// ---- The score store (Phase 2): XP and the scores, in their own key ----
+// Kept apart from the statistics so that Version 1 code, which throws away a statistics store whose
+// version it does not know, never meets anything new in its own keys.
+
+export function loadScores(storage) {
+  return loadChecked(storage, SCORE_KEY, checkScores, emptyScores);
+}
+
+export function saveScores(storage, scores) {
+  storage.setItem(SCORE_KEY, JSON.stringify(scores));
 }

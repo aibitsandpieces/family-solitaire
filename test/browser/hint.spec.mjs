@@ -5,10 +5,10 @@ import { test, expect } from "@playwright/test";
 import { Game, TURN } from "../../public/js/rules.js";
 import { solve } from "../../public/js/solver.js";
 import { cardName } from "../../public/js/words.js";
-import { DEAL6_LINE, GAME_KEY, openWith, playMoves, record, savedGame, table } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, openWith, playMoves, record, savedGame, table, tool } from "./helpers.mjs";
 
 async function askHint(page) {
-  await page.locator("#hint-button").click();
+  await tool(page, "hint-button");
   await expect(page.locator("#status")).not.toHaveAttribute("data-message", "hint-looking", { timeout: 20_000 });
 }
 
@@ -20,11 +20,15 @@ test("C3 hint: on positions of real deals the hint is a legal move after which t
     const g = Game.fromDeal(deal, moves);
     const m = hint === "stock" ? TURN : Number(hint);
     if (hint === "stock") {
-      await expect(page.locator("#status")).toHaveText("Turn the next card.");
+      // (Phase 2, the owner's change: the ring alone, the words read out for screen readers)
+      await expect(page.locator("#announce")).toHaveText("Turn the next card.");
+      await expect(page.locator("#status")).toHaveAttribute("data-message", "hint-turn");
       await expect(page.locator("#stock #hint")).toBeVisible();
     } else {
       expect(g.canPlay(m)).toBe(true);
-      await expect(page.locator("#status")).toHaveText(`Play the ${cardName(g.layout.peak[m])}.`);
+      await expect(page.locator("#announce")).toHaveText(`Play the ${cardName(g.layout.peak[m])}.`);
+      await expect(page.locator("#status")).toHaveAttribute("data-message", "hint-play");
+      await expect(page.locator("#tools")).toHaveAttribute("data-open", "false"); // the bar closes, so the ring is in plain view
       await expect(page.locator(`#table .slot[data-slot="${m}"] #hint`)).toBeVisible();
     }
     expect(solve(Game.fromDeal(deal, [...moves, m]).position()).status).toBe("won");
@@ -102,7 +106,7 @@ test("C3 hint: a move made while the hint is being worked out cancels it; the la
     };
   });
   await openWith(page, { [GAME_KEY]: record(6, []) });
-  await page.locator("#hint-button").click();
+  await tool(page, "hint-button");
   await expect(page.locator("#status")).toHaveText("Looking for a hint...");
   await expect(page.locator("#hint-button")).toBeDisabled();
   await expect.poll(() => page.evaluate(() => window.__held.length), { timeout: 20_000 }).toBe(1);
@@ -127,7 +131,7 @@ test("C3 hint (fresh review 9): after \"This deal cannot be won from here.\", Ba
   await expect(page.locator("#close-more")).toBeVisible();
   // the More row and confirms close on leaving
   await page.locator("#close-more").click();
-  await page.locator("#more").click();
+  await tool(page, "new-deal"); // a confirm, which closes on leaving
   await page.locator("#back").click();
   await page.locator("#play").click();
   await expect(page.locator("#actions")).toHaveAttribute("data-row", "normal");

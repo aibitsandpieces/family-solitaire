@@ -3,7 +3,7 @@
 // quietly come from the network. Nothing is added to the game.
 // (Adapted from family-chess test/browser/z-offline-play.spec.mjs, GPL-3.0-or-later.)
 import { test, expect } from "@playwright/test";
-import { DEAL6_LINE, move, openWith, playMoves, table } from "./helpers.mjs";
+import { DEAL6_LINE, move, openWith, playMoves, table, tool } from "./helpers.mjs";
 import { cacheNames, ownServer, reportViolations, watchContext, workerInCharge } from "./offline-helpers.mjs";
 
 test("C7 offline: after one visit the game, a hint (its worker), a whole won deal, the statistics and the Licences page all work with no network", async ({ browser }) => {
@@ -30,12 +30,12 @@ test("C7 offline: after one visit the game, a hint (its worker), a whole won dea
     await page.locator("#play").click();
     await expect(table(page)).toHaveAttribute("data-deal", "6"); // the deal list comes from the phone's copy
     await expect(page.locator("#status")).toHaveAttribute("data-message", "can-win");
-    await page.locator("#hint-button").click();
+    await tool(page, "hint-button");
     await expect(page.locator("#hint")).not.toHaveAttribute("data-hint", "", { timeout: 20_000 });
     await expect(page.locator("#hint")).not.toHaveAttribute("data-hint", "none");
     await playMoves(page, DEAL6_LINE.slice(0, -1));
     await move(page, DEAL6_LINE.at(-1));
-    await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves.`);
+    await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves. Score for this deal: 1,010.`); // (Phase 2: with the score)
     await page.locator("#finished-stats").click();
     await expect(page.locator('#stats-rows [data-row="won"] dd')).toHaveText("1");
     await page.locator("#stats-licences-link").click();

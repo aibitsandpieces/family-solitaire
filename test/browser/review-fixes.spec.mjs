@@ -4,7 +4,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { DEALS, GAME, HINT, RESULT, fill } from "../../public/js/words.js";
-import { DEAL6_LINE, GAME_KEY, PREFS_KEY, move, openWith, playMoves, record, savedGame, savedStats, table } from "./helpers.mjs";
+import { DEAL6_LINE, GAME_KEY, PREFS_KEY, move, openTools, openWith, playMoves, record, savedGame, savedScores, savedStats, settled, table, tool } from "./helpers.mjs";
 
 const V1 = JSON.parse(readFileSync(new URL("../fixtures/game-v1.json", import.meta.url), "utf8"));
 const errorBox = (page) => page.locator("#deal-error");
@@ -31,9 +31,13 @@ test("C2 deals (fresh review 2): when the list of winnable deals cannot be loade
   await playMoves(page, [20]);
   blocked = true;
   await page.reload();
-  await page.locator("#more").click();
-  await page.locator("#new-deal").click();
+  await tool(page, "new-deal");
   await page.locator("#confirm-yes").click();
+  // (Phase 2, the owner's change: on the game screen the failure is said in the tools bar)
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
+  await expect(page.locator("#status")).toHaveText("The list of winnable deals could not be loaded.");
+  await expect(page.locator("#tools")).toHaveAttribute("data-open", "true");
+  await page.locator("#back").click();
   await expect(errorBox(page)).toHaveAttribute("data-state", "failed");
   await expect(page.locator("#play")).toHaveText("Continue");
   expect((await savedGame(page)).moves).toEqual([20]);
@@ -79,11 +83,11 @@ test("C2 deals (fresh review 4): a list that never comes is given up after 10 se
 
 test("C6 look (fresh review 3): no pull-to-refresh: overscroll is off on the page and on everything that scrolls", async ({ page }) => {
   await openWith(page, {});
-  const found = await page.evaluate(() => ["html", "body", ".start", ".stats", ".panel-scroll"].map((sel) => [sel, getComputedStyle(document.querySelector(sel)).overscrollBehaviorY]));
-  expect(found).toEqual([["html", "none"], ["body", "none"], [".start", "none"], [".stats", "none"], [".panel-scroll", "none"]]);
+  const found = await page.evaluate(() => ["html", "body", ".start", ".stats"].map((sel) => [sel, getComputedStyle(document.querySelector(sel)).overscrollBehaviorY]));
+  expect(found).toEqual([["html", "none"], ["body", "none"], [".start", "none"], [".stats", "none"]]);
   // and these are the only things that scroll
   const scrollers = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((el) => ["auto", "scroll"].includes(getComputedStyle(el).overflowY)).map((el) => el.id || el.className));
-  expect(scrollers.sort()).toEqual(["panel-scroll", "start", "stats"]);
+  expect(scrollers.sort()).toEqual(["start", "stats"]); // (Phase 2: the message card is gone)
 });
 
 test("C5 statistics (fresh review 5): a game counted in another tab is never overwritten by this tab's older numbers", async ({ page, context }) => {
@@ -96,11 +100,13 @@ test("C5 statistics (fresh review 5): a game counted in another tab is never ove
   await expect(other.locator("#table")).toHaveAttribute("data-state", "won");
   expect((await savedStats(page)).free.played).toBe(1);
   // tab B gives up its own game
-  await page.locator("#more").click();
-  await page.locator("#give-up").click();
+  await tool(page, "give-up");
   await page.locator("#confirm-yes").click();
   await expect(table(page)).toHaveAttribute("data-state", "gave-up");
   expect((await savedStats(page)).free).toEqual({ played: 2, won: 1, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
+  // (Phase 2: tab B's 10 points added to tab A's 1,010, in the score store)
+  expect(await savedScores(page)).toEqual({ version: 1, xp: 1020, free: { bestScore: 1010, scoreTotal: 1020, scored: 2 }, counted: ["0000000a", "0000000b"] });
+  await expect(page.locator("#xp-text")).toHaveText("1,020 XP");
   await page.locator("#finished-stats").click();
   await expect(page.locator('#stats-rows [data-row="played"] dd')).toHaveText("2");
 });
@@ -120,59 +126,57 @@ test("C2 deals (fresh review 8): \"This deal can be won.\" only for a deal picke
   await expect(page.locator("#status")).toHaveAttribute("data-message", "can-win");
 });
 
-const LONGEST = (() => {
-  const card = "queen of diamonds";
-  return [
-    `${GAME.canWin} ${GAME.prompt}`,
-    fill(GAME.notTouching, { card, open: card }),
-    fill(HINT.play, { card }),
-    HINT.lost,
-    GAME.confirmNewDeal,
-    GAME.confirmGiveUp,
-    fill(RESULT.won, { moves: 51 }),
-    fill(RESULT.lost, { left: 28 }),
-    fill(RESULT.gaveUp, { left: 27 }),
-  ];
-})();
+const IN_GAME = [
+  fill(HINT.play, { card: "queen of diamonds" }),
+  HINT.lost,
+  HINT.none,
+  HINT.looking,
+  GAME.confirmNewDeal,
+  GAME.confirmGiveUp,
+  DEALS.failed,
+  DEALS.loading,
+];
+const RESULTS = [
+  `${fill(RESULT.won, { moves: 51 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
+  `${fill(RESULT.lost, { left: 28 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
+  `${fill(RESULT.gaveUp, { left: 27 })} ${fill(GAME.finalScore, { n: "5,510" })}`,
+];
 
-for (const size of [[412, 915], [390, 844], [360, 740], [360, 640], [320, 568], [915, 412], [800, 360], [1280, 800]]) {
-  test(`C6 message card (fresh review 10) at ${size[0]}x${size[1]}: every long message with the info line fits, or "Scroll down for more." shows`, async ({ page }) => {
-    await page.setViewportSize({ width: size[0], height: size[1] });
-    await openWith(page, { [GAME_KEY]: record(6, []) });
-    let needed = 0;
-    for (const text of LONGEST) {
-      await page.evaluate(([t, info]) => {
-        document.getElementById("status").textContent = t;
-        document.getElementById("game-info").textContent = info;
-      }, [text, fill(GAME.info, { moves: 51, undos: 999, hints: 999 })]);
-      const state = await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
-        const box = document.getElementById("panel-scroll");
-        resolve({ fits: box.scrollHeight <= box.clientHeight, more: !document.getElementById("panel-more").hidden });
-      }))));
-      expect(state.fits || state.more, `${text}`).toBe(true);
-      if (!state.fits) {
-        needed += 1;
-        await expect(page.locator("#panel-more")).toHaveText("Scroll down for more.");
-        // scrolled to the end, the note goes
-        await page.locator("#panel-scroll").evaluate((el) => el.scrollTo(0, el.scrollHeight));
-        await expect(page.locator("#panel-more")).toBeHidden();
-        await page.locator("#panel-scroll").evaluate((el) => el.scrollTo(0, 0));
-      }
-    }
-    console.log(`message card at ${size[0]}x${size[1]}: ${LONGEST.length - needed} of ${LONGEST.length} long messages fit, ${needed} need scrolling`);
-  });
+// Sets each text as the bar's message and checks that it fits its line whole, and that the line, the
+// info line (when shown) and the buttons (at least 44 px) fit the bar.
+async function checkMessages(page, texts) {
+  const bar = await page.locator("#tools").boundingBox();
+  for (const text of texts) {
+    const r = await page.evaluate(([t, info]) => {
+      const status = document.getElementById("status");
+      status.textContent = t;
+      document.getElementById("game-info").textContent = info;
+      const body = document.getElementById("tools-body");
+      const buttons = document.getElementById("actions").getBoundingClientRect();
+      const inBar = body.scrollHeight <= body.clientHeight + 0.5 && buttons.bottom <= body.getBoundingClientRect().bottom + 0.5 && buttons.height >= 44;
+      return { fits: status.scrollHeight <= status.clientHeight + 0.5 && status.scrollWidth <= status.clientWidth + 0.5 && inBar };
+    }, [text, fill(GAME.info, { moves: 51, undos: 999, hints: 999 })]);
+    expect(r.fits, `${text}`).toBe(true);
+    expect(await page.locator("#tools").boundingBox()).toEqual(bar);
+  }
 }
 
-test("C6 message card (fresh review 10): words longer than the card show \"Scroll down for more.\" until scrolled to the end", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await openWith(page, { [GAME_KEY]: record(6, []) });
-  await expect(page.locator("#panel-more")).toBeHidden();
-  await page.evaluate((t) => (document.getElementById("status").textContent = t), LONGEST.join(" "));
-  await expect(page.locator("#panel-more")).toBeVisible();
-  await expect(page.locator("#panel-more")).toHaveText("Scroll down for more.");
-  await page.locator("#panel-scroll").evaluate((el) => el.scrollTo(0, el.scrollHeight));
-  await expect(page.locator("#panel-more")).toBeHidden();
-});
+// (Phase 2, the owner's change: no message box; every message is a short line in the tools bar, which
+// keeps its height. These replace Phase 1's message card tests. Fix round: 320x568 is back, and the
+// short phones with the slim bar are added; the results are checked on the finished screen, where they
+// show.)
+for (const size of [[412, 915], [390, 844], [360, 740], [360, 640], [360, 500], [320, 568], [412, 430], [360, 450], [412, 400], [915, 412], [800, 360], [1280, 800]]) {
+  test(`C6 tools bar (Phase 2) at ${size[0]}x${size[1]}: every message fits in the bar's line, whole, without moving anything`, async ({ page }) => {
+    await page.setViewportSize({ width: size[0], height: size[1] });
+    await openWith(page, { [GAME_KEY]: record(6, []) });
+    await openTools(page);
+    await checkMessages(page, IN_GAME);
+    await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE, { result: "won" }) });
+    await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
+    await settled(page);
+    await checkMessages(page, RESULTS);
+  });
+}
 
 test("C6 table (fresh review 1): on short and sideways screens a peak card is never below 32 by 45 and the table stays on screen", async ({ page }) => {
   for (const [width, height] of [[915, 412], [800, 360], [800, 330], [1280, 300], [640, 360]]) {
@@ -180,11 +184,11 @@ test("C6 table (fresh review 1): on short and sideways screens a peak card is ne
     await openWith(page, { [GAME_KEY]: record(6, []) });
     const r = await page.evaluate(() => {
       const card = document.querySelector('#table .slot[data-slot="18"]').getBoundingClientRect();
-      const parts = ["#table", "#stock", "#waste", "#actions", "#play-area .panel"].map((s) => document.querySelector(s).getBoundingClientRect());
+      const parts = ["#table", "#stock", "#waste", "#tools"].map((s) => document.querySelector(s).getBoundingClientRect());
       return { w: card.width, h: card.height, inside: parts.every((b) => b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight) };
     });
     expect(r.w, `${width}x${height}`).toBeGreaterThanOrEqual(32);
-    expect(r.h, `${width}x${height}`).toBeGreaterThanOrEqual(45);
+    expect(r.h, `${width}x${height}`).toBeGreaterThanOrEqual(48); // (Phase 2: cards 1.5 times as tall)
     expect(r.inside, `${width}x${height}: on screen`).toBe(true);
   }
   // a phone held upright but short (a split screen): the column does not fit, but the cards keep their
@@ -196,9 +200,8 @@ test("C6 table (fresh review 1): on short and sideways screens a peak card is ne
     const t = document.getElementById("table").getBoundingClientRect();
     return { w: card.width, h: card.height, inside: t.top >= 0 && t.left >= 0 && t.right <= innerWidth && t.bottom <= innerHeight };
   });
-  // (second fix round: under 530 px high the smaller card and piles give this phone 33x46)
   expect(short.w).toBeGreaterThanOrEqual(32);
-  expect(short.h).toBeGreaterThanOrEqual(45);
+  expect(short.h).toBeGreaterThanOrEqual(48);
   expect(short.inside).toBe(true);
 });
 
@@ -210,8 +213,7 @@ test("C4 deals (second fix round, A): Keep playing cancels a New deal that waits
     await route.continue();
   });
   await openWith(page, { [GAME_KEY]: record(7, ["s"], { id: "0000000c" }) });
-  await page.locator("#more").click();
-  await page.locator("#new-deal").click();
+  await tool(page, "new-deal");
   await page.locator("#confirm-yes").click();
   await expect(page.locator("#status")).toHaveText("Getting the list of winnable deals...");
   await expect(page.locator("#status")).toHaveAttribute("data-message", "deal-loading");
@@ -228,8 +230,7 @@ test("C4 deals (second fix round, A): Keep playing cancels a New deal that waits
   expect(await savedGame(page)).toMatchObject({ id: "0000000c", deal: 7, moves: ["s", "s"], result: null });
   expect(await page.evaluate(() => localStorage.getItem("family-solitaire:stats"))).toBeNull();
   // the list is here now: New deal works as before
-  await page.locator("#more").click();
-  await page.locator("#new-deal").click();
+  await tool(page, "new-deal");
   await page.locator("#confirm-yes").click();
   await expect(table(page)).toHaveAttribute("data-deal", "6");
   expect((await savedStats(page)).free.played).toBe(1);
@@ -239,9 +240,10 @@ test("C4 deals (second fix round, A): after the list fails, Try again is never o
   let blocked = true;
   await page.route("**/data/deals.json", (route) => (blocked ? route.abort() : route.continue()));
   await openWith(page, { [GAME_KEY]: record(7, ["s"], { id: "0000000d" }) });
-  await page.locator("#more").click();
-  await page.locator("#new-deal").click();
+  await tool(page, "new-deal");
   await page.locator("#confirm-yes").click();
+  await expect(page.locator("#status")).toHaveAttribute("data-message", "deal-failed");
+  await page.locator("#back").click();
   await expect(errorBox(page)).toHaveAttribute("data-state", "failed");
   await expect(page.locator("#deal-retry")).toBeHidden();
   await expect(page.locator("#play")).toHaveText("Continue");
@@ -274,8 +276,7 @@ for (const kind of ["full", "blocked"]) {
       await page.locator("#play").click();
       await expect(page.locator("body")).toHaveAttribute("data-screen", "game");
       await playMoves(page, ["s"]);
-      await page.locator("#more").click();
-      await page.locator("#give-up").click();
+      await tool(page, "give-up");
       await page.locator("#confirm-yes").click();
       await expect(table(page)).toHaveAttribute("data-state", "gave-up");
       await page.locator("#back").click();

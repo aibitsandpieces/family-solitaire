@@ -13,6 +13,13 @@ export const RANKS = ["ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack
 export const RANK_MARKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 export const SUITS = ["clubs", "diamonds", "hearts", "spades"];
 
+// The header strip and the line under it (Phase 2).
+export const HEADER = {
+  xp: "{n} XP",
+  score: "Score: {n}",
+  cardsLeft: "Cards left: {n}",
+};
+
 export const START = {
   play: "Play",
   continue: "Continue",
@@ -25,16 +32,10 @@ export const START = {
 
 export const GAME = {
   title: "Deal {n}",
-  canWin: "This deal can be won.",
-  prompt: "Tap a card one higher or one lower than the open card. King and ace go round.",
-  notTouching: "The {card} is not one higher or one lower than the {open}.",
-  stockLeft: "{n} left",
-  stockEmpty: "None left",
   info: "Moves {moves}, undos {undos}, hints {hints}",
-  scrollMore: "Scroll down for more.",
+  finalScore: "Score for this deal: {n}.",
   undo: "Undo",
   hint: "Hint",
-  more: "More",
   giveUp: "Give up",
   newDeal: "New deal",
   close: "Close",
@@ -80,6 +81,10 @@ export const STATS = {
   fewest: "Fewest moves to win",
   noneYet: "None yet",
   clean: "Won without hints or undo",
+  xp: "Total XP",
+  best: "Best score",
+  average: "Average score",
+  scoreNote: "XP and scores are counted from Version 2 on.",
   freePlay: "Free play",
 };
 
@@ -97,6 +102,8 @@ export const VERSION = {
 
 export const A11Y = {
   back: "Back",
+  openTools: "Open the tools",
+  closeTools: "Close the tools",
   card: "{card}",
   faceDown: "Face-down card",
   stock: "Turn the next card, {n} left",

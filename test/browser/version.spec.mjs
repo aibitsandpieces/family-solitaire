@@ -1,4 +1,4 @@
-// Criterion 9: the version line, "Version 1, {date}", on the start screen and the Statistics screen,
+// Criterion 9: the version line, "Version {n}, {date}" (Version 2 since Phase 2), on the start screen and the Statistics screen,
 // from one source (public/js/version.js).
 import { test, expect } from "@playwright/test";
 import { RELEASE } from "../../public/js/version.js";
@@ -7,7 +7,7 @@ import { openWith } from "./helpers.mjs";
 
 test("C9 version: the start screen and the Statistics screen show the same version line from version.js", async ({ page }) => {
   const line = versionLine(RELEASE);
-  expect(line).toBe("Version 1, 14 December 2026");
+  expect(line).toBe("Version 2, 15 December 2026"); // (Phase 2: Version 2)
   await openWith(page, {});
   await expect(page.locator("#version-line")).toHaveText(line);
   await expect(page.locator("#version-line")).toBeVisible();

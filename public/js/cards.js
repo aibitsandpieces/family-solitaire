@@ -1,20 +1,27 @@
 // Our own cards, drawn as SVG (no images, no fonts' suit symbols, so they look the same everywhere).
-// Every card is drawn in a 100 by 140 box and scaled to the card's size on screen.
-// The face is a "big index": a face-up peak card is never covered, so the rank is drawn large in the
-// upper part and the suit large below it. Rank: 0.56 of the card's width; suit: drawn in a box 0.52 of
-// it (0.44 was agreed at the clarify gate; raised so the narrowest suit, the diamond, is 13 px wide at
-// 360 wide).
+// Phase 2: every card is drawn in a 100 by 150 box (1.5 times as tall as wide) and scaled to the
+// card's size on screen. The face has a classic corner index: the rank at the top left (Inter 700)
+// and a small suit at the top right; number cards have one large suit in the middle, the ace a larger
+// one, and Jack, Queen and King a big letter (Fraunces 600) above a medium suit inside a thin frame in
+// the suit's colour (the owner's choice: no drawn figures). The back is our own: deep blue with a
+// fine diamond lattice and a white border.
+// Minimum sizes at a 32 px card (tested): the rank's capital 12 px (52 units), the corner suit 8 px
+// (its box 31 units, the narrowest suit, the diamond, 25 units wide), the centre suit 16 px or more.
 // The words (the rank marks) come from words.js.
 import { RANK_MARKS } from "./words.js";
 
 const NS = "http://www.w3.org/2000/svg";
-export const RED = "#b3261e";
+export const RED = "#c0281f";
 export const BLACK = "#2b2a26";
-export const BACK_GREEN = "#2f6b4f";
-export const CREAM = "#f4efe6";
-export const EDGE = "#d8cfbf";
-export const RANK_SIZE = 56; // in the 100-wide box
-export const SUIT_SIZE = 52;
+export const BACK_BLUE = "#1f4e9c";
+export const LATTICE = "#5a86cf";
+export const EDGE = "#c9c2b5";
+export const RANK_SIZE = 52; // in the 100-wide box
+export const CORNER_SUIT = 32;
+export const CENTRE_SUIT = 64;
+export const ACE_SUIT = 74;
+export const COURT_LETTER = 56;
+export const COURT_SUIT = 32;
 
 // The suit shapes, each drawn by us in a 100 by 100 box.
 export const SUIT_PATHS = [
@@ -37,33 +44,63 @@ function el(name, attrs = {}) {
 }
 
 function frame() {
-  return el("svg", { viewBox: "0 0 100 140", class: "card-svg", "aria-hidden": "true", focusable: "false" });
+  return el("svg", { viewBox: "0 0 100 150", class: "card-svg", "aria-hidden": "true", focusable: "false" });
+}
+
+function suit(index, x, y, size, cls) {
+  const g = el("g", { transform: `translate(${x} ${y}) scale(${size / 100})`, class: cls });
+  g.append(el("path", { d: SUIT_PATHS[index], fill: suitColour(index) }));
+  return g;
 }
 
 // The face of card (0 to 51).
 export function drawFace(card) {
   const rank = card % 13;
-  const suit = Math.floor(card / 13);
-  const colour = suitColour(suit);
+  const s = Math.floor(card / 13);
+  const colour = suitColour(s);
   const svg = frame();
-  svg.append(el("rect", { x: 1, y: 1, width: 98, height: 138, rx: 9, fill: "#ffffff", stroke: EDGE, "stroke-width": 1, "vector-effect": "non-scaling-stroke" }));
+  svg.append(el("rect", { x: 0.5, y: 0.5, width: 99, height: 149, rx: 8, fill: "#ffffff", stroke: EDGE, "stroke-width": 1, "vector-effect": "non-scaling-stroke" }));
   const text = el("text", {
-    x: 50, y: 62, "text-anchor": "middle", "font-family": "Inter, system-ui, sans-serif", "font-weight": 700,
+    x: 4, y: 43, "font-family": "Inter, system-ui, sans-serif", "font-weight": 700,
     "font-size": RANK_SIZE, fill: colour, class: "rank", "letter-spacing": rank === 9 ? -3 : 0,
   });
   text.textContent = RANK_MARKS[rank];
   svg.append(text);
-  const scale = SUIT_SIZE / 100;
-  const g = el("g", { transform: `translate(${50 - SUIT_SIZE / 2} ${76}) scale(${scale})`, class: "suit" });
-  g.append(el("path", { d: SUIT_PATHS[suit], fill: colour }));
-  svg.append(g);
+  svg.append(suit(s, 65, 6, CORNER_SUIT, "corner-suit"));
+  if (rank >= 10) {
+    // Jack, Queen, King: a big letter and a medium suit in a thin frame
+    svg.append(el("rect", { x: 12, y: 54, width: 76, height: 88, rx: 6, fill: "none", stroke: colour, "stroke-width": 2.5 }));
+    const letter = el("text", { x: 50, y: 104, "text-anchor": "middle", "font-family": "Fraunces, Georgia, serif", "font-weight": 600, "font-size": COURT_LETTER, fill: colour, class: "court" });
+    letter.textContent = RANK_MARKS[rank];
+    svg.append(letter);
+    svg.append(suit(s, 50 - COURT_SUIT / 2, 108, COURT_SUIT, "suit"));
+  } else if (rank === 0) {
+    svg.append(suit(s, 50 - ACE_SUIT / 2, 66, ACE_SUIT, "suit"));
+  } else {
+    svg.append(suit(s, 50 - CENTRE_SUIT / 2, 70, CENTRE_SUIT, "suit"));
+  }
   return svg;
 }
 
-// Our own plain back: warm club green with a cream border (plain, so a half-covered back looks calm).
+let backTemplate = null;
+
+// Our own back: deep blue with a fine diamond lattice and a white border. Drawn once and copied.
 export function drawBack() {
-  const svg = frame();
-  svg.append(el("rect", { x: 1, y: 1, width: 98, height: 138, rx: 9, fill: BACK_GREEN }));
-  svg.append(el("rect", { x: 9, y: 9, width: 82, height: 122, rx: 5, fill: "none", stroke: CREAM, "stroke-width": 3 }));
-  return svg;
+  if (!backTemplate) {
+    const svg = frame();
+    svg.append(el("rect", { x: 0, y: 0, width: 100, height: 150, rx: 8, fill: "#ffffff" }));
+    svg.append(el("rect", { x: 5, y: 5, width: 90, height: 140, rx: 5, fill: BACK_BLUE }));
+    const d = [];
+    const step = 13;
+    for (let row = 0, y = 12; y + step / 2 <= 139; row += 1, y += step / 2) {
+      for (let x = 12 + (row % 2 ? step / 2 : 0); x + step / 2 <= 89; x += step) {
+        const cx = x + step / 2;
+        const cy = y + step / 4;
+        d.push(`M${cx} ${cy - 5}L${cx + 5} ${cy}L${cx} ${cy + 5}L${cx - 5} ${cy}Z`);
+      }
+    }
+    svg.append(el("path", { d: d.join(""), fill: LATTICE }));
+    backTemplate = svg;
+  }
+  return backTemplate.cloneNode(true);
 }

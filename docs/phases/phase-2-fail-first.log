@@ -1,0 +1,170 @@
+Phase 2 fail-first run, 2026-12-15T02:04:46.987Z, 37 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## C2 the run does not end at a turn of the stock
+   files: public/js/score.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/score.test.mjs (exit 1)
+     - C2 score: a scripted game gives exactly the expected score after every move (runs, a turn ending the run, peak tops, the win)
+     - C2 score: undo takes back exactly the points of the move it takes back
+     - C2 score: saves of versions 1 and 2 load as they were and their score comes from their moves; a version 3 save's score must match
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C2 score" (exit 1)
+     - C2 score (Phase 2): the header shows the exact score after every move of a whole game, an undo takes it back, and a reload keeps it
+## C2 no bonus for a peak top
+   files: public/js/score.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/score.test.mjs (exit 1)
+     - C2 score: a scripted game gives exactly the expected score after every move (runs, a turn ending the run, peak tops, the win)
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C2 score" (exit 1)
+     - C2 score (Phase 2): the header shows the exact score after every move of a whole game, an undo takes it back, and a reload keeps it
+## C2 no bonus for the stock cards left at a win
+   files: public/js/score.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/score.test.mjs (exit 1)
+     - C2 score: a scripted game gives exactly the expected score after every move (runs, a turn ending the run, peak tops, the win)
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C2 score" (exit 1)
+     - C2 score (Phase 2): the header shows the exact score after every move of a whole game, an undo takes it back, and a reload keeps it
+## C2 a version 3 save with a wrong score loads
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/score.test.mjs (exit 1)
+     - C2 score: saves of versions 1 and 2 load as they were and their score comes from their moves; a version 3 save's score must match
+## C2 the header leaves out the win bonus
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C2 score" (exit 1)
+     - C2 score (Phase 2): the header shows the exact score after every move of a whole game, an undo takes it back, and a reload keeps it
+## C3 a won game adds no XP
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C3 XP (Phase 2): each finished game's score is added once to the XP, with the best and the average score; a version 2 store is checked field by field
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C3 XP" (exit 1)
+     - C3 XP (Phase 2): the header shows the XP on every screen with a header, a won game adds its score once, and a reload adds nothing
+## C3 a reload counts the game again
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C5 statistics: the same game is never counted twice; a game with no moves or still going is not counted
+     - C3 XP (Phase 2): each finished game's score is added once to the XP, with the best and the average score; a version 2 store is checked field by field
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C3 XP" (exit 1)
+     - C3 XP (Phase 2): the header shows the XP on every screen with a header, a won game adds its score once, and a reload adds nothing
+## C3 the header shows free play's score total, not the XP
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C3 XP" (exit 1)
+     - C3 XP (Phase 2): the header shows the XP on every screen with a header, a won game adds its score once, and a reload adds nothing
+## C3 no XP on the start screen
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C3 XP" (exit 1)
+     - C3 XP (Phase 2): the header shows the XP on every screen with a header, a won game adds its score once, and a reload adds nothing
+## C3 an old statistics store keeps no XP of 0
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/stats.test.mjs (exit 1)
+     - C5 statistics: the store is checked field by field; impossible numbers are refused
+## C1 the closed tools bar can still be reached
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C1 tools bar" (exit 1)
+     - C1 tools bar (Phase 2): closed at the start and out of reach, the tab opens and closes it, and no card or pile moves
+## C1 the open tools bar moves the table
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "C1 tools bar" (exit 1)
+     - C1 tools bar (Phase 2): closed at the start and out of reach, the tab opens and closes it, and no card or pile moves
+## C6 the shake lasts 400 ms
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "shakes for 150 ms" (exit 1)
+     - C6 shake (Phase 2, the owner's change): a card that does not fit shakes for 150 ms, with no words, and stays where it is
+## C6 the shake ignores reduced motion
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "no shake" (exit 1)
+     - C6 shake (Phase 2): with reduced motion there is no shake
+## C6 a card that does not fit opens the bar with words
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-2.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "shakes for 150 ms" (exit 1)
+     - C6 shake (Phase 2, the owner's change): a card that does not fit shakes for 150 ms, with no words, and stays where it is
+## C4 a lighter felt
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/look.test.mjs (exit 1)
+     - C4 contrast (Phase 2): every white or pale word and mark is at least 4.5:1 against what is under it
+## C4 paler muted words
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/look.test.mjs (exit 1)
+     - C4 contrast (Phase 2): every white or pale word and mark is at least 4.5:1 against what is under it
+## C4 a dimmer gold star
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/look.test.mjs (exit 1)
+     - C4 contrast (Phase 2): every white or pale word and mark is at least 4.5:1 against what is under it
+## C4 a pale tools tab
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=200000 test/unit/look.test.mjs (exit 1)
+     - C4 contrast (Phase 2): every white or pale word and mark is at least 4.5:1 against what is under it
+## C6 the guide image committed under another name
+   files: docs/phases/phase-2-screens/felt.png
+   FAILED as expected: node --test --test-timeout=200000 test/unit/look.test.mjs (exit 1)
+     - C6 guide (Phase 2): the owner's guide screenshot is not in the repo, under any name
+## C6 a picture in the shipped site (a card back)
+   files: public/img/back.png
+   FAILED as expected: node --test --test-timeout=200000 test/unit/look.test.mjs (exit 1)
+     - C6 guide (Phase 2): the only pictures are our icons (made from our own SVGs) and our own screenshots
+## C5 the icon's backs are not blue
+   files: assets/icons/icon.svg
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-manifest.test.mjs (exit 1)
+     - C5 icons: drawn from the committed SVGs (made-from.json matches them), shapes of our own, referring only to their own gradient and filter
+## C5 the manifest keeps the old cream colours
+   files: public/manifest.webmanifest
+   FAILED as expected: node --test --test-timeout=200000 test/unit/app-manifest.test.mjs (exit 1)
+     - C7 manifest: name "Family solitaire", start address, standalone display, portrait, the look's colours
+     - C7 manifest: the pages link it and the tab icon; the bar colour matches
+## C1 a smaller court letter
+   files: public/js/cards.js
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "360x640" (exit 1)
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## C1 a smaller corner suit
+   files: public/js/cards.js
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "360x640" (exit 1)
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## C1 a smaller centre suit
+   files: public/js/cards.js
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "360x640" (exit 1)
+     - C6 table shape at 360x640: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## C1 the sideways start screen in one column
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/table-shape.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "800x360" (exit 1)
+     - C6 table shape at 800x360: every card box stays the same to the pixel through a scripted game; nothing off screen or overlapping; targets and indices big enough
+## C1 cards below 32 by 48 on a very short screen
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "never below 32 by 45" (exit 1)
+     - C6 table (fresh review 1): on short and sideways screens a peak card is never below 32 by 45 and the table stays on screen
+## C6 the short upright bar with no room for two lines
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/review-fixes.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "tools bar \(Phase 2\) at 360x500" (exit 1)
+     - C6 tools bar (Phase 2) at 360x500: every message fits in the bar's line, whole, without moving anything
+## C2 the finished screen without the deal's score
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "clearing all 28 cards wins" (exit 1)
+     - C1 game: clearing all 28 cards wins; the finished screen keeps the table and says so in plain words
+## C3 a hint's words are not announced
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/hint.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "on positions of real deals" (exit 1)
+     - C3 hint: on positions of real deals the hint is a legal move after which the deal is proved winnable
+## C3 Statistics without the best score
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/saving.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 -g "scripted games" (exit 1)
+     - C5 statistics: scripted games (a clean win, a win with a hint, a win with an undo, a loss, a give-up and a deal left by New deal) are counted right, and a reload never counts one twice
+## Version 1 left as it was
+   files: public/js/version.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/release.test.mjs (exit 1)
+     - C9 version: the release number is a whole number of 1 or more and the date is a real date; this is Version 2 (Phase 2)
+   FAILED as expected: npx playwright test test/browser/version.spec.mjs --project game --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C9 version: the start screen and the Statistics screen show the same version line from version.js
+## C7 Version 2 throws away a version 2 save (the game in progress from Version 1)
+   files: public/js/storage.js
+   FAILED as expected: npx playwright test test/browser/z-offline-v1.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C7 update (Phase 2): from Version 1 to Version 2 through "Use it now"; the game in progress goes on with its score, the old statistics keep their numbers with XP 0, and Version 2 then plays offline
+## C7 Version 2 throws away a version 1 statistics store
+   files: public/js/stats.js
+   FAILED as expected: npx playwright test test/browser/z-offline-v1.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C7 update (Phase 2): from Version 1 to Version 2 through "Use it now"; the game in progress goes on with its score, the old statistics keep their numbers with XP 0, and Version 2 then plays offline
+## C7 the worker keeps no new version waiting (it takes over at once)
+   files: public/sw.js
+   FAILED as expected: npx playwright test test/browser/z-offline-v1.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=300000 (exit 1)
+     - C7 update (Phase 2): from Version 1 to Version 2 through "Use it now"; the game in progress goes on with its score, the old statistics keep their numbers with XP 0, and Version 2 then plays offline
+## the XP's words changed
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=200000 test/unit/words.test.mjs (exit 1)
+     - C8 words: the house style: no em or en dashes, UK spelling, short plain sentences, no banned names, no timers or streaks
+
+Every mutation was caught by the tests named for it.
