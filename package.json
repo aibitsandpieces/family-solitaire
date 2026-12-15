@@ -13,6 +13,8 @@
     "vendor": "node scripts/vendor.mjs",
     "deals": "node scripts/find-deals.mjs",
     "deals:check": "node scripts/find-deals.mjs --check",
+    "levels": "node scripts/find-level-deals.mjs",
+    "levels:check": "node scripts/find-level-deals.mjs --check",
     "sw": "node scripts/build-sw.mjs",
     "icons": "node scripts/build-icons.mjs",
     "courts": "node scripts/extract-courts.mjs",

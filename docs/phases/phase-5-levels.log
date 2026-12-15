@@ -1,0 +1,7 @@
+scanned deals 500001 to 508445: 8206 winnable, 239 not winnable, 0 undecided (step limit 1000000 reached)
+easy deals kept: 3120 (36.9 per cent), first 500001, last 508445; 76.5 s
+wrote public/js/level-deals.js
+
+real	1m16.737s
+user	1m16.397s
+sys	0m0.075s
