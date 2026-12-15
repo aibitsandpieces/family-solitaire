@@ -3,9 +3,12 @@
 // Phase 2: the felt table (a header strip with the XP and the score, a line with the deal and the
 // cards left, the peaks, the band with the waste and the fanned stock, and the tools bar that slides
 // up from a tab at the bottom and holds every message), the score and the XP.
-import { DEAL_MAX, PEAK_COUNT, isDealNumber } from "./deal.js";
+// Phase 3: the panel at the bottom (the message line and a fixed row: Undo, Undo 5, Hint, New game)
+// replaces the tab and the bar; no words about winnable deals; the animations in motion.js.
+import { PEAK_COUNT, isDealNumber } from "./deal.js";
 import { Game, TURN } from "./rules.js";
 import { drawBack, drawFace } from "./cards.js";
+import { MOTION, createMotion } from "./motion.js";
 import { scoreOf } from "./score.js";
 import { loadGame, loadPrefs, loadScores, loadStats, newGameId, newGameRecord, safeStorage, saveGame, savePrefs, saveScores, saveStats } from "./storage.js";
 import { addGame, addScore, averageScore, winPercent } from "./stats.js";
@@ -15,10 +18,8 @@ import { versionLine } from "./version-line.js";
 import { takeAfterUpdate, watchForUpdates } from "./updates.js";
 
 export const HINT_TIMEOUT_MS = 20_000;
-export const DEALS_WAIT_MS = 10_000; // visible time allowed for the list of winnable deals
-export const FLY_MS = 150;
-export const SHAKE_MS = 150;
-export const NO_FIT_MS = 300;
+export const DEALS_WAIT_MS = 10_000; // visible time allowed for the list of deals
+export const UNDO_MANY = 5; // Undo 5
 export const SIDEWAYS = "(max-height: 539px) and (min-width: 560px)"; // the same rule as app.css
 
 const $ = (id) => document.getElementById(id);
@@ -34,9 +35,6 @@ const ui = {
   start: $("start"),
   play: $("play"),
   openStats: $("open-stats"),
-  winnableOnly: $("winnable-only"),
-  winnableLabel: $("winnable-label"),
-  winnableNote: $("winnable-note"),
   updateOffer: $("update-offer"),
   updateOfferText: $("update-offer-text"),
   updateUse: $("update-use"),
@@ -49,9 +47,7 @@ const ui = {
   table: $("table"),
   stock: $("stock"),
   waste: $("waste"),
-  tools: $("tools"),
-  toolsTab: $("tools-tab"),
-  toolsBody: $("tools-body"),
+  panel: $("panel"),
   status: $("status"),
   info: $("game-info"),
   hint: $("hint"),
@@ -67,31 +63,28 @@ const ui = {
   statsLicencesLink: $("stats-licences-link"),
   buttons: {
     undo: $("undo"),
+    undoFive: $("undo-five"),
     hint: $("hint-button"),
-    newDeal: $("new-deal"),
-    giveUp: $("give-up"),
-    closeMore: $("close-more"),
+    newGame: $("new-game"),
     confirmYes: $("confirm-yes"),
     confirmNo: $("confirm-no"),
-    finishedNew: $("finished-new"),
+    finishedNewGame: $("finished-new-game"),
     finishedStats: $("finished-stats"),
   },
 };
 
-// Which buttons each row of the tools bar shows.
+// Which buttons each row of the panel shows.
 const ROWS = {
-  normal: ["undo", "hint", "newDeal", "giveUp"],
-  "confirm-give-up": ["confirmYes", "confirmNo"],
-  "confirm-new-deal": ["confirmYes", "confirmNo"],
-  "hint-lost": ["undo", "newDeal", "closeMore"],
-  finished: ["finishedNew", "finishedStats"],
+  normal: ["undo", "undoFive", "hint", "newGame"],
+  "confirm-new-game": ["confirmYes", "confirmNo"],
+  finished: ["finishedNewGame", "finishedStats"],
 };
 
 const storage = safeStorage(() => window.localStorage);
 let prefs = loadPrefs(storage);
 let stats = loadStats(storage);
 let scores = loadScores(storage);
-let deals = null; // the list of winnable deals, once loaded
+let deals = null; // the list of deals (all proved winnable and easy), once loaded
 let dealsLoading = null; // the fetch on its way, if any
 let dealing = false; // a new deal is waiting for the list: Play and New deal do nothing meanwhile
 let dealTicket = 0; // each waiting deal's ticket; it goes on only if its ticket is still the current one
@@ -100,7 +93,6 @@ let current = null; // { record, game }
 let screen = "start"; // start | game | finished | stats
 let statsFrom = "start";
 let row = "normal";
-let toolsOpen = false; // the player opened the tools bar
 let notTouching = false; // the last tap was on a card that does not fit (a hook only; no words)
 let hint = null; // { kind: "looking" | "slot" | "stock" | "lost" | "none", slot? }
 let hintAsk = 0;
@@ -109,13 +101,13 @@ const slots = [];
 const drawn = new Map(); // element -> what it shows, so a card is drawn again only when it changes
 
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-const sideways = () => window.matchMedia?.(SIDEWAYS).matches ?? false;
 const inProgress = () => Boolean(current && current.record.result === null);
 const number = (n) => n.toLocaleString("en-GB");
 
 // ---- The deal list (public/data/deals.json, made by scripts/find-deals.mjs) ----
-// With "Winnable deals only" on, a deal never comes from outside the list: if the list cannot be had
-// within DEALS_WAIT_MS of visible time, nothing is dealt and the game says so plainly (on the start screen, or in the tools bar).
+// A deal never comes from outside the list (Phase 3: always; the switch is gone): if the list cannot be
+// had within DEALS_WAIT_MS of visible time, nothing is dealt and the game says so plainly (on the start
+// screen, or in the message line). Prefs keep winnableOnly as they found it, for older versions.
 
 // Resolves after ms of time while the page is visible (phones pause hidden pages).
 function visibleDelay(ms) {
@@ -192,7 +184,6 @@ function setWords() {
   ui.back.setAttribute("aria-label", A11Y.back);
   ui.table.setAttribute("aria-label", A11Y.table);
   ui.openStats.textContent = START.stats;
-  ui.winnableLabel.textContent = START.winnableOnly;
   ui.updateUse.textContent = UPDATE.useNow;
   ui.dealRetry.textContent = DEALS.tryAgain;
   ui.licencesLink.textContent = START.licences;
@@ -201,12 +192,13 @@ function setWords() {
   ui.statsVersionLine.textContent = versionLine(RELEASE);
   const b = ui.buttons;
   b.undo.textContent = GAME.undo;
+  b.undoFive.textContent = GAME.undoFive;
+  b.undoFive.setAttribute("aria-label", A11Y.undoFive);
   b.hint.textContent = GAME.hint;
-  b.giveUp.textContent = GAME.giveUp;
-  b.newDeal.textContent = GAME.newDeal;
-  b.closeMore.textContent = GAME.close;
+  b.newGame.textContent = GAME.newGame;
+  b.confirmYes.textContent = GAME.newGame;
   b.confirmNo.textContent = GAME.keepPlaying;
-  b.finishedNew.textContent = GAME.newDeal;
+  b.finishedNewGame.textContent = GAME.newGame;
   b.finishedStats.textContent = GAME.stats;
   ui.statsGroup.textContent = STATS.freePlay;
   ui.statsNone.textContent = STATS.none;
@@ -300,19 +292,18 @@ function resultText(record, game) {
   return { key: "gave-up", text: left === 1 ? RESULT.gaveUpOne : fill(RESULT.gaveUp, { left }) };
 }
 
-// The tools bar's message line. Phase 2 (the owner's change): no message box on the table; a hint
-// that plays a card or turns the stock is the ring alone (its words are read out), a card that does
-// not fit gives a short shake, and the opening words are not shown (their hooks are kept).
+// The panel's message line. Phase 2 (the owner's change): no message box on the table; a hint that
+// plays a card or turns the stock is the ring alone (its words are read out), a card that does not fit
+// gives a short shake. Phase 3: no words while the list loads.
 function statusText() {
   const { record, game } = current;
-  if (dealing) return { key: "deal-loading", text: DEALS.loading };
+  if (dealing) return { key: "deal-loading", text: "" };
   if (record.result !== null) {
     const result = resultText(record, game);
     return { key: result.key, text: `${result.text} ${fill(GAME.finalScore, { n: number(scoreOf(game)) })}` };
   }
   // a question or a hint the player has just asked for comes before an older line about the list
-  if (row === "confirm-give-up") return { key: "confirm-give-up", text: GAME.confirmGiveUp };
-  if (row === "confirm-new-deal") return game.moves.length > 0 ? { key: "confirm-new-deal", text: GAME.confirmNewDeal } : { key: "confirm-new-deal", text: GAME.confirmNewDealFresh };
+  if (row === "confirm-new-game") return { key: "confirm-new-game", text: GAME.confirmNewGame };
   if (hint) {
     if (hint.kind === "looking") return { key: "hint-looking", text: HINT.looking };
     if (hint.kind === "slot") return { key: "hint-play", text: "" };
@@ -322,8 +313,6 @@ function statusText() {
   }
   if (dealState === "failed") return { key: "deal-failed", text: DEALS.failed };
   if (notTouching) return { key: "not-touching", text: "" };
-  // only for a deal picked from the list (a version 1 save has no fromList: not from the list)
-  if (game.moves.length === 0 && record.fromList === true) return { key: "can-win", text: "" };
   return { key: "prompt", text: "" };
 }
 
@@ -339,7 +328,10 @@ function renderHintRing() {
   ui.hint.dataset.hint = !hint || hint.kind === "looking" ? "" : hint.kind === "slot" ? String(hint.slot) : hint.kind;
   if (target) {
     if (ui.hint.parentElement !== target) target.append(ui.hint);
-    ui.hint.hidden = false;
+    if (ui.hint.hidden) {
+      ui.hint.hidden = false;
+      motion.fadeIn(ui.hint, MOTION.hintFade);
+    }
   } else {
     ui.hint.hidden = true;
     if (ui.hint.parentElement !== ui.playArea) ui.playArea.append(ui.hint);
@@ -348,32 +340,23 @@ function renderHintRing() {
   if (ui.announce.textContent !== words) ui.announce.textContent = words;
 }
 
-// The bar is open when the player opened it, or whenever it has something to say or ask; on a screen
-// turned sideways it is always open (beside the table).
-function barOpen() {
-  if (sideways() || screen === "finished") return true;
-  return toolsOpen || row !== "normal" || dealing || dealState === "failed" || hint?.kind === "looking" || hint?.kind === "lost" || hint?.kind === "none";
-}
-
 function renderActions() {
   const { record, game } = current;
   const shown = new Set(ROWS[row]);
   for (const [name, button] of Object.entries(ui.buttons)) button.hidden = !shown.has(name);
-  ui.buttons.confirmYes.textContent = row === "confirm-give-up" ? GAME.giveUp : GAME.newDeal;
   const playing = record.result === null;
-  ui.buttons.undo.disabled = !playing || game.moves.length === 0;
-  ui.buttons.hint.disabled = !playing || hint?.kind === "looking";
-  ui.buttons.giveUp.disabled = !playing || game.moves.length === 0;
-  // while a new deal waits for the list, only Keep playing can be pressed in the confirm row
+  const back = !playing || game.moves.length === 0;
+  ui.buttons.undo.disabled = back;
+  ui.buttons.undoFive.disabled = back;
+  // off while a hint is worked out, and after "This deal cannot be won from here." until something changes
+  ui.buttons.hint.disabled = !playing || hint?.kind === "looking" || hint?.kind === "lost";
+  // while a new deal waits for the list, New game and Statistics are off; in the confirm row only
+  // Keep playing can be pressed
+  ui.buttons.newGame.disabled = dealing;
   ui.buttons.confirmYes.disabled = dealing;
-  ui.buttons.finishedNew.disabled = dealing;
-  ui.buttons.finishedStats.disabled = dealing; // (re-check R1) off while a deal waits, as New deal is
+  ui.buttons.finishedNewGame.disabled = dealing;
+  ui.buttons.finishedStats.disabled = dealing; // (re-check R1) off while a deal waits, as New game is
   $("actions").dataset.row = row;
-  const open = barOpen();
-  ui.tools.dataset.open = String(open);
-  ui.toolsBody.inert = !open;
-  ui.toolsTab.setAttribute("aria-label", open ? A11Y.closeTools : A11Y.openTools);
-  ui.toolsTab.setAttribute("aria-expanded", String(open));
 }
 
 function renderGame() {
@@ -462,13 +445,12 @@ function render() {
     ui.sub.textContent = APP.game;
     ui.play.textContent = inProgress() ? START.continue : START.play;
     ui.play.disabled = dealing;
+    // while the list loads Play is simply off (no words); only a failure is said
     ui.dealError.dataset.state = dealState;
-    ui.dealError.hidden = dealState === "";
-    ui.dealErrorText.textContent = dealState === "failed" ? DEALS.failed : DEALS.loading;
+    ui.dealError.hidden = dealState !== "failed";
+    ui.dealErrorText.textContent = DEALS.failed;
     ui.dealRetry.hidden = dealState !== "failed" || inProgress();
     ui.dealRetry.disabled = dealing;
-    ui.winnableOnly.checked = prefs.winnableOnly;
-    ui.winnableNote.textContent = prefs.winnableOnly ? START.winnableOnNote : START.winnableOffNote;
   } else if (board) {
     ui.title.textContent = fill(GAME.title, { n: current.record.deal });
     ui.sub.textContent = "";
@@ -479,32 +461,36 @@ function render() {
   }
 }
 
-// ---- Moving a card to the waste: a short, calm move by a copy of the card (the table never moves) ----
+// ---- The animations (motion.js): pictures only, made after the state has changed ----
 
-function fly(fromElement, card) {
-  if (reduceMotion() || typeof Element.prototype.animate !== "function") return;
-  const from = fromElement.getBoundingClientRect();
-  const to = ui.waste.getBoundingClientRect();
-  const flyer = drawFace(card);
-  flyer.classList.add("flyer");
-  flyer.style.left = `${to.left}px`;
-  flyer.style.top = `${to.top}px`;
-  flyer.style.width = `${to.width}px`;
-  flyer.style.height = `${to.height}px`;
-  ui.flying.replaceChildren(flyer);
-  const sx = from.width / to.width;
-  const sy = from.height / to.height;
-  const animation = flyer.animate(
-    [
-      { transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})` },
-      { transformOrigin: "0 0", transform: "translate(0, 0) scale(1, 1)" },
-    ],
-    { duration: FLY_MS, easing: "ease-out" },
-  );
-  animation.onfinish = () => flyer.remove();
-  animation.oncancel = () => flyer.remove();
+const clone = (game) => new Game(game.layout, game.moves);
+const elementOf = (key) => (key === "waste" ? ui.waste : key === "stock" ? ui.stock : slots[Number(key.slice(5))]);
+
+const motion = createMotion({
+  layer: ui.flying,
+  body: ui.body,
+  element: elementOf,
+  rect: (key) => {
+    if (key === "stock-top") {
+      // where the stock's top card lies (also when the stock is empty): its left part, a card's size
+      const stock = ui.stock.getBoundingClientRect();
+      const waste = ui.waste.getBoundingClientRect();
+      return new DOMRect(stock.left, stock.top, waste.width, waste.height);
+    }
+    return elementOf(key).getBoundingClientRect();
+  },
+  drawFace,
+  drawBack,
+  drawStock,
+  reduced: () => reduceMotion(),
+});
+
+// After a move or an undo has changed the state and been drawn: its pictures, and on the finished
+// screen the result's line fading in once the last card has landed.
+function animateSteps(steps) {
+  const length = motion.play(steps);
+  if (screen === "finished" && length > 0) motion.fadeIn(ui.status, MOTION.finishFade, length);
 }
-
 
 // A card that does not fit gives a short, calm shake (its drawing moves, never its place).
 // With reduced motion nothing moves: the card gets a dark outline for NO_FIT_MS instead. Neither is
@@ -513,14 +499,14 @@ function shake(button) {
   if (reduceMotion()) {
     clearTimeout(button.noFitTimer);
     button.classList.add("no-fit");
-    button.noFitTimer = setTimeout(() => button.classList.remove("no-fit"), NO_FIT_MS);
+    button.noFitTimer = setTimeout(() => button.classList.remove("no-fit"), MOTION.noFit);
     return;
   }
   if (typeof Element.prototype.animate !== "function") return;
   const drawing = button.querySelector("svg");
   drawing?.animate(
     [{ transform: "translateX(0)" }, { transform: "translateX(-3px)" }, { transform: "translateX(3px)" }, { transform: "translateX(-2px)" }, { transform: "translateX(0)" }],
-    { duration: SHAKE_MS, easing: "ease-in-out" },
+    { duration: MOTION.shake, easing: "ease-in-out" },
   );
 }
 
@@ -580,10 +566,12 @@ function afterMove() {
 }
 
 function canTap() {
-  return screen === "game" && inProgress() && (row === "normal" || row === "hint-lost");
+  return screen === "game" && inProgress() && row === "normal";
 }
 
+// Every tap first ends the pictures still running (motion.finishAll), so a tap never waits.
 function tapSlot(slot) {
+  motion.finishAll();
   if (!canTap()) return;
   const { game } = current;
   if (!game.isFaceUp(slot)) return;
@@ -596,25 +584,38 @@ function tapSlot(slot) {
     render();
     return;
   }
-  fly(slots[slot], game.layout.peak[slot]);
+  const before = clone(game);
   game.apply(slot);
   afterMove();
+  animateSteps([{ before, after: clone(game), move: slot, undo: false }]);
 }
 
 function tapStock() {
+  motion.finishAll();
   if (!canTap()) return;
   const { game } = current;
   if (game.stockLeft === 0) return;
-  fly(ui.stock.querySelector(".stock-top") ?? ui.stock, game.nextStockCard);
+  const before = clone(game);
   game.apply(TURN);
   afterMove();
+  animateSteps([{ before, after: clone(game), move: TURN, undo: false }]);
 }
 
-function undo() {
+// Takes back up to n moves (Undo: 1; Undo 5: UNDO_MANY, or as many as there are). The undo count goes
+// up by the number taken back; the pictures play the steps back one after another.
+function undoMoves(n) {
+  motion.finishAll();
   if (!inProgress() || current.game.moves.length === 0) return;
-  current.game.undo();
-  current.record.undos += 1;
+  const { game, record } = current;
+  const steps = [];
+  for (let i = 0; i < n && game.moves.length > 0; i += 1) {
+    const before = clone(game);
+    const move = game.undo();
+    steps.push({ before, after: clone(game), move, undo: true });
+  }
+  record.undos += steps.length;
   afterMove();
+  animateSteps(steps);
 }
 
 // ---- Hints: the solver in its own worker, from the current position ----
@@ -662,7 +663,8 @@ function askSolver(position) {
 }
 
 async function askHint() {
-  if (!inProgress() || hint?.kind === "looking") return;
+  motion.finishAll();
+  if (!inProgress() || hint?.kind === "looking" || hint?.kind === "lost") return;
   current.record.hints += 1;
   save();
   notTouching = false;
@@ -680,31 +682,28 @@ async function askHint() {
     if (hint.kind === "slot" ? !current.game.canPlay(hint.slot) : current.game.stockLeft === 0) hint = { kind: "none" };
   } else if (answer?.status === "lost") {
     hint = { kind: "lost" };
-    row = "hint-lost";
   } else {
     hint = { kind: "none" };
   }
-  // a hint that shows a move closes the bar, so the ring is in plain view
-  if (hint.kind === "slot" || hint.kind === "stock") toolsOpen = false;
   render();
 }
 
 // ---- Starting, ending and leaving deals ----
 
 function startDeal(n, fromList) {
+  motion.finishAll();
   current = { record: newGameRecord(n, newGameId(), fromList), game: Game.fromDeal(n) };
   hint = null;
   hintAsk += 1;
   notTouching = false;
   row = "normal";
-  toolsOpen = false;
   screen = "game";
   save();
   render();
 }
 
-// A deal waiting for the list is cancelled by Keep playing, Continue, any move, Undo, Back and the
-// switch: its ticket is no longer the current one, so it never gives up the game or deals.
+// A deal waiting for the list is cancelled by Keep playing, Continue, any move, Undo, Back and
+// Statistics: its ticket is no longer the current one, so it never gives up the game or deals.
 function cancelWaitingDeal() {
   if (!dealing) return;
   dealTicket += 1;
@@ -717,21 +716,20 @@ async function newDeal() {
   dealing = true;
   dealTicket += 1;
   const ticket = dealTicket;
-  const fromList = prefs.winnableOnly;
-  if (fromList && !deals) {
+  if (!deals) {
     dealState = "loading";
     render();
   }
-  const ready = !fromList || (await loadDeals());
+  const ready = await loadDeals();
   if (ticket !== dealTicket) return; // cancelled meanwhile: nothing changes
   dealing = false;
   if (!ready) {
-    // nothing is dealt and the game is kept. On the game screen the tools bar says why; from the
+    // nothing is dealt and the game is kept. On the game screen the message line says why; from the
     // finished screen (as in Version 1) and from the start screen, the start screen says why and
     // offers Try again; the finished game stays saved (a reload opens it again, as in Version 1).
     dealState = "failed";
     if (screen === "finished") screen = "start";
-    row = screen === "game" ? (hint?.kind === "lost" ? "hint-lost" : "normal") : row;
+    row = screen === "game" ? "normal" : row;
     render();
     return;
   }
@@ -741,23 +739,11 @@ async function newDeal() {
     save();
     countIfFinished();
   }
-  startDeal(fromList ? nextListedDeal() : 1 + Math.floor(Math.random() * DEAL_MAX), fromList);
-}
-
-function giveUp() {
-  if (!inProgress() || current.game.moves.length === 0) return;
-  current.record.result = "gave-up";
-  hint = null;
-  hintAsk += 1;
-  notTouching = false;
-  save();
-  countIfFinished();
-  screen = "finished";
-  row = "finished";
-  render();
+  startDeal(nextListedDeal(), true);
 }
 
 function openStats(from) {
+  motion.finishAll();
   cancelWaitingDeal(); // leaving for Statistics drops a deal still waiting for the list
   statsFrom = from;
   screen = "stats";
@@ -765,6 +751,7 @@ function openStats(from) {
 }
 
 function goBack() {
+  motion.finishAll();
   cancelWaitingDeal();
   if (screen === "stats") screen = statsFrom;
   else screen = "start";
@@ -780,8 +767,7 @@ ui.play.addEventListener("click", () => {
   if (inProgress()) {
     dealState = ""; // a failed list's words go; Try again is only for a start with no game in progress
     screen = "game";
-    // confirms close on leaving; a "cannot be won" hint comes back with its row
-    row = hint?.kind === "lost" ? "hint-lost" : "normal";
+    row = "normal"; // a question closes on leaving; a "cannot be won" hint comes back with its line
     render();
   } else newDeal();
 });
@@ -789,72 +775,38 @@ ui.dealRetry.addEventListener("click", () => {
   if (!inProgress()) newDeal(); // Try again never gives up a game in progress
 });
 ui.openStats.addEventListener("click", () => openStats("start"));
-ui.winnableOnly.addEventListener("change", () => {
-  cancelWaitingDeal();
-  prefs = { ...prefs, winnableOnly: ui.winnableOnly.checked };
-  savePrefs(storage, prefs);
-  render();
-});
 ui.updateUse.addEventListener("click", () => {
   if (screen === "start" && updates.useNow()) render();
 });
 ui.stock.addEventListener("click", tapStock);
-ui.toolsTab.addEventListener("click", () => {
-  if (barOpen()) {
-    // closing the bar answers a question with "no": a confirm or a waiting deal is dropped
-    cancelWaitingDeal();
-    if (row === "confirm-give-up" || row === "confirm-new-deal") row = "normal";
-    if (row === "hint-lost") row = "normal";
-    if (hint?.kind === "lost" || hint?.kind === "none") hint = null;
-    // closing the bar while a hint is being worked out cancels it (the press still counts)
-    if (hint?.kind === "looking") {
-      hint = null;
-      hintAsk += 1;
-    }
-    dealState = "";
-    toolsOpen = false;
-  } else {
-    toolsOpen = true;
-  }
-  render();
-});
 window.matchMedia?.(SIDEWAYS).addEventListener?.("change", () => {
   if (screen === "game" || screen === "finished") render();
 });
 const b = ui.buttons;
-b.undo.addEventListener("click", undo);
+b.undo.addEventListener("click", () => undoMoves(1));
+b.undoFive.addEventListener("click", () => undoMoves(UNDO_MANY));
 b.hint.addEventListener("click", askHint);
-b.closeMore.addEventListener("click", () => {
-  row = "normal";
-  if (hint?.kind === "lost") hint = null;
-  render();
-});
-b.giveUp.addEventListener("click", () => {
-  row = "confirm-give-up";
-  hint = null;
-  hintAsk += 1;
-  dealState = "";
-  render();
-});
-b.newDeal.addEventListener("click", () => {
-  row = "confirm-new-deal";
-  hint = null;
-  hintAsk += 1;
-  dealState = "";
-  render();
+// New game: with a move made it asks first (the deal then counts as lost); with none it deals at once
+b.newGame.addEventListener("click", () => {
+  motion.finishAll();
+  if (dealing) return;
+  if (inProgress() && current.game.moves.length > 0) {
+    row = "confirm-new-game";
+    hint = null;
+    hintAsk += 1;
+    dealState = "";
+    render();
+  } else newDeal();
 });
 b.confirmNo.addEventListener("click", () => {
   cancelWaitingDeal();
   row = "normal";
-  toolsOpen = false;
   render();
 });
 b.confirmYes.addEventListener("click", () => {
-  toolsOpen = false;
-  if (row === "confirm-give-up") giveUp();
-  else if (row === "confirm-new-deal") newDeal();
+  if (row === "confirm-new-game") newDeal();
 });
-b.finishedNew.addEventListener("click", () => newDeal());
+b.finishedNewGame.addEventListener("click", () => newDeal());
 b.finishedStats.addEventListener("click", () => openStats("finished"));
 
 // ---- Start ----

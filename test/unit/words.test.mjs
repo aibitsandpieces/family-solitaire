@@ -37,7 +37,7 @@ test("C8 words: the exact sentences agreed at the clarify gate", () => {
   assert.equal(APP.name, "Family solitaire");
   assert.equal(APP.game, "TriPeaks");
   assert.equal(HINT.lost, "This deal cannot be won from here."); // changed after the fresh review (7)
-  assert.equal(WORDS.DEALS.failed, "The list of winnable deals could not be loaded.");
+  assert.equal(WORDS.DEALS.failed, "The deals could not be loaded."); // (Phase 3: no "winnable")
   assert.equal(WORDS.DEALS.tryAgain, "Try again");
   assert.equal(HINT.none, "No hint found.");
   assert.equal(HINT.turn, "Turn the next card.");
@@ -47,7 +47,12 @@ test("C8 words: the exact sentences agreed at the clarify gate", () => {
   assert.equal(WORDS.fill(RESULT.gaveUp, { left: 5 }), "You gave up. 5 cards left.");
   assert.equal(UPDATE.readyNumber, "Version {n} is ready.");
   assert.equal(VERSION.line, "Version {n}, {date}");
-  assert.equal(START.winnableOnly, "Winnable deals only");
+  // (Phase 3: the switch went; the new buttons and question, agreed at the Phase 3 clarify gate)
+  assert.equal(GAME.undoFive, "Undo 5");
+  assert.equal(GAME.newGame, "New game");
+  assert.equal(GAME.confirmNewGame, "Start a new game? This deal counts as lost.");
+  assert.equal(WORDS.STATS.lostNote, "A game left with New game counts as lost.");
+  assert.equal(START.play, "Play");
   assert.equal(WORDS.cardName(0), "ace of clubs");
   assert.equal(WORDS.cardName(51), "king of spades");
   assert.equal(WORDS.cardName(13 + 10), "jack of diamonds");

@@ -31,11 +31,6 @@
     <section id="start" class="start" hidden>
       <button type="button" id="play" class="big-button primary"></button>
       <button type="button" id="open-stats" class="big-button"></button>
-      <div class="switch-row">
-        <label id="winnable-label" for="winnable-only" class="switch-label"></label>
-        <input type="checkbox" role="switch" id="winnable-only" class="switch">
-      </div>
-      <p id="winnable-note" class="muted"></p>
       <div id="deal-error" class="glass-box" data-state="" role="status" hidden>
         <p id="deal-error-text"></p>
         <button type="button" id="deal-retry" class="small-button primary" hidden></button>
@@ -58,22 +53,18 @@
           <button type="button" id="stock" class="pile stock"></button>
         </div>
       </div>
-      <div id="tools" class="tools" data-open="false">
-        <button type="button" id="tools-tab" class="tools-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
-        <div id="tools-body" class="tools-body">
-          <p id="status" class="status" aria-live="polite"></p>
-          <p id="game-info" class="info"></p>
-          <div id="actions" class="actions">
-            <button type="button" id="undo" class="action"></button>
-            <button type="button" id="hint-button" class="action"></button>
-            <button type="button" id="new-deal" class="action"></button>
-            <button type="button" id="give-up" class="action"></button>
-            <button type="button" id="close-more" class="action"></button>
-            <button type="button" id="confirm-yes" class="action primary"></button>
-            <button type="button" id="confirm-no" class="action"></button>
-            <button type="button" id="finished-new" class="action primary"></button>
-            <button type="button" id="finished-stats" class="action"></button>
-          </div>
+      <div id="panel" class="panel">
+        <p id="status" class="status" aria-live="polite"></p>
+        <p id="game-info" class="info"></p>
+        <div id="actions" class="actions">
+          <button type="button" id="undo" class="action"></button>
+          <button type="button" id="undo-five" class="action"></button>
+          <button type="button" id="hint-button" class="action"></button>
+          <button type="button" id="new-game" class="action"></button>
+          <button type="button" id="confirm-yes" class="action primary"></button>
+          <button type="button" id="confirm-no" class="action"></button>
+          <button type="button" id="finished-new-game" class="action primary"></button>
+          <button type="button" id="finished-stats" class="action"></button>
         </div>
       </div>
       <span id="hint" class="hint-ring" data-hint="" aria-hidden="true" hidden></span>

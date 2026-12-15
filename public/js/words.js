@@ -24,9 +24,6 @@ export const START = {
   play: "Play",
   continue: "Continue",
   stats: "Statistics",
-  winnableOnly: "Winnable deals only",
-  winnableOnNote: "Every new deal can be won.",
-  winnableOffNote: "New deals may not be winnable.",
   licences: "Licences",
 };
 
@@ -35,21 +32,17 @@ export const GAME = {
   info: "Moves {moves}, undos {undos}, hints {hints}",
   finalScore: "Score for this deal: {n}.",
   undo: "Undo",
+  undoFive: "Undo 5",
   hint: "Hint",
-  giveUp: "Give up",
-  newDeal: "New deal",
-  close: "Close",
+  newGame: "New game",
   stats: "Statistics",
   keepPlaying: "Keep playing",
-  confirmGiveUp: "Give up this deal? It counts as lost.",
-  confirmNewDeal: "Start a new deal? This deal counts as lost.",
-  confirmNewDealFresh: "Start a new deal?",
+  confirmNewGame: "Start a new game? This deal counts as lost.",
 };
 
-// The list of winnable deals (public/data/deals.json), when it is slow or cannot be loaded.
+// The list of deals (public/data/deals.json), when it cannot be loaded.
 export const DEALS = {
-  loading: "Getting the list of winnable deals...",
-  failed: "The list of winnable deals could not be loaded.",
+  failed: "The deals could not be loaded.",
   tryAgain: "Try again",
 };
 
@@ -75,7 +68,7 @@ export const STATS = {
   played: "Games played",
   won: "Won",
   lost: "Lost",
-  lostNote: "A game given up counts as lost.",
+  lostNote: "A game left with New game counts as lost.",
   percent: "Win percentage",
   percentValue: "{n}%",
   fewest: "Fewest moves to win",
@@ -102,8 +95,7 @@ export const VERSION = {
 
 export const A11Y = {
   back: "Back",
-  openTools: "Open the tools",
-  closeTools: "Close the tools",
+  undoFive: "Undo 5, the last 5 moves",
   card: "{card}",
   faceDown: "Face-down card",
   stock: "Turn the next card, {n} left",
