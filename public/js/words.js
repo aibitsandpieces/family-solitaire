@@ -101,6 +101,7 @@ export const LEVELS = {
 export const LEVEL_DONE = {
   title: "Level {n} finished: {name}",
   newBack: "New card back: {name}.",
+  inSettings: "You can choose it in Settings.", // (after the Phase 5 fresh review)
   everyTheme: "Card back {n} is now unlocked in every theme.",
   hadBack: "You unlocked this card back in an earlier week.",
   xp: "{n} XP added.",
@@ -185,9 +186,9 @@ export const STATS = {
   // (Phase 5 addendum) the scores on the new scale, free play and levels together
   scores: "Scores",
   gamesScored: "Games scored",
-  // (the words test bans "streak" and "in a row", the Phase 1 rule against winning streaks; the owner's
-  // card streak is said as a run of cards: flagged in the Phase 5 report)
-  streak: "Longest run of cards",
+  // (after the Phase 5 fresh review, the owner's word for a run of cards played without turning the
+  // stock; the words test allows exactly this row: its ban is against streaks of days or wins)
+  streak: "Longest streak",
   band: "Games scoring {n} or more",
   newScoring: "Scores from Version 5 use the new scoring.",
   thisBoard: "This board",

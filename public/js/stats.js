@@ -122,22 +122,25 @@ export function addXp(scores, xp) {
 }
 
 // ---- The scores on the new scale (Phase 5), family-solitaire:scoring ----
-// { version: 1, best, total, scored, streak, bands, counted }: the best score in one game, the total and
-// the number of games scored (for the average), the longest streak ever, and bands: the games scoring
-// 20,000, 40,000 and 60,000 or more (a game counts in every band it reaches, won or lost), over free play and the levels
-// together, from Version 5 on. counted holds the ids of the last COUNTED_KEPT games added, so a reload
-// or a game finished in two clients is added once. Missing: nothing scored yet. Corrupt: it starts
-// again. The newest copy is the one with more games scored.
+// { version: 1, best, total, scored, streak, bands, lastFree, lastLevel }: the best score in one game,
+// the total and the number of games scored (for the average), the longest streak ever, and bands: the
+// games scoring 20,000, 40,000 and 60,000 or more (a game counts in every band it reaches, won or lost),
+// over free play and the levels together, from Version 5 on. lastFree and lastLevel (changed after the
+// Phase 5 fresh review, which found a shared list of the last 20 ids let a finished game saved in one
+// key be added again after 20 games of the other kind): the id of the last game added from each
+// stream. Each stream keeps one game saved at a time and counts it before the next, so its last id is
+// all the guard needs: a reload, or the same game finished in two clients, adds it once. Missing:
+// nothing scored yet. Corrupt: it starts again. The newest copy is the one with more games scored.
 
 export const MAX_STREAK = 28;
 export const BANDS = [20000, 40000, 60000];
 
 export function emptyScoring() {
-  return { version: 1, best: null, total: 0, scored: 0, streak: 0, bands: [0, 0, 0], counted: [] };
+  return { version: 1, best: null, total: 0, scored: 0, streak: 0, bands: [0, 0, 0], lastFree: null, lastLevel: null };
 }
 
 export function checkScoring(data) {
-  if (!keysAre(data, ["version", "best", "total", "scored", "streak", "bands", "counted"]) || data.version !== 1) return null;
+  if (!keysAre(data, ["version", "best", "total", "scored", "streak", "bands", "lastFree", "lastLevel"]) || data.version !== 1) return null;
   const bands = data.bands;
   if (!Array.isArray(bands) || bands.length !== BANDS.length || !bands.every(isCount)) return null;
   // each band holds no more games than the one below it, nor than the games scored
@@ -146,14 +149,15 @@ export function checkScoring(data) {
   if (!isCount(data.total) || !isCount(data.scored)) return null;
   if (data.scored === 0 ? data.best !== null || data.total !== 0 : !(isCount(data.best) && data.best <= data.total)) return null;
   if (!Number.isInteger(data.streak) || data.streak < 0 || data.streak > MAX_STREAK) return null;
-  const c = data.counted;
-  if (!Array.isArray(c) || c.length > COUNTED_KEPT || !c.every(isGameId) || new Set(c).size !== c.length) return null;
-  return { version: 1, best: data.best, total: data.total, scored: data.scored, streak: data.streak, bands: [...bands], counted: [...c] };
+  if (![data.lastFree, data.lastLevel].every((id) => id === null || isGameId(id))) return null;
+  return { version: 1, best: data.best, total: data.total, scored: data.scored, streak: data.streak, bands: [...bands], lastFree: data.lastFree, lastLevel: data.lastLevel };
 }
 
-// The store with this finished game added (its score and its longest streak), or the same object.
-export function addScoring(store, record, score, streak) {
-  if (!counts(record) || store.counted.includes(record.id)) return store;
+// The store with this finished game of a stream ("free" or "level") added (its score and its longest
+// streak), or the same object if that stream's last game added is this one.
+export function addScoring(store, record, score, streak, stream) {
+  const last = stream === "level" ? "lastLevel" : "lastFree";
+  if (!counts(record) || store[last] === record.id) return store;
   return {
     version: 1,
     best: store.best === null ? score : Math.max(store.best, score),
@@ -161,7 +165,8 @@ export function addScoring(store, record, score, streak) {
     scored: store.scored + 1,
     streak: Math.max(store.streak, streak),
     bands: store.bands.map((n, i) => (score >= BANDS[i] ? n + 1 : n)),
-    counted: [...store.counted, record.id].slice(-COUNTED_KEPT),
+    lastFree: stream === "level" ? store.lastFree : record.id,
+    lastLevel: stream === "level" ? record.id : store.lastLevel,
   };
 }
 

@@ -602,19 +602,24 @@ function renderStats() {
     ["clean", STATS.clean, String(g.wonClean)],
     ["xp", STATS.xp, number(scores.xp)],
   ]);
-  // (Phase 5 addendum) the scores on the new scale, free play and levels together
+  // (Phase 5 addendum) the scores on the new scale, free play and levels together; (after the fresh
+  // review) with the total XP when free play's rows, which hold it, are not shown
   const scored = scoring.scored > 0;
-  ui.statsScoresGroup.hidden = !scored;
-  ui.statsScoresRows.hidden = !scored;
+  const xpHere = g.played === 0 && scores.xp > 0;
+  ui.statsScoresGroup.hidden = !scored && !xpHere;
+  ui.statsScoresRows.hidden = !scored && !xpHere;
   ui.statsScoresNote.hidden = !scored;
   ui.statsScoresRows.dataset.scored = String(scoring.scored);
-  fillRows(ui.statsScoresRows, scored ? [
+  fillRows(ui.statsScoresRows, [
+    ...(xpHere ? [["xp", STATS.xp, number(scores.xp)]] : []),
+    ...(scored ? [
     ["score-best", STATS.best, none(scoring.best, number)],
     ["score-average", STATS.average, none(averageOf(scoring), number)],
     ["scored", STATS.gamesScored, number(scoring.scored)],
     ["streak", STATS.streak, String(scoring.streak)],
     ...BANDS.map((band, i) => [`band-${band}`, fill(STATS.band, { n: number(band) }), number(scoring.bands[i])]),
-  ] : []);
+    ] : []),
+  ]);
   // (Phase 5) the levels: boards, levels and weeks, the level totals
   const lg = store.games;
   const any = lg.played > 0 || store.levels > 0 || store.boards.some(Boolean);
@@ -649,8 +654,9 @@ function renderStats() {
     ["undos", STATS.undos, String(deal.record.undos)],
     ["hints", STATS.hints, String(deal.record.hints)],
   ] : []);
-  // (Phase 5) the level board saved now
-  const board = levelGame;
+  // (Phase 5) the level board saved now, while its week lasts (after the fresh review: a board of a week
+  // that has ended is not shown as if it were this week's)
+  const board = levelGame && levelGame.record.week === thisWeek() ? levelGame : null;
   ui.statsBoardGroup.hidden = !board;
   ui.statsBoardRows.hidden = !board;
   fillRows(ui.statsBoardRows, board ? [
@@ -794,15 +800,17 @@ function nextUnwon(level, boards = levelStore.boards) {
 function catchUpWeek() {
   const week = thisWeek();
   const stored = latestLevels();
-  const older = stored.week !== null && stored.week !== week;
+  const older = stored.week !== week;
   const playedOld = Boolean(levelGame && levelGame.record.week !== week);
-  const began = older && (hasTicks(stored) || (playedOld && levelGame.record.week === stored.week));
+  const began = older && (hasTicks(stored) || playedOld);
   if (levelGame && levelGame.record.week !== week && levelGame.record.result === null && current !== levelGame) {
     levelGame = null;
     clearLevelGame(storage);
   }
   levelStore = forWeek(stored, week);
-  if (older) saveLevels(storage, levelStore);
+  // saved once moved, so the new week's words are said once (nothing is written for a player who has
+  // never played a level)
+  if ((older && stored.week !== null) || began) saveLevels(storage, levelStore);
   return began;
 }
 
@@ -914,6 +922,12 @@ function startBoard(level, board) {
   motion.finishAll();
   stopCelebrations();
   cancelWaitingDeal();
+  // (after the Phase 5 fresh review) only a board of a level open this week
+  levelStore = forWeek(latestLevels(), thisWeek());
+  if (!isOpen(levelStore.boards, level)) {
+    toLevels();
+    return;
+  }
   const record = newLevelRecord(thisWeek(), level, board, newGameId());
   levelGame = { record, game: Game.fromDeal(record.deal) };
   saveLevelGame(storage, record);
@@ -976,7 +990,10 @@ function renderLevelDone() {
   const lines = [
     ["back", c.firstBack ? fill(LEVEL_DONE.newBack, { name: levelName(c.level) }) : LEVEL_DONE.hadBack],
   ];
-  if (c.firstBack) lines.push(["every-theme", fill(LEVEL_DONE.everyTheme, { n: c.level })]);
+  if (c.firstBack) {
+    lines.push(["back-settings", LEVEL_DONE.inSettings]);
+    lines.push(["every-theme", fill(LEVEL_DONE.everyTheme, { n: c.level })]);
+  }
   lines.push(["xp", fill(LEVEL_DONE.xp, { n: number(XP_LEVEL) })]);
   lines.push(["board-score", fill(LEVEL_DONE.boardScore, { n: number(c.score) })]);
   lines.push(["level-total", fill(LEVEL_DONE.levelTotal, { n: number(c.total) })]);
@@ -984,6 +1001,7 @@ function renderLevelDone() {
     lines.push(["week", LEVEL_DONE.weekDone]);
     lines.push(["week-xp", fill(LEVEL_DONE.weekXp, { n: number(XP_WEEK) })]);
     lines.push(["table", c.table ? fill(LEVEL_DONE.newTable, { name: TABLE_NAMES[c.table] }) : LEVEL_DONE.allTables]);
+    if (c.table) lines.push(["table-settings", LEVEL_DONE.inSettings]);
   }
   ui.doneLines.replaceChildren(...lines.map(([key, text]) => {
     const p = document.createElement("p");
@@ -1162,32 +1180,44 @@ function save() {
 // both add their score to the XP and to the new scale's store. A level board won in its own week is
 // ticked, and a level or a week finished by that tick adds its XP reward (once: see levels.js).
 // Returns the tick (or null).
+// (After the Phase 5 fresh review) Each stream's own guard decides whether a game is new: free play's
+// statistics (lastCounted) and the levels' store (counted, level games only), never the score store's
+// list of 20 ids shared by both streams (a finished game stays saved in its own key until the next game
+// of its kind, so it could fall off that list and be added again). The XP is added only when the
+// stream's guard counts the game now (and the score store's own list agrees). A level game of a closed
+// week is counted in the store as it stands, without moving it to this week, so the Levels screen can
+// still say a new week has begun; only a game of this week ticks a board.
 function countIfFinished(entry) {
   const { record, game } = entry;
   if (record.result === null) return null;
   const score = scoreOf(game);
   let tick = null;
+  let counted;
   if (entry === levelGame) {
-    const fresh = forWeek(latestLevels(), thisWeek());
+    const week = thisWeek();
+    const latest = latestLevels();
+    const fresh = record.week === week ? forWeek(latest, week) : latest;
     let store = addLevelGame(fresh, record);
-    if (record.result === "won") {
+    counted = store !== fresh;
+    if (record.result === "won" && record.week === week) {
       tick = tickBoard(store, record.week, record.level, record.board, score);
       store = tick.store;
     }
-    if (store !== fresh || fresh !== levelStore) {
+    if (store !== latest) {
       levelStore = store;
       saveLevels(storage, levelStore);
     }
   } else {
     const fresh = latestStats();
     stats = addGame(fresh, record);
-    if (stats !== fresh) saveStats(storage, stats);
+    counted = stats !== fresh;
+    if (counted) saveStats(storage, stats);
   }
   const freshScores = latestScores();
-  scores = addXp(addGameXp(freshScores, record, score), tick ? rewardXp(tick) : 0);
+  scores = addXp(counted ? addGameXp(freshScores, record, score) : freshScores, tick ? rewardXp(tick) : 0);
   if (scores !== freshScores) saveScores(storage, scores);
   const freshScoring = latestScoring();
-  scoring = addScoring(freshScoring, record, score, longestStreak(game));
+  scoring = addScoring(freshScoring, record, score, longestStreak(game), entry === levelGame ? "level" : "free");
   if (scoring !== freshScoring) saveScoring(storage, scoring);
   return tick;
 }
@@ -1525,6 +1555,12 @@ b.hint.addEventListener("click", askHint);
 b.newGame.addEventListener("click", () => {
   motion.finishAll();
   if (isLevel()) {
+    // (after the Phase 5 fresh review) a board of a week that has ended cannot be started again: back
+    // to the Levels screen, which says a new week has begun
+    if (current.record.week !== thisWeek()) {
+      toLevels();
+      return;
+    }
     if (!inProgress() || current.game.moves.length === 0) return;
     row = "confirm-restart";
     hint = null;
@@ -1548,7 +1584,10 @@ b.confirmNo.addEventListener("click", () => {
 });
 b.confirmYes.addEventListener("click", () => {
   if (row === "confirm-new-game") newDeal();
-  else if (row === "confirm-restart" && isLevel()) startBoard(current.record.level, current.record.board);
+  else if (row === "confirm-restart" && isLevel()) {
+    if (current.record.week === thisWeek()) startBoard(current.record.level, current.record.board);
+    else toLevels();
+  }
 });
 b.finishedNewGame.addEventListener("click", () => newDeal());
 b.finishedStats.addEventListener("click", () => openStats("finished"));
@@ -1556,12 +1595,18 @@ b.toLevels.addEventListener("click", toLevels);
 b.tryAgain.addEventListener("click", () => {
   if (flushCelebration()) return;
   const r = current.record;
-  if (isLevel() && r.week === thisWeek()) startBoard(r.level, r.board);
+  if (!isLevel()) return;
+  if (r.week === thisWeek()) startBoard(r.level, r.board);
+  else toLevels(); // (after the Phase 5 fresh review) its week has ended
 });
 b.nextBoard.addEventListener("click", () => {
   if (flushCelebration()) return;
   const r = current.record;
-  if (!isLevel() || r.week !== thisWeek()) return;
+  if (!isLevel()) return;
+  if (r.week !== thisWeek()) {
+    toLevels();
+    return;
+  }
   levelStore = forWeek(latestLevels(), r.week);
   const next = nextUnwon(r.level);
   if (next) startBoard(r.level, next);
