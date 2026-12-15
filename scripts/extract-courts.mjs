@@ -131,10 +131,10 @@ function inPage({ deck, text, aspect, tolerance }) {
     win = windowFor(bbox(frameRect));
     for (const c of [...svg.children]) if (c !== art && c.tagName !== "filter") c.remove();
     frameRect.remove();
-    for (const use of [...art.children].filter((c) => c.tagName === "use")) {
-      const href = use.getAttribute("href") || "";
-      // the lower half (turned round) and the deck's own suit signs go
-      if (/rotate\(180\)/.test(use.getAttribute("transform") || "") || /^#S\d/.test(href) || !meets(bbox(use), win, 0)) use.remove();
+    for (const node of [...art.children].filter((c) => c.tagName !== "symbol")) {
+      const href = node.getAttribute("href") || "";
+      // the lower half (turned round), the deck's own suit signs and anything else outside the window go
+      if (/rotate\(180\)/.test(node.getAttribute("transform") || "") || /^#S\d/.test(href) || node.tagName === "text" || !meets(bbox(node), win, 0)) node.remove();
     }
   } else {
     const frameGroup = svg.querySelector("#Layer_x0020_1-8");
