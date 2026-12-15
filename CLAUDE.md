@@ -30,9 +30,19 @@ Settings screen (the table layout, Classic or Compact, and the deck), the Compac
 play, no info line (its numbers moved to Statistics) and our own line icons on the buttons, in the new
 order New game, Hint, Undo 5, Undo.
 
-Out of scope until a later phase says otherwise: levels (Phase 1b, all easy), Spider, Klondike,
-Pyramid, harder deals, a deal of the day, sound, timers, streaks or days in a row, accounts,
-servers, AI, an APK, dragging, playing the same deal again, choosing a deal number, a four-colour deck.
+Phase 5 (Version 5), the owner's choices: weekly levels (four levels of three easy, proved-winnable
+boards a week, Monday to Monday in UK time, opening in order; boards can be played again), four themes
+that name the levels, 16 card backs and five tables to unlock, XP rewards, a level-complete screen and
+calm fireworks (three sizes; a soft glow with reduced motion). Added by the owner during the phase: the
+well-known TriPeaks scoring (streaks of 100, 300, 500 ... and 500, 1,000 and 5,000 for the peaks), its
+own store with the longest run and the score bands, level totals and their milestones, and won and lost
+on Statistics.
+
+Out of scope until a later phase says otherwise: Spider, Klondike, Pyramid, harder deals, a deal of the
+day, sound, timers, streaks of days or wins (a streak of cards in one game scores, since Phase 5; see
+"Version 5"), days in a row, leaderboards, push notifications, accounts, servers, AI, an APK, dragging,
+playing the same free play deal again (level boards can be played again since Phase 5), choosing a deal
+number, a four-colour deck. (Changed 2026-12-15 by Phase 5: levels are built; agreed edit (c).)
 The game must never use Microsoft's names, artwork, card backs or feature names.
 
 ## Where things are
@@ -51,6 +61,11 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
   - `public/js/cards.js`: our own cards, drawn as SVG (the court pictures from `public/vendor/`).
   - `public/js/motion.js`: the animations and every timing (`MOTION`), Phase 3.
   - `public/js/app.js`: the screens.
+  - `public/js/week.js` (the week in UK time), `public/js/levels.js` (the week's boards, the themes, backs
+    and tables, the levels' progress and rewards), `public/js/level-deals.js` (the boards, written by
+    `scripts/find-level-deals.mjs`), `public/js/fireworks.js`: Phase 5.
+  - `public/backs/`: the 16 card backs (our own drawings, approved by the owner); `assets/backs/` the
+    scripts that drew them (for the record, never shipped).
   - `public/js/version.js` (the release number and date, one place) and `public/js/version-line.js`.
   - `public/sw.js` (the service worker: hand-written, with one block written by
     `scripts/build-sw.mjs`), `public/js/updates.js` (its page side), `public/manifest.webmanifest`
@@ -355,7 +370,9 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     knight; any and full-bleed maskable (the shape inside the central circle). The solitaire SVGs are in
     `assets/icons/` (`made-from.json`, `npm run icons`); the icon test allows gradients and filters
     with local `url(#id)` only. The chess pair is family-chess's to take in.
-- 2026-12-15: **Score and XP (Phase 2).** The score is worked out from the moves only
+- 2026-12-15: **Score and XP (Phase 2).** (Changed 2026-12-15 by Phase 5, the owner's addition: the
+  scoring below is Version 2 to 4's; since Version 5 the score is the well-known TriPeaks scoring and
+  the scores have their own store. See "Version 5" below.) The score is worked out from the moves only
   (`public/js/score.js`): a card played scores 10 times its place in the run (cards played since the
   start or the last turn of the stock), a peak's top card (slots 0, 1, 2) 100 more, and a win 50 for
   each stock card not yet turned; no penalty for hints or undo, no "+points" animation; an undo takes it
@@ -521,7 +538,141 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   "Family solitaire" as the project's name (its title and heading). `test/unit/phase-4.test.mjs` checks
   the names and that the id, start address and scope are Version 3's; the earlier tests that quoted
   "Family solitaire" for the app were brought to the new name (agreed wording change).
-- 2026-12-14: **CI.** Unit and browser tests, the full deal list check and gitleaks (8.30.1, binary with
+- 2026-12-15: **Version 5 (Phase 5).** Rules agreed at the clarify gate, with the owner's two additions
+  during the phase: `docs/phases/phase-5-clarify.md` (questions 1 to 30, addenda 1 and 2).
+  - The week: Monday 00:00 to the next Monday 00:00 in UK time (Europe/London, so it follows British
+    Summer Time), from the device's clock with Intl (`week.js`); week 0 starts on Monday 14 December
+    2026 and a week's number is the whole weeks since then (negative before). Only the UK calendar date
+    is read, so the clock changes and the device's own time zone never move an edge. Known: a device
+    clock moved into another week (backwards too) starts that week's ticks again; rewards are kept.
+  - The boards: `public/js/level-deals.js`, the first 3,120 easy deals (the same solver, step limit and
+    easy rule as free play's list) from deal 500,001 upwards, ascending, written by
+    `scripts/find-level-deals.mjs` (`npm run levels`; `npm run levels:check` in the deals CI job). Free
+    play deals only from `public/data/deals.json` (its last deal is 13,479), so a board never comes up in
+    free play. Week w's boards: LEVEL_DEALS[12 x (w mod 260) + 3 x (level - 1) + (board - 1)]; no
+    board repeats within a week; after 260 weeks the list starts again. A unit test re-solves 20 weeks'
+    boards and replays each winning line.
+  - Levels: level 1 open at the start of the week, the next once all three boards of the one before are
+    won; a board can be played as often as wanted; a loss costs nothing. The level game is kept apart
+    from free play's (`family-solitaire:level-game`), so free play and its Continue are exactly as they
+    were. A board with a game going continues; another board asks first ("Start board {b} of {name}?
+    Your game on board {old} will end.", Start, Keep it); Restart (in place of New game, a circular
+    arrow) asks first with a move made ("Start this board again?"); a level game left or started again
+    is counted nowhere. Finished rows: Next board and Levels (won, a board of its level left), Try again
+    and Levels (lost), Levels (its level finished, or its week ended). The back arrow: a level game to
+    Levels, Levels to the start screen. A reload with a board open opens it again (a one-time
+    sessionStorage mark, `family-solitaire:level-screen`); a fresh start opens as before. The line reads
+    "Level 2: Valley, board 1 of 3" (15 px, 13 under 380 wide, measured at 320 to 412).
+  - The week's end: a board on screen plays to its end and counts in statistics and XP but ticks
+    nothing; an unfinished level game of a closed week found later (at a start, opening Levels, leaving
+    the board) is removed quietly and counted nowhere; the Levels screen then says "A new week has begun,
+    with new boards for every level." once. Rewards stay.
+  - The Levels screen (a start-screen button, never mid-game): the theme's name, "Open until the end of
+    Sunday, UK time.", "{n} days left, counting today." (Sunday: "Today is the last day of this week's
+    levels."; all four done: "All four levels finished this week."), worked out on opening, on coming
+    back into view and on a 60 s check that redraws only when the UK date changed (no clock). Four rows:
+    the theme's back for the level (dimmed with a lock until unlocked), "Level 1: Foothills", "Open",
+    "Finished" or "Opens when Foothills is finished.", and three 44x44 board buttons with a tick when won.
+  - Themes (Settings): A walk up a mountain (the default), The seasons, Through the day, A garden
+    growing; they change the level names and the Levels screen's pictures, never progress.
+  - Card backs: our blue back (the default, unchanged) or back n of any theme once level n has been
+    finished in any week. The 16 approved SVGs are copied byte for byte to `public/backs/` (their SHA-256
+    from the approved files in `test/fixtures/backs-sha256.json`) and drawn with an SVG `<image>` to the
+    same-site file (a face-down card and the stock's top card) and as the stock's edges by per-back CSS
+    rules, so the strict CSP holds. Settings lists them by level, a locked row dimmed with a lock and
+    "Finish level {n} in any week to unlock these four.".
+  - Tables: Classic green (the default) and, one for each week with all four levels finished, Deep
+    blue, Burgundy, Teal, Charcoal, Walnut wood (faint grain lines, only ever darker than the wood);
+    `html[data-table]` sets the felt's three colours. **Teal's middle is #20736e, not the approved design
+    page's #24807a** (a change made for contrast, agreed at the clarify gate, question 21): the quieter
+    words (#e3ece4) read only 3.91:1 on #24807a; on #20736e 4.65:1. Every word colour and mark is at
+    least 4.5:1 on every table (`test/unit/phase-5.test.mjs`, look.test's method). Agreed and flagged:
+    the theme-color meta follows the chosen table's edge colour. "Every table is unlocked." after five.
+  - Stores (each new, versioned, checked field by field; Versions 1 to 4's own storage code is run
+    against all of them by `test/unit/compat-5.test.mjs`, nothing deleted or changed; the look store is
+    untouched):
+    `family-solitaire:style` version 1 `{ version, theme, back, table }`, written only when the player
+    chooses, changing only the field chosen. **Read tolerantly** (agreed, question 15): a value Version 5
+    does not know, or a back or table not unlocked, shows the default and the store is left exactly as
+    it is, never removed and never rewritten with defaults. So later versions may add values to this key
+    (Version 5 keeps what it cannot read). The look store's own rule is unchanged.
+    `family-solitaire:levels` version 1 `{ version, week, boards, scores, backs, weeks, levels, games,
+    counted, bestTotal, reached }`: this week's ticks and each ticked board's best winning score, the
+    highest level ever finished (back n unlocked when backs >= n), the weeks with all four (tables
+    unlocked: min(weeks, 5)), the levels finished, the level games' statistics (free play's group's
+    shape) with the last 20 ids counted, the best level total and the levels reaching 60,000. A tick and
+    its reward are one write, made only if the board was not ticked already, so two tabs or a reload
+    never give a reward twice; the newer copy (later week, then more levels, ticks, games) is used.
+    `family-solitaire:level-game` version 1 `{ version, id, week, level, board, deal, moves, undos,
+    hints, result }` (result null, "won" or "lost"; the deal must be its board's; replayed).
+    `family-solitaire:scoring` (below).
+  - Rewards: 5,000 XP for each level finished and 10,000 more for all four in a week (the owner's
+    addendum scaled them with the new scoring), added to `family-solitaire:score`'s XP once.
+  - The level-complete screen (once, when the third board's win finishes a level, after the last card
+    lands; a tap before then opens it at once): "Level {n} finished: {name}", the theme's back n large,
+    "New card back: {name}." and "Card back {n} is now unlocked in every theme." (or "You unlocked this
+    card back in an earlier week."), "5,000 XP added.", "Score for this board: {n}.", "Level total: {n}.",
+    and after level 4 "All four levels finished this week.", "10,000 more XP added.", "New table: {name}."
+    or "Every table is already unlocked."; Next level (levels 1 to 3) and Back to levels.
+  - Fireworks (`fireworks.js`, our own canvas code; pictures only, the state changes at once): a board
+    won in a level 1.2 s (two bursts), a level finished 2.5 s (five), all four 5 s (ten, in place of the
+    level's); bursts 400 ms apart or more, every spark fading in over 150 ms and out over 300 ms or more,
+    warm colours never white; `pointer-events: none`, and a tap anywhere ends the show while the tap
+    still does what it was aimed at. Measured frame by frame at 60 fps (WCAG 2.3.1's general flash over
+    341x256 windows): 0 flashes, no near-white. Free play's win is unchanged. **Reduced motion:** no
+    fireworks; a soft gold glow fades in over 400 ms, holds 400 ms and fades out over 700 ms, once (an
+    agreed exception to Phase 3's "nothing fades" under reduced motion).
+  - The new scoring (the owner's addendum 1, 15 December 2026; the well-known TriPeaks scoring, whose
+    rules are nobody's art or names): the k-th card of a streak scores 100 + 200 x (k - 1); turning a
+    stock card ends the streak; the first peak cleared scores 500, the second 1,000, the third 5,000 (in
+    the order cleared); no bonus for stock cards left, no penalties; at most 84,900. `SCORE` in
+    `score.js`, still worked out from the moves only (undo exact; older saves get the new score from
+    their moves). `family-solitaire:score` stays exactly as Version 4 reads it: only its XP grows now (a
+    level game's score too); its free play best, total and count stay as they were, no longer shown.
+    The new scale has `family-solitaire:scoring` version 1 `{ version, best, total, scored, streak, bands,
+    counted }` (free play and level games together; the newest copy has more games scored). Streaks are
+    rewarded by the points alone: no new animation or words in play, nothing in the header.
+  - Statistics: free play's rows (Games played, Won, Lost, Win percentage, Fewest moves to win, Won
+    without hints or undo, Total XP; best and average went to Scores), then "Scores": Best score,
+    Average score, Games scored, "Longest run of cards", "Games scoring 20,000 or more", "... 40,000 ...",
+    "... 60,000 ..." with "Scores from Version 5 use the new scoring."; then "Levels": Boards played,
+    Boards won, Boards lost, Levels finished, Weeks with all four levels finished, Best level total,
+    Levels reaching 60,000, "{name} this week" for each level begun, with "Milestones: 20,000 after board
+    1, 40,000 after boards 1 and 2, 60,000 after all three."; "This board" beside "This deal". A level's
+    total is the sum of its boards' best winning scores this week; the milestones are never needed for
+    anything and nothing is said when one is missed. **Flagged:** the owner's "Longest streak" reads
+    "Longest run of cards", because the words test bans "streak" and "in a row" (the Phase 1 rule
+    against winning streaks); the test was not changed.
+  - Words: every new word in `words.js`; "Achievements" banned (an Xbox feature name); no screen says
+    challenge, event, badge or quest, or shows a clock (tested).
+  - Hooks: `body` `data-screen` `levels` and `level-done`, `data-kind` (`free`, `level`), `data-theme`,
+    `data-back`; `html` `data-table`; `#open-levels`; `#levels` `data-week`, `#levels-theme`,
+    `#levels-new-week`, `#levels-ends` (`data-state`), `#levels-left` (`data-left`), `#levels-confirm`
+    with `#levels-confirm-text`, `-yes`, `-no`; `.level-row` `data-level`, `data-state` (`open`,
+    `finished`, `locked`), `.level-picture` `data-unlocked`, `.board-button` `data-board`, `data-won`,
+    `data-playing`; `#table` `data-kind`; `#next-board`, `#try-again`, `#to-levels`, the status key
+    `confirm-restart` and rows `confirm-restart`, `level-won`, `level-lost`, `level-closed`; `#level-done`
+    (`data-level`, `data-week`), `#done-title`, `#done-back` (`data-back`), `#done-lines p` `data-line`,
+    `#next-level`, `#back-to-levels`; `#fireworks` and `#glow` `data-kind`; Settings' `label.option`,
+    `label.back-choice` (`data-locked`), `.back-group` (`data-level`, `data-locked`), `.table-choice`,
+    `#table-note` (`data-state`), radios `name="theme"`, `"back"`, `"table"`; Statistics'
+    `#stats-board-*`, `#stats-scores-*` and `#stats-levels-*`. Tests set the date with
+    `page.clock.setFixedTime` and a fixed time zone.
+  - Updates: `test/browser/z-offline-v4.spec.mjs` serves Version 4's own files (47d2bb2), then Version 5:
+    "Version 5 is ready.", every key kept byte for byte, each new key only once used, the backs cached,
+    then a level board won offline.
+  - Agreed test edits (each marked in the test): (a) `z-offline-v3.spec.mjs` serves Version 4's own
+    files (47d2bb2) as its new version, its score steps, release and version line from that code; (b) no
+    start-screen test needed changing; (c) the out-of-scope list above; (d) `review-fixes.spec.mjs`'s
+    scroller list gains `levels` and `level-done`; (e) `release.test.mjs` and `version.spec.mjs` say
+    Version 5. For the owner's new scoring (addendum 1): `score.test.mjs`'s numbers (the rule, the
+    scripted game's steps, 13,900, 900 and 400); the old scale's values in `game.spec.mjs`,
+    `saving.spec.mjs`, `phase-2.spec.mjs`, `review-fixes.spec.mjs` and `z-offline-play.spec.mjs` (13,900
+    for deal 6, and only the XP growing in `family-solitaire:score`); `phase-4.spec.mjs`'s free play row
+    list without best and average; `z-offline-v1.spec.mjs` and `z-offline-v2.spec.mjs` take their score
+    steps from the new version's own `score.js`.
+- 2026-12-14: **CI.** Unit and browser tests, the full deal list check (and since Phase 5 the levels'
+  list check) and gitleaks (8.30.1, binary with
   its SHA-256 checked) on every push and pull request. Actions pinned to commit SHAs with the version in
   a comment; Dependabot keeps them and the npm packages up to date.
 
