@@ -1,11 +1,11 @@
-Phase 6 motion measurement, before (Version 5, f9665b8), 2026-12-16T01:26:17.007Z
+Phase 6 motion measurement, before (Version 5, f9665b8), 2026-12-16T02:15:58.833Z
 
-play-reveals-two, CPU 1x, 5 runs: frames 117, dropped (over 25 ms) 0, longest frame 16.8 ms, median length 403 ms; per run dropped 0, 0, 0, 0, 0
-play-reveals-two, CPU 4x, 5 runs: frames 137, dropped (over 25 ms) 13, longest frame 133.3 ms, median length 601 ms; per run dropped 2, 2, 2, 2, 5
-play-reveals-two, CPU 6x, 5 runs: frames 151, dropped (over 25 ms) 29, longest frame 283.3 ms, median length 817 ms; per run dropped 6, 5, 6, 6, 6
-play-reveals-one, CPU 1x, 5 runs: frames 107, dropped (over 25 ms) 0, longest frame 16.8 ms, median length 369 ms; per run dropped 0, 0, 0, 0, 0
-play-reveals-one, CPU 4x, 5 runs: frames 155, dropped (over 25 ms) 15, longest frame 150.1 ms, median length 702 ms; per run dropped 3, 3, 3, 2, 4
-play-reveals-one, CPU 6x, 5 runs: frames 153, dropped (over 25 ms) 46, longest frame 283.4 ms, median length 1009 ms; per run dropped 13, 9, 6, 8, 10
+play-reveals-two, CPU 1x, 5 runs: frames 101, dropped (over 25 ms) 0, longest frame 16.8 ms, median length 349 ms; per run dropped 0, 0, 0, 0, 0; the long frames (ms long @ ms after the tap): none | none | none | none | none
+play-reveals-two, CPU 4x, 5 runs: frames 118, dropped (over 25 ms) 5, longest frame 33.4 ms, median length 425 ms; per run dropped 1, 2, 1, 1, 0; the long frames (ms long @ ms after the tap): 33@7 | 33@10 33@127 | 33@113 | 33@130 | none
+play-reveals-two, CPU 6x, 5 runs: frames 132, dropped (over 25 ms) 12, longest frame 116.6 ms, median length 523 ms; per run dropped 2, 2, 4, 2, 2; the long frames (ms long @ ms after the tap): 33@16 67@166 | 33@15 67@198 | 67@21 50@104 117@238 33@354 | 33@22 67@189 | 33@23 50@190
+play-reveals-one, CPU 1x, 5 runs: frames 98, dropped (over 25 ms) 0, longest frame 16.8 ms, median length 336 ms; per run dropped 0, 0, 0, 0, 0; the long frames (ms long @ ms after the tap): none | none | none | none | none
+play-reveals-one, CPU 4x, 5 runs: frames 116, dropped (over 25 ms) 4, longest frame 50.0 ms, median length 415 ms; per run dropped 0, 1, 0, 1, 2; the long frames (ms long @ ms after the tap): none | 33@125 | none | 33@11 | 50@16 33@149
+play-reveals-one, CPU 6x, 5 runs: frames 141, dropped (over 25 ms) 14, longest frame 99.9 ms, median length 594 ms; per run dropped 3, 3, 2, 2, 4; the long frames (ms long @ ms after the tap): 50@27 67@244 33@310 | 67@7 50@240 33@290 | 50@26 50@209 | 50@30 83@246 | 100@16 33@132 50@283 33@333
 
 play-reveals-two: the played card's path, 66 samples 4 ms apart: largest step 5.8 px, largest step over the one before 1.02x; the turning faces drawn as flat squash (matrix) and none; the animations end at 260 ms
 play-reveals-one: the played card's path, 63 samples 4 ms apart: largest step 9.4 px, largest step over the one before 1.02x; the turning faces drawn as flat squash (matrix) and none; the animations end at 250 ms

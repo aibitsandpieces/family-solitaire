@@ -1,0 +1,28 @@
+Phase 6 fail-first run, 2026-12-16T02:30:10.534Z, 4 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## Owner: the running total counts the level board
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Owner's correction (Phase 6): the level total and the running total are boards 1 to 3 only; the level board's score never counts in them, the best total or the levels reaching 60,000
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Owner's correction" (exit 1)
+     - Owner's correction (Phase 6): the header carries the level total across boards 1 to 3; the level board shows only its own score; the level total on every screen never includes the level board
+## Q13 a hint or a question does not replace the peak line
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "a later move, a hint or a question" (exit 1)
+     - Q13, Q15 peaks (Phase 6): in a level game the bonus is in both header numbers at the tap; the line is replaced at once by a later move, a hint or a question
+## Q20 the hidden face shows through
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q20, Q22 motion" (exit 1)
+     - Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turning together with their backs hidden, lifted and shadowed; moving copies are promoted; the court pictures are fetched and decoded before they are needed
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "stepped 8 ms" (exit 1)
+     - C4 animations (fix round 3): stepped 8 ms at a time, every place shows exactly one thing (the real card or one copy) and a turning card one side
+## Q21 the turn in halves, as Version 5
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "freed cards turn over" (exit 1)
+     - C4 animations (Phase 3, Phase 6 timings): a play glides MOTION.play while the waste keeps its old card; freed cards turn over in 3D in MOTION.reveal, the second MOTION.revealGap later; only transform and opacity move
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q20, Q22 motion" (exit 1)
+     - Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turning together with their backs hidden, lifted and shadowed; moving copies are promoted; the court pictures are fetched and decoded before they are needed
+
+Every mutation was caught by the tests named for it.

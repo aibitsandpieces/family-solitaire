@@ -32,7 +32,7 @@ if (label === "before") {
   execFileSync("tar", ["-xf", tar, "-C", work]);
   dir = join(work, "public");
 }
-const { server, url } = await startServer({ dir });
+const { server, url } = await startServer({ dir, port: 4199 }); // (the port agreed for the builder's own server)
 const LINE = solve(dealPosition(6)).line;
 const record = (moves) => ({ version: 2, id: "0000abcd", deal: 6, moves, undos: 0, hints: 0, result: null, fromList: true });
 // a play that turns two cards face up (the line's 11th move), and a play that turns one (the 3rd)
