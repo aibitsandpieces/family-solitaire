@@ -123,6 +123,14 @@ test("Owner's correction (Phase 6): the header carries the level total across bo
   expect(rows["best-total"]).toBe(n(total));
   expect(rows["week-1"]).toBe(n(total));
   texts.push(await page.locator("body").innerText());
+  // board 1 played again once the level board is won: the level total as it goes is still boards 1 to 3
+  const line1 = lineFor(WEEK, 1, 1);
+  const s1 = scoreFor(WEEK, 1, 1);
+  await openBoardAt(page, WEEK, 1, 1, line1.slice(0, -1), "6eedaaaa");
+  const partial1 = scoreAt(boardDeal(WEEK, 1, 1), line1.slice(0, -1));
+  await expect(page.locator("#level-score")).toHaveText(fill(HEADER.level, { n: n(total - s1 + partial1) }));
+  await expect(page.locator("#score")).toHaveText(fill(HEADER.board, { n: n(partial1) }));
+  texts.push(await page.locator("body").innerText());
   // nowhere is the level board's score added to the level total
   for (const t of texts) expect(t).not.toContain(n(total + s4));
   for (const t of texts) expect(t).not.toContain(n(total + partial4));
@@ -523,6 +531,7 @@ test("Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turnin
       keyframes: el.getAnimations()[0].effect.getKeyframes().map((k) => k.transform),
       easing: el.getAnimations()[0].effect.getTiming().easing,
       duration: el.getAnimations()[0].effect.getTiming().duration,
+      delay: el.getAnimations()[0].effect.getTiming().delay,
     }));
     const shadows = reveal.map((c) => c.querySelector(".copy-shadow")).filter(Boolean).map((el) => el.getAnimations()[0].effect.getKeyframes().map((k) => Number(k.opacity)));
     const lifts = reveal.map((c) => c.getAnimations().map((a) => a.effect.getKeyframes().map((k) => k.transform)).find((k) => k.some((t) => t && t.includes("scale"))));
@@ -543,6 +552,8 @@ test("Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turnin
     ["perspective(900px) rotateY(0deg)", "perspective(900px) rotateY(180deg)"],
     ["perspective(900px) rotateY(-180deg)", "perspective(900px) rotateY(0deg)"],
   ]);
+  // both faces of a card turn together from its start; the second card MOTION.revealGap later
+  expect(r.faces.map((f) => f.delay)).toEqual([0, 0, MOTION.revealGap, MOTION.revealGap]);
   expect(r.shadows).toEqual([[0, 1, 0], [0, 1, 0]]);
   expect(r.lifts).toEqual([["scale(1)", "scale(1.06)", "scale(1)"], ["scale(1)", "scale(1.06)", "scale(1)"]]);
   expect(r.willChange.length).toBeGreaterThan(0);

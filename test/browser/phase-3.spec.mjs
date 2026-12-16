@@ -285,7 +285,7 @@ async function steppedCheck(page, taps) {
           // (Phase 6, agreed edit Q20: both faces turn in 3D with their backs hidden, so a side is shown when
           // it is not clear and faces the viewer; edge on, at a quarter turn, both are a line and neither shows)
           const cos = (el) => new DOMMatrix(getComputedStyle(el).transform === "none" ? undefined : getComputedStyle(el).transform).m11;
-          const facing = sides.filter((el) => shown(el) && cos(el) > 1e-3);
+          const facing = sides.filter((el) => shown(el) && (cos(el) > 1e-3 || (cos(el) < -1e-3 && getComputedStyle(el).backfaceVisibility === "visible")));
           const edgeOn = sides.every((el) => Math.abs(cos(el)) <= 1e-3);
           if (sides.length > 0 && facing.length !== 1 && !(facing.length === 0 && edgeOn)) problems.push(`${t} ms, ${name}: ${facing.length} sides shown`);
         }
