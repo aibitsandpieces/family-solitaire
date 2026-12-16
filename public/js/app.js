@@ -956,7 +956,7 @@ function renderLevels() {
         label.textContent = fill(LEVELS.levelBoard, { name: levelName(level) });
         button.append(mini, label);
       } else {
-        button.className = "board-button";
+        button.classList.add("board-button");
         button.setAttribute("aria-label", fill(won ? LEVELS.boardWon : inGame ? LEVELS.boardPlaying : LEVELS.board, { n: b }));
         const digit = document.createElement("span");
         digit.textContent = String(b);
