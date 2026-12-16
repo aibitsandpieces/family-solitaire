@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { DEAL_MAX } from "../../public/js/deal.js";
 import { Game, TURN } from "../../public/js/rules.js";
 import { EASY, isEasy, dealPosition, solve } from "../../public/js/solver.js";
-import { LEVEL_DEALS, LEVEL_START, LEVEL_WEEKS } from "../../public/js/level-deals.js";
+import { LEVEL_BOARD_DEALS, LEVEL_DEALS, LEVEL_START, LEVEL_WEEKS } from "../../public/js/level-deals.js";
 import { LEVEL_COUNT as SCRIPT_COUNT, LEVEL_START as SCRIPT_START, levelDealsText } from "../../scripts/find-level-deals.mjs";
 import { daysLeft, ukWeekday, weekNumber } from "../../public/js/week.js";
 import {
@@ -89,7 +89,7 @@ test("C1 boards (Phase 5): the list is the first 3,120 easy deals from 500,001 u
   assert.ok(LEVEL_DEALS.every((n) => !free.has(n)), "never a free play deal");
   assert.ok(Math.max(...FREE) < LEVEL_START);
   // the committed file is exactly what the script writes for this list
-  assert.equal(readFileSync(new URL("../../public/js/level-deals.js", import.meta.url), "utf8"), levelDealsText(LEVEL_DEALS));
+  assert.equal(readFileSync(new URL("../../public/js/level-deals.js", import.meta.url), "utf8"), levelDealsText(LEVEL_DEALS, LEVEL_BOARD_DEALS)); // (Phase 6, the brief: a fourth board a level)
   const ci = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
   assert.match(ci, /npm run levels:check/);
 });
@@ -97,11 +97,11 @@ test("C1 boards (Phase 5): the list is the first 3,120 easy deals from 500,001 u
 test("C1 boards (Phase 5): each week has 12 boards, none repeated; the same week always gives the same boards (the rule's own numbers)", () => {
   for (let week = -3; week < LEVEL_WEEKS + 3; week += 1) {
     const boards = weekBoards(week);
-    assert.equal(boards.length, 12);
-    assert.equal(new Set(boards).size, 12, `week ${week}`);
+    assert.equal(boards.length, 16); // (Phase 6, the brief: a fourth board a level)
+    assert.equal(new Set(boards).size, 16, `week ${week}`);
     assert.deepEqual(weekBoards(week), boards);
   }
-  assert.deepEqual(weekBoards(0), LEVEL_DEALS.slice(0, 12));
+  assert.deepEqual(weekBoards(0).filter((_, i) => i % 4 !== 3), LEVEL_DEALS.slice(0, 12)); // (Phase 6, the brief: a fourth board a level)
   assert.equal(boardDeal(1, 1, 1), LEVEL_DEALS[12]);
   assert.equal(boardDeal(1, 2, 3), LEVEL_DEALS[12 + 3 + 2]);
   assert.equal(boardDeal(LEVEL_WEEKS, 1, 1), LEVEL_DEALS[0], "after 260 weeks the list starts again");
@@ -129,7 +129,7 @@ function finishLevels(store, week, levels) {
   let s = store;
   const ticks = [];
   for (let level = 1; level <= levels; level += 1) {
-    for (let board = 1; board <= 3; board += 1) {
+    for (let board = 1; board <= 4; board += 1) { // (Phase 6, the brief: a fourth board a level)
       const t = won(s, week, level, board);
       ticks.push(t);
       s = t.store;
@@ -147,6 +147,8 @@ test("C2 levels (Phase 5): level 1 is open at the start of the week; each next l
   s = won(s, 5, 1, 3).store;
   assert.deepEqual([1, 2, 3, 4].map((l) => isOpen(s.boards, l)), [true, false, false, false]);
   s = won(s, 5, 1, 2).store;
+  assert.deepEqual([1, 2, 3, 4].map((l) => isOpen(s.boards, l)), [true, false, false, false]); // (Phase 6, the brief: a fourth board a level)
+  s = won(s, 5, 1, 4).store;
   assert.deepEqual([1, 2, 3, 4].map((l) => isOpen(s.boards, l)), [true, true, false, false]);
   assert.ok(checkLevels(JSON.parse(JSON.stringify(s))));
 });
@@ -169,8 +171,8 @@ test("C2 levels (Phase 5): at the week's end the ticks close and the rewards sta
   const { store } = finishLevels(emptyLevels(5), 5, 2);
   const next = forWeek(store, 6);
   assert.equal(next.week, 6);
-  assert.deepEqual(next.boards, Array(12).fill(false));
-  assert.deepEqual(next.scores, Array(12).fill(null));
+  assert.deepEqual(next.boards, Array(16).fill(false)); // (Phase 6, the brief: a fourth board a level)
+  assert.deepEqual(next.scores, Array(16).fill(null));
   assert.equal(next.backs, 2);
   assert.equal(next.levels, 2);
   assert.deepEqual([1, 2].map((l) => isOpen(next.boards, l)), [true, false]);
@@ -185,13 +187,15 @@ test("C4 unlocks (Phase 5): finishing level n unlocks back n of every theme; a w
   assert.ok(!backUnlocked(s, "mountain-1"));
   const { store, ticks } = finishLevels(s, 0, 4);
   const finishing = ticks.filter((t) => t.level);
-  assert.deepEqual(finishing.map((t) => [t.level, t.firstBack]), [[1, true], [2, true], [3, true], [4, true]]);
+  // (Phase 6, the brief: the back is unlocked by the three boards, the level finished by its level board)
+  assert.deepEqual(ticks.filter((t) => t.back).map((t) => [t.back, t.firstBack]), [[1, true], [2, true], [3, true], [4, true]]);
+  assert.deepEqual(finishing.map((t) => t.level), [1, 2, 3, 4]);
   for (const back of BACKS) assert.ok(backUnlocked(store, back), back);
   assert.equal(finishing.at(-1).weekDone, true);
   assert.equal(finishing.at(-1).table, "blue");
   assert.equal(XP_LEVEL, 5000);
   assert.equal(XP_WEEK, 10000);
-  assert.deepEqual(ticks.map(rewardXp), [0, 0, 5000, 0, 0, 5000, 0, 0, 5000, 0, 0, 15000]);
+  assert.deepEqual(ticks.map(rewardXp), [0, 0, 0, 5000, 0, 0, 0, 5000, 0, 0, 0, 5000, 0, 0, 0, 15000]); // (Phase 6, the brief: a fourth board a level)
   // the tables in order, one a completed week; after all five, nothing more
   s = store;
   const tables = ["blue"];
@@ -199,7 +203,7 @@ test("C4 unlocks (Phase 5): finishing level n unlocks back n of every theme; a w
     const r = finishLevels(forWeek(s, week), week, 4);
     s = r.store;
     tables.push(r.ticks.at(-1).table);
-    assert.equal(r.ticks.filter((t) => t.level).every((t) => !t.firstBack), true, "the backs were unlocked before");
+    assert.equal(r.ticks.filter((t) => t.back).every((t) => !t.firstBack), true, "the backs were unlocked before"); // (Phase 6, the brief: a fourth board a level)
   }
   assert.deepEqual(tables, ["blue", "burgundy", "teal", "charcoal", "walnut", null, null]);
   assert.deepEqual(TABLES, ["green", "blue", "burgundy", "teal", "charcoal", "walnut"]);
@@ -211,11 +215,11 @@ test("C4 unlocks (Phase 5): finishing level n unlocks back n of every theme; a w
 });
 
 test("C4 unlocks (Phase 5): each reward is given once: a second client (or a reload) finishing the same level adds nothing; the newer copy wins", () => {
-  const before = won(won(emptyLevels(3), 3, 1, 1).store, 3, 1, 2).store;
-  const tabA = won(before, 3, 1, 3);
+  const before = won(won(won(emptyLevels(3), 3, 1, 1).store, 3, 1, 2).store, 3, 1, 3).store; // (Phase 6, the brief: a fourth board a level)
+  const tabA = won(before, 3, 1, 4);
   assert.equal(rewardXp(tabA), 5000);
   // tab B reads the store tab A wrote (always read fresh before a write) and wins the same board
-  const tabB = won(JSON.parse(JSON.stringify(tabA.store)), 3, 1, 3);
+  const tabB = won(JSON.parse(JSON.stringify(tabA.store)), 3, 1, 4);
   assert.equal(tabB.ticked, false);
   assert.equal(rewardXp(tabB), 0);
   assert.equal(newer(tabA.store, before), tabA.store);
@@ -232,7 +236,9 @@ test("C5 stores (Phase 5): family-solitaire:levels is checked field by field", (
     { ...good, week: 1.5 },
     { ...good, boards: good.boards.slice(1) },
     // a level 2 board with level 1 not finished (its score there, so only the order is wrong)
-    { ...good, boards: [false, false, false, true, ...good.boards.slice(4)], scores: [null, null, null, 10_000, ...good.scores.slice(4)], backs: 1, levels: 1, bestTotal: null },
+    { ...good, boards: [false, false, false, false, true, ...good.boards.slice(5)], scores: [null, null, null, null, 10_000, ...good.scores.slice(5)], backs: 1, levels: 1, bestTotal: null }, // (Phase 6, the brief: a fourth board a level)
+    // (Phase 6) a level board won before its three boards
+    { ...good, boards: [false, false, false, true, ...good.boards.slice(4)], scores: [null, null, null, 10_000, ...good.scores.slice(4)], backs: 0, levels: 1, bestTotal: null },
     { ...good, backs: 5 },
     { ...good, backs: 0 }, // less than this week shows
     { ...good, levels: 0 },
@@ -242,7 +248,7 @@ test("C5 stores (Phase 5): family-solitaire:levels is checked field by field", (
     { ...good, reached: 1 }, // 60,000 reached with no total that high
     { ...good, games: { ...good.games, won: 1 } },
     { ...good, counted: ["nothex!!"] },
-    { ...emptyLevels(null), boards: [true, ...Array(11).fill(false)], scores: [100, ...Array(11).fill(null)] },
+    { ...emptyLevels(null), boards: [true, ...Array(15).fill(false)], scores: [100, ...Array(15).fill(null)] }, // (Phase 6, the brief: a fourth board a level)
   ];
   for (const b of bad) assert.equal(checkLevels(b), null, JSON.stringify(b).slice(0, 120));
 });
@@ -265,7 +271,7 @@ test("C5 stores (Phase 5): a level game record is checked field by field and rep
     { ...r, fromList: true },
     { ...r, id: "ABCDEF01" },
   ]) assert.equal(checkLevelRecord(bad), null, JSON.stringify(bad).slice(0, 100));
-  assert.equal(LEVEL_GAME_KEY, "family-solitaire:level-game");
+  assert.equal(LEVEL_GAME_KEY, "family-solitaire:level-game-2"); // (Phase 6, Q2: a new key; Version 5's is read only)
 });
 
 test("C5 stores (Phase 5): the style store is read tolerantly: unknown values show the default and are kept; a choice changes only its own field", () => {
@@ -425,6 +431,9 @@ test("Addendum 1 milestones (Phase 5): a level's total is the sum of its boards'
   assert.equal(s.reached, 1);
   win(1, 3, 30_000); // higher again: still one level reaching 60,000
   assert.equal(s.reached, 1);
+  assert.equal(s.bestTotal, 71_500);
+  win(1, 4, 40_000); // (Phase 6, the owner's correction) the level board opens level 2; its score is never in the total
+  assert.equal(levelTotal(s.scores, 1), 71_500);
   assert.equal(s.bestTotal, 71_500);
   win(2, 1, 30_000);
   win(2, 2, 30_000);

@@ -6,7 +6,7 @@
 import { isDealNumber } from "./deal.js";
 import { Game, isMove } from "./rules.js";
 import { checkScores, checkScoring, checkStats, emptyScores, emptyScoring, emptyStats } from "./stats.js";
-import { BACKS, BOARD_COUNT, DEFAULT_BACK, DEFAULT_TABLE, DEFAULT_THEME, LEVEL_COUNT, TABLES, THEMES, boardDeal, checkLevels, emptyLevels } from "./levels.js";
+import { BACKS, DEFAULT_BACK, DEFAULT_TABLE, DEFAULT_THEME, LEVEL_BOARD, LEVEL_COUNT, TABLES, THEMES, boardDeal, checkLevels, emptyLevels, fromVersion5 } from "./levels.js";
 
 export const GAME_KEY = "family-solitaire:game";
 export const PREFS_KEY = "family-solitaire:prefs";
@@ -14,8 +14,12 @@ export const STATS_KEY = "family-solitaire:stats";
 export const SCORE_KEY = "family-solitaire:score";
 export const LOOK_KEY = "family-solitaire:look"; // (Phase 4: the table layout and the deck)
 export const STYLE_KEY = "family-solitaire:style"; // (Phase 5: the theme, the card back and the table)
-export const LEVELS_KEY = "family-solitaire:levels"; // (Phase 5: the levels' progress and rewards)
-export const LEVEL_GAME_KEY = "family-solitaire:level-game"; // (Phase 5: the level game, apart from free play's)
+// (Phase 6: the levels' progress with four boards a level, and the level game with board 1 to 4, in new
+// keys: Version 5's code removes a store it cannot read, so its own keys are left exactly as they are.)
+export const LEVELS_KEY = "family-solitaire:levels-2";
+export const LEVEL_GAME_KEY = "family-solitaire:level-game-2";
+export const LEVELS_V5_KEY = "family-solitaire:levels"; // (Phase 5's, read once to carry it over, never written)
+export const LEVEL_GAME_V5_KEY = "family-solitaire:level-game"; // (Phase 5's, read once, never written)
 export const SCORING_KEY = "family-solitaire:scoring"; // (Phase 5: the scores on the new scale)
 export const RESULTS = [null, "won", "lost", "gave-up"];
 const MAX_MOVES = 28 + 23;
@@ -244,7 +248,21 @@ export function saveStyleChoice(storage, change) {
 
 // ---- The levels' progress and rewards (Phase 5), family-solitaire:levels (levels.js) ----
 
+// Reads a key without ever removing it (for Version 5's keys).
+function readOnly(storage, key, check) {
+  const text = storage.getItem(key);
+  if (text === null) return null;
+  try {
+    return check(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+// (Phase 6) The progress: Version 6's key; with none yet, Version 5's progress carried over in memory
+// (fromVersion5; written to the new key only when something changes); otherwise empty.
 export function loadLevels(storage) {
+  if (storage.getItem(LEVELS_KEY) === null) return readOnly(storage, LEVELS_V5_KEY, fromVersion5) ?? emptyLevels();
   return loadChecked(storage, LEVELS_KEY, checkLevels, () => emptyLevels());
 }
 
@@ -269,7 +287,7 @@ export function checkLevelRecord(data) {
   if (typeof data.id !== "string" || !/^[0-9a-f]{8}$/.test(data.id)) return null;
   if (!Number.isSafeInteger(data.week)) return null;
   if (!Number.isInteger(data.level) || data.level < 1 || data.level > LEVEL_COUNT) return null;
-  if (!Number.isInteger(data.board) || data.board < 1 || data.board > BOARD_COUNT) return null;
+  if (!Number.isInteger(data.board) || data.board < 1 || data.board > LEVEL_BOARD) return null;
   if (data.deal !== boardDeal(data.week, data.level, data.board)) return null;
   if (!Array.isArray(data.moves) || data.moves.length > MAX_MOVES || !data.moves.every(isMove)) return null;
   if (!isCount(data.undos) || !isCount(data.hints)) return null;
@@ -285,7 +303,10 @@ export function checkLevelRecord(data) {
   return { record, game };
 }
 
+// (Phase 6) The level game: Version 6's key; with none, Version 5's level game (board 1 to 3, the same
+// deals) copied over, read only.
 export function loadLevelGame(storage) {
+  if (storage.getItem(LEVEL_GAME_KEY) === null) return readOnly(storage, LEVEL_GAME_V5_KEY, (d) => (d?.board === LEVEL_BOARD ? null : checkLevelRecord(d)));
   return loadChecked(storage, LEVEL_GAME_KEY, checkLevelRecord, () => null);
 }
 

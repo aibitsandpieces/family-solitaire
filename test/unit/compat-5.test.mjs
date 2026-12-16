@@ -4,6 +4,9 @@
 // their keys. This runs each version's storage code against everything Version 5 saves, during a level
 // game and after one (the new style, levels, level game and scoring keys included, which they never
 // read), and checks that nothing is deleted or changed and that they load what they know as it is.
+// (Agreed edit, Phase 6: Version 5's data is now written by Version 5's own code, from its commit
+// f9665b8 by git archive, since the code in public/ is Version 6's; the checks are unchanged.
+// test/unit/compat-6.test.mjs does the same for what Version 6 saves.)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -11,15 +14,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { Game } from "../../public/js/rules.js";
-import { dealPosition, solve } from "../../public/js/solver.js";
-import { longestStreak, scoreOf } from "../../public/js/score.js";
-import { addLevelGame, emptyLevels, tickBoard } from "../../public/js/levels.js";
-import { addGame, addGameXp, addScoring, addXp, emptyScoring, emptyStats } from "../../public/js/stats.js";
-import {
-  LEVELS_KEY, LEVEL_GAME_KEY, SCORING_KEY, STYLE_KEY, defaultPrefs, loadLevelGame, loadLevels, loadScoring, loadStyle, newGameRecord,
-  newLevelRecord, saveGame, saveLevelGame, saveLevels, saveLook, savePrefs, saveScores, saveScoring, saveStats, saveStyleChoice,
-} from "../../public/js/storage.js";
+
+// Version 5's own modules (filled in before the tests run)
+let Game, dealPosition, solve, longestStreak, scoreOf, addLevelGame, emptyLevels, tickBoard;
+let addGame, addGameXp, addScoring, addXp, emptyScoring, emptyStats;
+let LEVELS_KEY, LEVEL_GAME_KEY, SCORING_KEY, STYLE_KEY, defaultPrefs, loadLevelGame, loadLevels, loadScoring, loadStyle, newGameRecord;
+let newLevelRecord, saveGame, saveLevelGame, saveLevels, saveLook, savePrefs, saveScores, saveScoring, saveStats, saveStyleChoice;
+const VERSION_5 = "f9665b808041cb56e4d0a5149e637b68d055e57e";
 
 const VERSIONS = [
   ["89f94bb55046253ff3c4ffcc2353f9f3b8eb1866", "v1"],
@@ -38,6 +39,20 @@ before(async () => {
     execFileSync("tar", ["-xf", tar, "-C", root]);
     code[name] = await import(pathToFileURL(join(root, name, "public/js/storage.js")).href);
   }
+  const tar = join(root, "v5.tar");
+  execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, "--prefix=v5/", VERSION_5, "public/js"], { cwd: repo });
+  execFileSync("tar", ["-xf", tar, "-C", root]);
+  const v5 = async (file) => import(pathToFileURL(join(root, "v5", "public/js", file)).href);
+  ({ Game } = await v5("rules.js"));
+  ({ dealPosition, solve } = await v5("solver.js"));
+  ({ longestStreak, scoreOf } = await v5("score.js"));
+  ({ addLevelGame, emptyLevels, tickBoard } = await v5("levels.js"));
+  ({ addGame, addGameXp, addScoring, addXp, emptyScoring, emptyStats } = await v5("stats.js"));
+  ({
+    LEVELS_KEY, LEVEL_GAME_KEY, SCORING_KEY, STYLE_KEY, defaultPrefs, loadLevelGame, loadLevels, loadScoring, loadStyle, newGameRecord,
+    newLevelRecord, saveGame, saveLevelGame, saveLevels, saveLook, savePrefs, saveScores, saveScoring, saveStats, saveStyleChoice,
+  } = await v5("storage.js"));
+  LINE6 = solve(dealPosition(6)).line;
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -56,7 +71,7 @@ function memory() {
   };
 }
 
-const LINE6 = solve(dealPosition(6)).line;
+let LINE6;
 
 // Everything Version 5 writes, through Version 5's own code: a free play game (finished), the
 // statistics, the old score store (only its XP grows), the new scale's store, prefs, the look, the
