@@ -9,31 +9,44 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PUBLIC_DIR } from "../../scripts/build-sw.mjs";
+import { pathToFileURL } from "node:url";
 import { Game } from "../../public/js/rules.js";
 import { dealPosition, solve } from "../../public/js/solver.js";
-import { scoreOf, scoreSteps } from "../../public/js/score.js";
 import { BACKS, backFile, boardDeal } from "../../public/js/levels.js";
-import { RELEASE } from "../../public/js/version.js";
-import { versionLine } from "../../public/js/version-line.js";
 import { DEAL6_LINE, GAME_KEY, PREFS_KEY, SCORE_KEY, STATS_KEY, openWith, playMoves, record, table } from "./helpers.mjs";
 import { ownServer, storageSnapshot, workerInCharge } from "./offline-helpers.mjs";
 
 const VERSION_4 = "47d2bb2"; // Phase 4 merged into main: Version 4, 15 December 2026
 const LOOK_KEY = "family-solitaire:look";
 const NEW_KEYS = ["family-solitaire:levels", "family-solitaire:level-game", "family-solitaire:scoring", "family-solitaire:style"];
-const STEPS = scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE); // Version 5's scoring
 const WEDNESDAY = "2027-01-06T12:00:00Z"; // week 3
+const VERSION_5 = "f9665b8"; // Phase 5 merged into main: Version 5 (since Phase 6 this test serves it as the new version)
+// (Phase 6, agreed edit Q24: Version 5's own files, so this stays the update from 4 to 5; its score steps,
+// scores, release and version line come from its own code)
+let STEPS;
+let scoreOf;
+let RELEASE;
+let versionLine;
+let versionFive;
 
 let root;
 let versionFour;
-test.beforeAll(() => {
+test.beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), "family-solitaire-v4-"));
   const repo = new URL("../../", import.meta.url).pathname;
-  const tar = join(root, "v4.tar");
-  execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, VERSION_4, "public"], { cwd: repo });
-  execFileSync("tar", ["-xf", tar, "-C", root]);
-  versionFour = join(root, "public");
+  for (const [commit, name] of [[VERSION_4, "v4"], [VERSION_5, "v5"]]) {
+    const tar = join(root, `${name}.tar`);
+    execFileSync("git", ["archive", "--format=tar", `--output=${tar}`, `--prefix=${name}/`, commit, "public"], { cwd: repo });
+    execFileSync("tar", ["-xf", tar, "-C", root]);
+  }
+  versionFour = join(root, "v4", "public");
+  versionFive = join(root, "v5", "public");
+  const own = (file) => import(pathToFileURL(join(versionFive, "js", file)).href);
+  const score = await own("score.js");
+  STEPS = score.scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
+  scoreOf = score.scoreOf;
+  RELEASE = (await own("version.js")).RELEASE;
+  versionLine = (await own("version-line.js")).versionLine;
 });
 test.afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -57,7 +70,7 @@ test("C10 update (Phase 5): from Version 4 to Version 5 through \"Use it now\"; 
     await playMoves(page, [DEAL6_LINE[3]]);
 
     // Version 5 is put up; Version 4 finds it and offers it on its start screen only
-    dir = PUBLIC_DIR;
+    dir = versionFive;
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await expect(page.locator("#update-offer")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
     await expect(page.locator("#update-offer")).toBeHidden();
