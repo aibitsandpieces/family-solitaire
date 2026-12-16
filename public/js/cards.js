@@ -13,7 +13,11 @@
 // picture, a plain SVG file made by scripts/extract-courts.mjs into public/vendor/, drawn with an SVG
 // <image> (same site, so the strict CSP holds; an SVG shown as an image runs nothing). Number cards
 // and aces stay our own.
+// Phase 5: the back can also be one of the 16 card backs a player unlocks in the weekly levels: our own
+// drawings (public/backs/, 100 by 150 like the card), shown with an SVG <image> to the same-site file, as
+// the court pictures are. Our blue back stays exactly as it was, the default.
 import { RANK_MARKS } from "./words.js";
+import { BACKS, DEFAULT_BACK, backFile } from "./levels.js";
 
 const NS = "http://www.w3.org/2000/svg";
 export const RED = "#c0281f";
@@ -103,9 +107,23 @@ export function drawFace(card, from = deck) {
 }
 
 let backTemplate = null;
+let back = DEFAULT_BACK;
+
+// The back every face-down card is drawn with from now on (the style chosen in Settings).
+export function setBack(name) {
+  back = BACKS.includes(name) ? name : DEFAULT_BACK;
+}
+
+// A face-down card: our blue back, or a picture back (the one given, or the one chosen).
+export function drawBack(from = back) {
+  if (typeof from !== "string" || from === DEFAULT_BACK || !BACKS.includes(from)) return drawBlueBack();
+  const svg = frame();
+  svg.append(el("image", { href: backFile(from), x: 0, y: 0, width: 100, height: 150, class: "back-picture", "data-back": from }));
+  return svg;
+}
 
 // Our own back: deep blue with a fine diamond lattice and a white border. Drawn once and copied.
-export function drawBack() {
+function drawBlueBack() {
   if (!backTemplate) {
     const svg = frame();
     svg.append(el("rect", { x: 0, y: 0, width: 100, height: 150, rx: 8, fill: "#ffffff" }));

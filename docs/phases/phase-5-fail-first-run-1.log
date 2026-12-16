@@ -1,0 +1,314 @@
+Phase 5 fail-first run, 2026-12-15T22:39:41.000Z, 63 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## C1 the week in UTC, not UK time
+   files: public/js/week.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 week (Phase 5): week 0 starts at Monday 14 December 2026 00:00 UK time; the edges are UK midnight between Sunday and Monday
+     - C1 week (Phase 5): the weeks holding both clock changes keep their edges (spring: 167 hours long; autumn: 169)
+     - C1 week (Phase 5): the same moment gives the same week whatever the device's time zone; days left count UK days
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "summer time" (exit 1)
+     - in summer time › C1 week (Phase 5): in British Summer Time the week ends at UK midnight, 23:00 UTC, and the words change once a day
+## C1 week 0 a day early (a Sunday)
+   files: public/js/week.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 week (Phase 5): week 0 starts at Monday 14 December 2026 00:00 UK time; the edges are UK midnight between Sunday and Monday
+     - C1 week (Phase 5): the weeks holding both clock changes keep their edges (spring: 167 hours long; autumn: 169)
+     - C1 week (Phase 5): the same moment gives the same week whatever the device's time zone; days left count UK days
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "New York" (exit 1)
+     - in New York › C1 week (Phase 5): from a device in New York, Sunday 23:59:59 UK time is the last day of week 2 and Monday 00:00 UK time starts week 3, with that week's boards
+## C1 the device's own date read for the week
+   files: public/js/week.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 week (Phase 5): week 0 starts at Monday 14 December 2026 00:00 UK time; the edges are UK midnight between Sunday and Monday
+     - C1 week (Phase 5): the weeks holding both clock changes keep their edges (spring: 167 hours long; autumn: 169)
+     - C1 week (Phase 5): the same moment gives the same week whatever the device's time zone; days left count UK days
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "New York" (exit 1)
+     - in New York › C1 week (Phase 5): from a device in New York, Sunday 23:59:59 UK time is the last day of week 2 and Monday 00:00 UK time starts week 3, with that week's boards
+## C1 days left one short
+   files: public/js/week.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 week (Phase 5): the same moment gives the same week whatever the device's time zone; days left count UK days
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "summer time" (exit 1)
+     - in summer time › C1 week (Phase 5): in British Summer Time the week ends at UK midnight, 23:00 UTC, and the words change once a day
+## C1 the weeks overlap (a stride of 11)
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 boards (Phase 5): each week has 12 boards, none repeated; the same week always gives the same boards (the rule's own numbers)
+## C1 a board repeated within a week
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 boards (Phase 5): each week has 12 boards, none repeated; the same week always gives the same boards (the rule's own numbers)
+## C1 a free play deal among the boards
+   files: public/js/level-deals.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 boards (Phase 5): the list is the first 3,120 easy deals from 500,001 upwards, ascending, regenerated in CI; no board is a free play deal
+## C1 the levels' list not checked in CI
+   files: .github/workflows/ci.yml
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 boards (Phase 5): the list is the first 3,120 easy deals from 500,001 upwards, ascending, regenerated in CI; no board is a free play deal
+## C2 level 2 open from the start
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C2 levels (Phase 5): level 1 is open at the start of the week; each next level opens once all three boards of the one before are won
+     - C2 levels (Phase 5): at the week's end the ticks close and the rewards stay
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "level 1 is open" (exit 1)
+     - C2 levels (Phase 5): level 1 is open and the others locked; winning boards ticks them; a loss costs nothing; Try again and Next board; the third win opens the level-complete screen and level 2
+## C2 the week's end keeps the ticks
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C2 levels (Phase 5): at the week's end the ticks close and the rewards stay
+     - C4 unlocks (Phase 5): finishing level n unlocks back n of every theme; a week with all four unlocks the next table, in order; the XP rewards
+     - Addendum 1 milestones (Phase 5): a level's total is the sum of its boards' best winning scores this week; the best total and the levels reaching 60,000 (once a level a week)
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "week's end" (exit 1)
+     - C2 week's end (Phase 5): a board on screen when the week ends plays to its end, counts in statistics and XP and ticks nothing; the rewards stay; the Levels screen says a new week has begun
+## C4 a reward given again for a board already won
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C2 levels (Phase 5): a board can be won again (nothing changes); a loss costs nothing; another week's board ticks nothing
+     - C4 unlocks (Phase 5): each reward is given once: a second client (or a reload) finishing the same level adds nothing; the newer copy wins
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "two tabs" (exit 1)
+     - C4 unlocks (Phase 5): two tabs finishing the same level add its reward once; a reload adds nothing
+## C4 every finished level said to unlock a new back
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C4 unlocks (Phase 5): finishing level n unlocks back n of every theme; a week with all four unlocks the next table, in order; the XP rewards
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "plain facts" (exit 1)
+     - Addendum 1 (Phase 5): the level-complete screen says the back, the XP, the board's score and the level's total as plain facts; later weeks say the back was unlocked before
+## C4 the tables in another order
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C4 unlocks (Phase 5): finishing level n unlocks back n of every theme; a week with all four unlocks the next table, in order; the XP rewards
+     - C8 tables (Phase 5): every table's three colours are the approved ones (Teal's middle darkened for contrast), the same in app.css and levels.js
+## C4 the old XP rewards
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C4 unlocks (Phase 5): finishing level n unlocks back n of every theme; a week with all four unlocks the next table, in order; the XP rewards
+     - C4 unlocks (Phase 5): each reward is given once: a second client (or a reload) finishing the same level adds nothing; the newer copy wins
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "level 1 is open" (exit 1)
+     - C2 levels (Phase 5): level 1 is open and the others locked; winning boards ticks them; a loss costs nothing; Try again and Next board; the third win opens the level-complete screen and level 2
+## C5 a tick in a locked level accepted
+   files: public/js/levels.js
+   NOT CAUGHT: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 0)
+## Addendum 1 a level counted again each time its total grows past 60,000
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 milestones (Phase 5): a level's total is the sum of its boards' best winning scores this week; the best total and the levels reaching 60,000 (once a level a week)
+## Addendum 1 a board's later, lower score replaces its best
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 milestones (Phase 5): a level's total is the sum of its boards' best winning scores this week; the best total and the levels reaching 60,000 (once a level a week)
+## Addendum 1 a streak rising by 100, not 200
+   files: public/js/score.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 scoring (Phase 5): the k-th card of a streak scores 100 + 200 x (k - 1); a turn ends the streak; peaks 500, 1,000, 5,000 in the order cleared; 84,900 at most
+   FAILED as expected: node --test --test-timeout=300000 test/unit/score.test.mjs (exit 1)
+     - C2 score: the rule's numbers
+     - C2 score: a scripted game gives exactly the expected score after every move (runs, a turn ending the run, peak tops, the win)
+     - C2 score: undo takes back exactly the points of the move it takes back
+     - C2 score: saves of versions 1 and 2 load as they were and their score comes from their moves; new games stay version 2, with no score saved (fix round 5)
+## Addendum 1 peaks scored by which peak, not the order cleared
+   files: public/js/score.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 scoring (Phase 5): the k-th card of a streak scores 100 + 200 x (k - 1); a turn ends the streak; peaks 500, 1,000, 5,000 in the order cleared; 84,900 at most
+## Addendum 1 a turn does not end the streak
+   files: public/js/score.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 scoring (Phase 5): the k-th card of a streak scores 100 + 200 x (k - 1); a turn ends the streak; peaks 500, 1,000, 5,000 in the order cleared; 84,900 at most
+   FAILED as expected: node --test --test-timeout=300000 test/unit/score.test.mjs (exit 1)
+     - C2 score: a scripted game gives exactly the expected score after every move (runs, a turn ending the run, peak tops, the win)
+     - C2 score: undo takes back exactly the points of the move it takes back
+     - C2 score: saves of versions 1 and 2 load as they were and their score comes from their moves; new games stay version 2, with no score saved (fix round 5)
+## Addendum 1 a bonus for stock cards left at a win
+   files: public/js/score.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 scoring (Phase 5): the k-th card of a streak scores 100 + 200 x (k - 1); a turn ends the streak; peaks 500, 1,000, 5,000 in the order cleared; 84,900 at most
+## Addendum 1 the old score store's free play group still grown
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 stores (Phase 5): family-solitaire:score only gains XP (Version 4's check still passes); the new scale has its own checked store with the longest run and the bands
+   FAILED as expected: npx playwright test test/browser/saving.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "C5 statistics" (exit 1)
+     - C5 statistics: scripted games (a clean win, a win with a hint, a win with an undo, a loss, and two deals left by New game) are counted right, and a reload never counts one twice
+     - C5 statistics: a game that ended just before the page closed (saved as finished, not yet counted) is counted once on the next start
+## Addendum 2 a band counts only scores above its line
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 stores (Phase 5): family-solitaire:score only gains XP (Version 4's check still passes); the new scale has its own checked store with the longest run and the bands
+## Addendum 1 the longest run not kept
+   files: public/js/stats.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 stores (Phase 5): family-solitaire:score only gains XP (Version 4's check still passes); the new scale has its own checked store with the longest run and the bands
+## Addendum 2 the boards lost row shows the boards won
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Statistics shows" (exit 1)
+     - Addenda (Phase 5): Statistics shows free play's won and lost, the levels' boards won and lost, levels and weeks, the level totals, and the scores on the new scale with the bands and the longest run
+## Addendum 1 the level total missing from the level-complete screen
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "plain facts" (exit 1)
+     - Addendum 1 (Phase 5): the level-complete screen says the back, the XP, the board's score and the level's total as plain facts; later weeks say the back was unlocked before
+## Addendum 1 a level game counted in free play's statistics
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Statistics shows" (exit 1)
+     - Addenda (Phase 5): Statistics shows free play's won and lost, the levels' boards won and lost, levels and weeks, the level totals, and the scores on the new scale with the bands and the longest run
+## C5 a style the game does not know removed
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C5 stores (Phase 5): the style store is read tolerantly: unknown values show the default and are kept; a choice changes only its own field
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "does not know" (exit 1)
+     - C5 settings (Phase 5): a style the game does not know, or a locked back or table, shows the defaults and the key is kept exactly
+## C5 a choice rewrites the other fields with defaults
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C5 stores (Phase 5): the style store is read tolerantly: unknown values show the default and are kept; a choice changes only its own field
+## C5 a level game's deal not checked against its board
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C5 stores (Phase 5): a level game record is checked field by field and replayed; its deal must be its board's
+## C5 the style kept in Version 4's look key
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/compat-5.test.mjs (exit 1)
+     - C5 stores (Phase 5): Versions 1 to 4's storage code read everything Version 5 saves during a level game and delete or change nothing
+     - C5 stores (Phase 5): Versions 1 to 4's storage code read everything Version 5 saves after a level game and delete or change nothing
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "locked backs and tables" (exit 1)
+     - C5 settings (Phase 5): locked backs and tables show as locked with plain words; unlocked ones are chosen and saved in the style key; the look key is untouched
+## C5 the new scale kept in the old score key
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/compat-5.test.mjs (exit 1)
+     - C5 stores (Phase 5): Versions 1 to 4's storage code read everything Version 5 saves during a level game and delete or change nothing
+     - C5 stores (Phase 5): Versions 1 to 4's storage code read everything Version 5 saves after a level game and delete or change nothing
+## C5 a locked back shown
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "does not know" (exit 1)
+     - C5 settings (Phase 5): a style the game does not know, or a locked back or table, shows the defaults and the key is kept exactly
+## C5 locked backs can be chosen
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "locked backs and tables" (exit 1)
+     - C5 settings (Phase 5): locked backs and tables show as locked with plain words; unlocked ones are chosen and saved in the style key; the look key is untouched
+## C5 the theme-color meta left green
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "locked backs and tables" (exit 1)
+     - C5 settings (Phase 5): locked backs and tables show as locked with plain words; unlocked ones are chosen and saved in the style key; the look key is untouched
+## C2 a closed week's win ticks this week's board
+   files: public/js/app.js
+   NOT CAUGHT: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "week's end" (exit 0)
+## C2 a closed week's unfinished game counted as lost
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "found later" (exit 1)
+     - C2 week's end (Phase 5): an unfinished level game of a closed week found later is removed quietly and counted nowhere; the new week's words show once
+## C2 no words for a new week
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "week's end" (exit 1)
+     - C2 week's end (Phase 5): an unfinished level game of a closed week found later is removed quietly and counted nowhere; the new week's words show once
+     - C2 week's end (Phase 5): a board left unfinished on screen across the week's end is removed quietly when the player goes back to the levels, counted nowhere
+## C2 Restart without asking
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Restart asks first" (exit 1)
+     - C2 levels (Phase 5): Restart asks first and counts nothing; another board with a game going asks first; a reload with a board open opens it again, a fresh start does not
+## C2 another board started without asking
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Restart asks first" (exit 1)
+     - C2 levels (Phase 5): Restart asks first and counts nothing; another board with a game going asks first; a reload with a board open opens it again, a fresh start does not
+## C2 a reload forgets the open board
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Restart asks first" (exit 1)
+     - C2 levels (Phase 5): Restart asks first and counts nothing; another board with a game going asks first; a reload with a board open opens it again, a fresh start does not
+## C2 the start screen says Continue for a level game
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "free play is exactly" (exit 1)
+     - C2 levels (Phase 5): free play is exactly as it was: Play deals from the list and Continue returns to free play's game, never to a level board
+## C3 a theme change clears the progress
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "switching theme" (exit 1)
+     - C3 themes (Phase 5): switching theme mid-week changes the level names, the pictures and the game's line; the progress stays byte for byte
+## C3 the level names always the mountain's
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "switching theme" (exit 1)
+     - C3 themes (Phase 5): switching theme mid-week changes the level names, the pictures and the game's line; the progress stays byte for byte
+## C6 the board buttons too small
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "fit at every agreed size" (exit 1)
+     - C6 fit (Phase 5): the Levels screen, the level-complete screen, Settings and the start screen fit at every agreed size, every target at least 44 by 44, the last one reachable
+## C6 the level game's line as large as free play's
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "stay on one line" (exit 1)
+     - C6 fit (Phase 5): a level game's line and its buttons' words stay on one line at 320, 360, 390 and 412 wide
+## C7 the fireworks take taps
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "a small show" (exit 1)
+     - C7 fireworks (Phase 5): a small show for a board won, a bigger one for a level, the full show for the week; never in the way of a tap; a tap ends it and still does what it was aimed at
+## C7 a tap does not end the show
+   files: public/js/fireworks.js
+   NOT CAUGHT: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "a small show" (exit 0)
+## C7 fireworks with reduced motion
+   files: public/js/fireworks.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "reduced motion" (exit 1)
+     - C7 fireworks (Phase 5): with reduced motion there are no fireworks, only a soft gold glow that fades in and out once
+## C7 a show that flashes the sky
+   files: public/js/fireworks.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "measured frame by frame" (exit 1)
+     - C7 fireworks (Phase 5): measured frame by frame, no show flashes more than three times in any second, nothing near-white covers more than 5 per cent, no saturated red
+## C7 the board's show too long
+   files: public/js/fireworks.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "a small show" (exit 1)
+     - C7 fireworks (Phase 5): a small show for a board won, a bigger one for a level, the full show for the week; never in the way of a tap; a tap ends it and still does what it was aimed at
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "measured frame by frame" (exit 1)
+     - C7 fireworks (Phase 5): measured frame by frame, no show flashes more than three times in any second, nothing near-white covers more than 5 per cent, no saturated red
+## C7 the level-complete screen never opens
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "a small show" (exit 1)
+     - C7 fireworks (Phase 5): a small show for a board won, a bigger one for a level, the full show for the week; never in the way of a tap; a tap ends it and still does what it was aimed at
+## C8 Teal's middle as on the design page
+   files: public/css/app.css, public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C8 tables (Phase 5): every table's three colours are the approved ones (Teal's middle darkened for contrast), the same in app.css and levels.js
+     - C8 tables (Phase 5): every word colour and mark is at least 4.5:1 on every table, the quieter words included, by look.test's method
+## C8 Walnut's grain lighter than the wood
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C8 tables (Phase 5): every table's three colours are the approved ones (Teal's middle darkened for contrast), the same in app.css and levels.js
+## C8 a back not as approved
+   files: public/backs/day-1-dawn.svg
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C8 backs (Phase 5): the 16 approved backs, byte for byte, each named for its theme and level; nothing in them can run or fetch
+## C8 a back that fetches from another site
+   files: public/backs/day-1-dawn.svg
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C8 backs (Phase 5): the 16 approved backs, byte for byte, each named for its theme and level; nothing in them can run or fetch
+## C8 the fan's edges stay blue for one back
+   files: public/css/app.css
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C8 backs (Phase 5): the 16 approved backs, byte for byte, each named for its theme and level; nothing in them can run or fetch
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "every back reads" (exit 1)
+     - C8 backs (Phase 5): every back reads on a 32x48 face-down card and in the stock's fan (drawn, not blank, unlike the felt and our blue back); no policy violation, no request to another site
+## C8 the face-down cards keep the blue back
+   files: public/js/cards.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "every back reads" (exit 1)
+     - C8 backs (Phase 5): every back reads on a 32x48 face-down card and in the stock's fan (drawn, not blank, unlike the felt and our blue back); no policy violation, no request to another site
+## C9 a Microsoft feature name in the words
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C9 words (Phase 5): the new words, exactly as agreed; no countdown, no challenge, event, badge or quest
+   FAILED as expected: node --test --test-timeout=300000 test/unit/names.test.mjs (exit 1)
+     - C8 names: no shipped file uses Microsoft's names or its solitaire feature names
+## C9 the week's words changed
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C9 words (Phase 5): the new words, exactly as agreed; no countdown, no challenge, event, badge or quest
+   NOT CAUGHT: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "New York" (exit 0)
+## C9 a challenge on the Levels screen
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C9 words (Phase 5): the new words, exactly as agreed; no countdown, no challenge, event, badge or quest
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "no screen says" (exit 1)
+     - C9 words (Phase 5): no screen says challenge, event, badge or quest, or shows a clock
+## C10 the levels' key written at every start
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/z-offline-v4.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=400000 (exit 1)
+     - C10 update (Phase 5): from Version 4 to Version 5 through "Use it now"; everything saved kept byte for byte; each new key only once it is used; then a level board is played and won offline
+## C10 the backs left out of the offline cache
+   files: scripts/build-sw.mjs
+   FAILED as expected: npx playwright test test/browser/z-offline-v4.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=400000 (exit 1)
+     - C10 update (Phase 5): from Version 4 to Version 5 through "Use it now"; everything saved kept byte for byte; each new key only once it is used; then a level board is played and won offline
+
+SOME MUTATIONS WERE NOT CAUGHT.

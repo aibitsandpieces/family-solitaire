@@ -15,7 +15,7 @@ export function emptyStats() {
 const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
 const keysAre = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).sort().join() === [...keys].sort().join();
 
-function checkGroup(g) {
+export function checkGroup(g) {
   if (!keysAre(g, ["played", "won", "lost", "fewestMoves", "wonClean"])) return null;
   if (![g.played, g.won, g.lost, g.wonClean].every(isCount)) return null;
   if (g.won + g.lost !== g.played || g.wonClean > g.won) return null;
@@ -105,4 +105,71 @@ export function addScore(scores, record, score) {
 // Average score of the games scored, a whole number, or null with none.
 export function averageScore(group) {
   return group.scored === 0 ? null : Math.round(group.scoreTotal / group.scored);
+}
+
+// (Phase 5) A finished game's score, free play's or a level's, added to the XP only, once (counted).
+// Since Version 5 the scores are on the new scale (score.js), so free play's group here (Version 2 to
+// 4's best, total and count) stays as it was and is no longer shown; the new scale has its own store
+// (family-solitaire:scoring, below). Version 4's check still holds: the XP only grows.
+export function addGameXp(scores, record, score) {
+  if (!counts(record) || scores.counted.includes(record.id)) return scores;
+  return { ...scores, xp: scores.xp + score, counted: [...scores.counted, record.id].slice(-COUNTED_KEPT) };
+}
+
+// (Phase 5) A level's or a week's reward XP (levels.js decides, once, when the board is ticked).
+export function addXp(scores, xp) {
+  return xp > 0 ? { ...scores, xp: scores.xp + xp } : scores;
+}
+
+// ---- The scores on the new scale (Phase 5), family-solitaire:scoring ----
+// { version: 1, best, total, scored, streak, bands, lastFree, lastLevel }: the best score in one game,
+// the total and the number of games scored (for the average), the longest streak ever, and bands: the
+// games scoring 20,000, 40,000 and 60,000 or more (a game counts in every band it reaches, won or lost),
+// over free play and the levels together, from Version 5 on. lastFree and lastLevel (changed after the
+// Phase 5 fresh review, which found a shared list of the last 20 ids let a finished game saved in one
+// key be added again after 20 games of the other kind): the id of the last game added from each
+// stream. Each stream keeps one game saved at a time and counts it before the next, so its last id is
+// all the guard needs: a reload, or the same game finished in two clients, adds it once. Missing:
+// nothing scored yet. Corrupt: it starts again. The newest copy is the one with more games scored.
+
+export const MAX_STREAK = 28;
+export const BANDS = [20000, 40000, 60000];
+
+export function emptyScoring() {
+  return { version: 1, best: null, total: 0, scored: 0, streak: 0, bands: [0, 0, 0], lastFree: null, lastLevel: null };
+}
+
+export function checkScoring(data) {
+  if (!keysAre(data, ["version", "best", "total", "scored", "streak", "bands", "lastFree", "lastLevel"]) || data.version !== 1) return null;
+  const bands = data.bands;
+  if (!Array.isArray(bands) || bands.length !== BANDS.length || !bands.every(isCount)) return null;
+  // each band holds no more games than the one below it, nor than the games scored
+  if (bands.some((n, i) => n > (i === 0 ? data.scored : bands[i - 1]))) return null;
+  if (bands.some((n, i) => n > 0 && (data.best ?? 0) < BANDS[i])) return null;
+  if (!isCount(data.total) || !isCount(data.scored)) return null;
+  if (data.scored === 0 ? data.best !== null || data.total !== 0 : !(isCount(data.best) && data.best <= data.total)) return null;
+  if (!Number.isInteger(data.streak) || data.streak < 0 || data.streak > MAX_STREAK) return null;
+  if (![data.lastFree, data.lastLevel].every((id) => id === null || isGameId(id))) return null;
+  return { version: 1, best: data.best, total: data.total, scored: data.scored, streak: data.streak, bands: [...bands], lastFree: data.lastFree, lastLevel: data.lastLevel };
+}
+
+// The store with this finished game of a stream ("free" or "level") added (its score and its longest
+// streak), or the same object if that stream's last game added is this one.
+export function addScoring(store, record, score, streak, stream) {
+  const last = stream === "level" ? "lastLevel" : "lastFree";
+  if (!counts(record) || store[last] === record.id) return store;
+  return {
+    version: 1,
+    best: store.best === null ? score : Math.max(store.best, score),
+    total: store.total + score,
+    scored: store.scored + 1,
+    streak: Math.max(store.streak, streak),
+    bands: store.bands.map((n, i) => (score >= BANDS[i] ? n + 1 : n)),
+    lastFree: stream === "level" ? store.lastFree : record.id,
+    lastLevel: stream === "level" ? record.id : store.lastLevel,
+  };
+}
+
+export function averageOf(store) {
+  return store.scored === 0 ? null : Math.round(store.total / store.scored);
 }

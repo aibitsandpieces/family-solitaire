@@ -9,18 +9,20 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Game } from "../../public/js/rules.js";
-import { scoreSteps } from "../../public/js/score.js";
+import { pathToFileURL } from "node:url";
 import { DEAL6_LINE, GAME_KEY, PREFS_KEY, SCORE_KEY, STATS_KEY, openWith, playMoves, record, table } from "./helpers.mjs";
 import { ownServer, storageSnapshot, workerInCharge } from "./offline-helpers.mjs";
 
 const VERSION_2 = "8de7475"; // Phase 2 merged into main: Version 2, 15 December 2026
 const VERSION_3 = "4faf33e"; // Phase 3 merged into main: Version 3 (since Phase 4 this test serves it as the new version)
-const STEPS = scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
+// (Phase 5, agreed edit: the score steps come from the new version's own score.js, as it scored then;
+// the current scoring changed in Version 5)
+let STEPS;
 
 let root;
 let versionTwo;
 let versionThree;
-test.beforeAll(() => {
+test.beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), "family-solitaire-v2-"));
   const repo = new URL("../../", import.meta.url).pathname;
   for (const [commit, name] of [[VERSION_2, "v2"], [VERSION_3, "v3"]]) {
@@ -30,6 +32,7 @@ test.beforeAll(() => {
   }
   versionTwo = join(root, "v2", "public");
   versionThree = join(root, "v3", "public");
+  STEPS = (await import(pathToFileURL(join(versionThree, "js", "score.js")).href)).scoreSteps(Game.fromDeal(6).layout, DEAL6_LINE);
 });
 test.afterAll(() => rmSync(root, { recursive: true, force: true }));
 

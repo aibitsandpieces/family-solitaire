@@ -1,0 +1,18 @@
+Phase 5 fail-first run, 2026-12-15T22:52:43.596Z, 3 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## C1 a board that is not easy among the boards
+   files: public/js/level-deals.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 boards (Phase 5): every board of a sample of 20 weeks is proved winnable and easy, and its winning line replays through the rules
+## Addendum 1 the score and the longest run kept from the first time they were worked out (undo not followed)
+   files: public/js/score.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - Addendum 1 scoring (Phase 5): undo takes back exactly the points of the moves it takes back; the longest streak follows the moves
+## C2 a board left on screen across the week's end kept when the player goes back
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "left unfinished on screen" (exit 1)
+     - C2 week's end (Phase 5): a board left unfinished on screen across the week's end is removed quietly when the player goes back to the levels, counted nowhere
+
+Every mutation was caught by the tests named for it.

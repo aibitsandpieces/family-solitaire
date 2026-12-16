@@ -1,0 +1,22 @@
+Phase 5 fail-first run, 2026-12-15T22:50:05.375Z, 4 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## C5 a tick in a locked level accepted
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C5 stores (Phase 5): family-solitaire:levels is checked field by field
+## C2 a closed week's win ticks this week's board
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "week's end" (exit 1)
+     - C2 week's end (Phase 5): a board on screen when the week ends plays to its end, counts in statistics and XP and ticks nothing; the rewards stay; the Levels screen says a new week has begun
+## C7 a tap does not end the show
+   files: public/js/fireworks.js
+   FAILED as expected: npx playwright test test/browser/phase-5.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "a small show" (exit 1)
+     - C7 fireworks (Phase 5): a small show for a board won, a bigger one for a level, the full show for the week; never in the way of a tap; a tap ends it and still does what it was aimed at
+## C9 the week's words changed
+   files: public/js/words.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C9 words (Phase 5): the new words, exactly as agreed; no countdown, no challenge, event, badge or quest
+
+Every mutation was caught by the tests named for it.

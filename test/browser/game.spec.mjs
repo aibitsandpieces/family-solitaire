@@ -87,7 +87,7 @@ test("C1 game: clearing all 28 cards wins; the finished screen keeps the table a
   await move(page, DEAL6_LINE.at(-1));
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
   await expect(table(page)).toHaveAttribute("data-state", "won");
-  await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves. Score for this deal: 1,010.`);
+  await expect(page.locator("#status")).toHaveText(`You won. All 28 cards cleared in ${DEAL6_LINE.length} moves. Score for this deal: 13,900.`); // (Phase 5, agreed edit: the new scoring)
   await expect(page.locator("#table")).toBeVisible();
   await expect(page.locator("#finished-new-game")).toHaveText("New game");
   await expect(page.locator("#finished-stats")).toHaveText("Statistics");

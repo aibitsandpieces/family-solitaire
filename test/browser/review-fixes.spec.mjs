@@ -85,7 +85,7 @@ test("C6 look (fresh review 3): no pull-to-refresh: overscroll is off on the pag
   expect(found).toEqual([["html", "none"], ["body", "none"], [".start", "none"], [".stats", "none"], [".settings", "none"]]); // (Phase 4: Settings)
   // and these are the only things that scroll
   const scrollers = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((el) => ["auto", "scroll"].includes(getComputedStyle(el).overflowY)).map((el) => el.id || el.className));
-  expect(scrollers.sort()).toEqual(["settings", "start", "stats"]); // (Phase 2: the message card is gone; Phase 4: Settings)
+  expect(scrollers.sort()).toEqual(["level-done", "levels", "settings", "start", "stats"]); // (Phase 2: the message card is gone; Phase 4: Settings; Phase 5, agreed edit (d): Levels and the level-complete screen)
 });
 
 test("C5 statistics (fresh review 5): a game counted in another tab is never overwritten by this tab's older numbers", async ({ page, context }) => {
@@ -103,8 +103,9 @@ test("C5 statistics (fresh review 5): a game counted in another tab is never ove
   await expect(table(page)).toHaveAttribute("data-moves", "0");
   expect((await savedStats(page)).free).toEqual({ played: 2, won: 1, lost: 1, fewestMoves: DEAL6_LINE.length, wonClean: 1 });
   // (Phase 2: tab B's 10 points added to tab A's 1,010, in the score store)
-  expect(await savedScores(page)).toEqual({ version: 1, xp: 1020, free: { bestScore: 1010, scoreTotal: 1020, scored: 2 }, counted: ["0000000a", "0000000b"] });
-  await expect(page.locator("#xp-text")).toHaveText("1,020 XP");
+  // (Phase 5, agreed edit: the new scoring, 13,900 and 100; only the XP grows in this store)
+  expect(await savedScores(page)).toEqual({ version: 1, xp: 14000, free: { bestScore: null, scoreTotal: 0, scored: 0 }, counted: ["0000000a", "0000000b"] });
+  await expect(page.locator("#xp-text")).toHaveText("14,000 XP");
   await page.locator("#back").click();
   await page.locator("#open-stats").click();
   await expect(page.locator('#stats-rows [data-row="played"] dd')).toHaveText("2");

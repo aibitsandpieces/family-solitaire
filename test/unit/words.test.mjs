@@ -26,7 +26,10 @@ test("C8 words: the house style: no em or en dashes, UK spelling, short plain se
     assert.ok(!/\bcolor|\bcenter|\bfavorite|\bfavor\b|\bpracticing\b|\banalyz/i.test(s), `US spelling in: ${s}`);
     for (const pattern of BANNED) assert.ok(!pattern.test(s), `banned name in: ${s}`);
     for (const sentence of s.split(/(?<=[.!?])\s+/)) assert.ok(sentence.split(/\s+/).length <= 20, `long sentence: ${sentence}`);
-    assert.ok(!/\bstreak|\bin a row\b|\btimer\b|\bseconds?\b|\bminutes?\b|\bpoints?\b|\bhurry\b|\bdaily\b/i.test(s), `timer or streak in: ${s}`);
+    // (after the Phase 5 fresh review, agreed edit: exactly the row "Longest streak" is allowed, the owner's
+    // word for a run of cards played without turning the stock; the ban is against streaks of days or
+    // wins, so "streak" stays banned everywhere else, with "in a row", "daily" and the rest)
+    if (s !== "Longest streak") assert.ok(!/\bstreak|\bin a row\b|\btimer\b|\bseconds?\b|\bminutes?\b|\bpoints?\b|\bhurry\b|\bdaily\b/i.test(s), `timer or streak in: ${s}`);
   }
 });
 

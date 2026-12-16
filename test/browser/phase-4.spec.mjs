@@ -401,7 +401,7 @@ test("C4 statistics (Phase 4): the numbers the info line showed are on Statistic
   await page.locator("#finished-stats").click();
   expect(await rows()).toEqual([["deal", "Deal", "6"], ["moves", "Moves", String(DEAL6_LINE.length)], ["undos", "Undos", "3"], ["hints", "Hints", "2"]]);
   // the lifetime rows are unchanged, under them
-  expect(await page.locator("#stats-rows .stats-row").evaluateAll((list) => list.map((r) => r.dataset.row))).toEqual(["played", "won", "lost", "percent", "fewest", "clean", "xp", "best", "average"]);
+  expect(await page.locator("#stats-rows .stats-row").evaluateAll((list) => list.map((r) => r.dataset.row))).toEqual(["played", "won", "lost", "percent", "fewest", "clean", "xp"]); // (Phase 5, agreed edit: best and average on the new scale moved to the Scores group)
 });
 
 // ---- The policy, with both decks ----

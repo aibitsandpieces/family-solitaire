@@ -26,7 +26,7 @@ jobs:
       - run: npm run test:browser
 
   deals:
-    name: The easy deal list is up to date (every deal solved again)
+    name: The easy deal lists are up to date (every deal solved again; free play's and the levels')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -37,6 +37,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run deals:check
+      - run: npm run levels:check
 
   gitleaks:
     name: Secret scan (gitleaks)

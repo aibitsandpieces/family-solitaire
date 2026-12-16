@@ -7,4 +7,5 @@ export const BANNED = [
   /star\s+club/i,
   /premium\s+edition/i,
   /\bx\s*box\b/i,
+  /\bachievements?\b/i, // (Phase 5: an Xbox feature name)
 ];
