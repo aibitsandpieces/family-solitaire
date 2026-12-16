@@ -79,3 +79,23 @@ All defaults were agreed (Q1 to Q30). The overseer's notes are in italics.
 30. **Flag.** *Keep the default: a level Version 5 finished counts as finished this week, with no level
     board for it, so no reward can be paid twice. Say it in CLAUDE.md as known, and on the Levels screen
     show such a level as "Finished" exactly as other finished levels, with nothing extra said.*
+
+## The owner's correction (16 December 2026)
+
+The owner first wrote "The scoring doesn't carry to the fourth board", then corrected it: "I mean I
+don't want it to carry to the fourth board." So, replacing Q7 and Q10 to Q12 where they differ:
+
+- The level total is boards 1 to 3 only. On boards 1 to 3 the header shows "Level: n" over "Board: n"
+  (the best winning scores of the level's other two boards this week plus this board's score as it
+  goes).
+- The level board stands alone: its header shows only its own score, as free play does ("Score: n"),
+  and its score is never added to the level total. Its finished screen says its own score only.
+- The level-complete screen shows "Level total: n." for boards 1 to 3 and, as its own line, "Score for
+  the {name} board: n." (the builder's words).
+- Milestones stay the owner's: 20,000, 40,000 and 60,000 after boards 1, 2 and 3. No 80,000. "Levels
+  reaching 60,000" and "Best level total" stay as Version 5 defined them (three boards), so Version 5's
+  figures stay valid and carry over; there is no line "Level totals from Version 6 count four boards."
+  and no "Levels reaching 80,000" row.
+- Test (fail-first): play boards 1 to 3 and the level board; the header carries across boards 1 to 3,
+  the level board shows only its own score, and the level total on every screen never includes the
+  level board.
