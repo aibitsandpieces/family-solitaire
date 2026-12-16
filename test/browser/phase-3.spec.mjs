@@ -146,7 +146,9 @@ const animationsOf = (page, selectors) => page.evaluate((list) => {
   return document.getAnimations().map(describe);
 }, selectors);
 
-test("C4 animations (Phase 3): a play glides 250 ms while the waste keeps its old card; freed cards turn over in 200 ms, the second 60 ms later; only transform and opacity move", async ({ page }) => {
+// (Phase 6, agreed edits Q20 and Q21: MOTION's new timings, and a card turns over as two faces turning
+// together in 3D, each for the whole MOTION.reveal, the hidden one turned away, in place of two halves)
+test("C4 animations (Phase 3, Phase 6 timings): a play glides MOTION.play while the waste keeps its old card; freed cards turn over in 3D in MOTION.reveal, the second MOTION.revealGap later; only transform and opacity move", async ({ page }) => {
   // deal 6's eleventh move frees two cards
   const before = Game.fromDeal(6, DEAL6_LINE.slice(0, 10));
   const after = Game.fromDeal(6, DEAL6_LINE.slice(0, 11));
@@ -161,24 +163,25 @@ test("C4 animations (Phase 3): a play glides 250 ms while the waste keeps its ol
   const stills = list.filter((a) => a.motion === "still");
   expect(stills).toContainEqual(expect.objectContaining({ show: String(before.wasteCard), delay: 0, duration: MOTION.play }));
   expect(list).toContainEqual(expect.objectContaining({ motion: "waste", delay: 0, duration: MOTION.play, props: ["opacity"] }));
-  // the two freed cards: back then face, each half of MOTION.reveal, the second MOTION.revealGap later
+  // the two freed cards: back and face turning together for MOTION.reveal, the second MOTION.revealGap later
   const sides = list.filter((a) => a.motion === "reveal" && a.side).map((a) => [a.show, a.delay, a.duration]);
   const faces = freed.map((s) => String(after.layout.peak[s]));
   expect(sides).toEqual([
-    ["back", 0, MOTION.reveal / 2], [faces[0], MOTION.reveal / 2, MOTION.reveal / 2],
-    ["back", MOTION.revealGap, MOTION.reveal / 2], [faces[1], MOTION.revealGap + MOTION.reveal / 2, MOTION.reveal / 2],
+    ["back", 0, MOTION.reveal], [faces[0], 0, MOTION.reveal],
+    ["back", MOTION.revealGap, MOTION.reveal], [faces[1], MOTION.revealGap, MOTION.reveal],
   ]);
   // and no box moved: every real element animates its opacity only
   expect(list.filter((a) => !["play", "still", "reveal"].includes(a.motion)).every((a) => a.props.join() === "opacity")).toBe(true);
 });
 
+// (Phase 6, agreed edit Q21: the turn is the same 3D turn, both faces for the whole MOTION.turn)
 test("C4 animations (Phase 3): a stock turn slides the top card to the waste, turning it face up on the way, 250 ms; the waste shows the old card until it lands", async ({ page }) => {
   const before = Game.fromDeal(6, DEAL6_LINE.slice(0, 4));
   await openWith(page, { [GAME_KEY]: record(6, DEAL6_LINE.slice(0, 4)) });
   const list = await animationsOf(page, ["#stock"]);
   const turn = list.filter((a) => a.motion === "turn");
   expect(turn.find((a) => !a.side)).toEqual(expect.objectContaining({ delay: 0, duration: MOTION.turn, props: ["opacity", "transform", "transformOrigin"] }));
-  expect(turn.filter((a) => a.side).map((a) => [a.show, a.delay, a.duration])).toEqual([["back", 0, MOTION.turn / 2], [String(before.nextStockCard), MOTION.turn / 2, MOTION.turn / 2]]);
+  expect(turn.filter((a) => a.side).map((a) => [a.show, a.delay, a.duration])).toEqual([["back", 0, MOTION.turn], [String(before.nextStockCard), 0, MOTION.turn]]);
   expect(list).toContainEqual(expect.objectContaining({ motion: "still", show: String(before.wasteCard), delay: 0, duration: MOTION.turn }));
   for (const a of list) expect(a.props.every((p) => ["opacity", "transform", "transformOrigin"].includes(p))).toBe(true);
 });
@@ -263,7 +266,9 @@ async function steppedCheck(page, taps) {
     const end = Math.max(0, ...anims.map((a) => a.effect.getComputedTiming().endTime));
     const places = [["waste", document.getElementById("waste")], ["stock", document.getElementById("stock")], ...[...document.querySelectorAll("#table .slot")].map((el) => [`slot ${el.dataset.slot}`, el])];
     const shown = (el) => Number(getComputedStyle(el).opacity) > 0;
-    const same = (a, b) => Math.abs(a.left - b.left) < 0.5 && Math.abs(a.top - b.top) < 0.5;
+    // (Phase 6, agreed edit Q20: a card turning over lifts to MOTION.lift round its centre, so a copy stands
+    // for a place when their centres meet)
+    const same = (a, b) => Math.abs(a.left + a.width / 2 - b.left - b.width / 2) < 0.5 && Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 0.5;
     const problems = [];
     let checks = 0;
     for (let t = 0; t <= end + 8; t += 8) {
@@ -277,7 +282,12 @@ async function steppedCheck(page, taps) {
         if (count !== 1) problems.push(`${t} ms, ${name}: ${count} shown`);
         for (const c of mine) {
           const sides = [...c.querySelectorAll(".copy-side")];
-          if (sides.length > 0 && sides.filter(shown).length !== 1) problems.push(`${t} ms, ${name}: ${sides.filter(shown).length} sides shown`);
+          // (Phase 6, agreed edit Q20: both faces turn in 3D with their backs hidden, so a side is shown when
+          // it is not clear and faces the viewer; edge on, at a quarter turn, both are a line and neither shows)
+          const cos = (el) => new DOMMatrix(getComputedStyle(el).transform === "none" ? undefined : getComputedStyle(el).transform).m11;
+          const facing = sides.filter((el) => shown(el) && cos(el) > 1e-3);
+          const edgeOn = sides.every((el) => Math.abs(cos(el)) <= 1e-3);
+          if (sides.length > 0 && facing.length !== 1 && !(facing.length === 0 && edgeOn)) problems.push(`${t} ms, ${name}: ${facing.length} sides shown`);
         }
       }
     }

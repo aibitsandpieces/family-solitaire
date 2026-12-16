@@ -135,7 +135,8 @@ test("C4 game: New game mid-game needs a confirm tap, counts the deal as lost an
 });
 
 // (Phase 3, agreed: the glide is now about 250 ms, MOTION.play, on a gentle ease)
-test("C1 game: a played card glides to the waste in about 250 ms; with reduced motion it does not move at all", async ({ page }) => {
+// (Phase 6, agreed edit Q21: 300 ms)
+test("C1 game: a played card glides to the waste in about 300 ms (Phase 6; 250 ms in Phase 3); with reduced motion it does not move at all", async ({ page }) => {
   await startFresh(page);
   const added = await page.evaluate(() => {
     document.querySelector('#table .slot[data-slot="20"]').click();
@@ -143,7 +144,7 @@ test("C1 game: a played card glides to the waste in about 250 ms; with reduced m
     return [...document.querySelectorAll('#flying > [data-motion="play"]')].flatMap((el) => el.getAnimations().map((a) => a.effect.getTiming()));
   });
   expect(added.length).toBe(1);
-  expect(added[0].duration).toBe(250);
+  expect(added[0].duration).toBe(300); // (Phase 6 edit, Q21)
   expect(added[0].delay).toBe(0);
   expect(added[0].easing).toBe("cubic-bezier(0.2, 0.7, 0.2, 1)");
   // the copy is gone once its move is over (waited for, not slept)

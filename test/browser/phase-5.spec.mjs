@@ -8,12 +8,13 @@ import { dealPosition, solve } from "../../public/js/solver.js";
 import { scoreOf, longestStreak } from "../../public/js/score.js";
 import { BACKS, TABLE_COLOURS, backFile, boardDeal, emptyLevels, tickBoard } from "../../public/js/levels.js";
 import { newLevelRecord } from "../../public/js/storage.js";
-import { LEVELS, LEVEL_DONE, SETTINGS, STATS, THEMES, fill } from "../../public/js/words.js";
+import { HEADER, LEVELS, LEVEL_DONE, SETTINGS, STATS, THEMES, fill } from "../../public/js/words.js";
 import { readPng } from "../unit/png.mjs";
 import { DEAL6_LINE, GAME_KEY, SCORE_KEY, losingMoves, move, openWith, playMoves, record, settled, table } from "./helpers.mjs";
 
-const LEVELS_KEY = "family-solitaire:levels";
-const LEVEL_GAME_KEY = "family-solitaire:level-game";
+// (Agreed edit, Phase 6, Q2: the levels' progress and the level game have new keys; Version 5's are read once)
+const LEVELS_KEY = "family-solitaire:levels-2";
+const LEVEL_GAME_KEY = "family-solitaire:level-game-2";
 const STYLE_KEY = "family-solitaire:style";
 const SCORING_KEY = "family-solitaire:scoring";
 const LOOK_KEY = "family-solitaire:look";
@@ -119,13 +120,16 @@ test("C2 levels (Phase 5): level 1 is open and the others locked; winning boards
       if (level === 1) await expect(boardButton(page, level, b)).toBeEnabled();
       else await expect(boardButton(page, level, b)).toBeDisabled();
     }
+    await expect(boardButton(page, level, 4)).toBeDisabled(); // (Phase 6 edit: four boards a level)
   }
   await expect(boardButton(page, 1, 1)).toHaveClass(/primary/);
   // board 1 won: ticked, Next board
   await finishBoard(page, WEEK, 1, 1);
   await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
   await expect(page.locator("#actions")).toHaveAttribute("data-row", "level-won");
-  await expect(page.locator("#status")).toContainText(fill(LEVEL_DONE.boardScore, { n: n(scoreFor(WEEK, 1, 1)) }));
+  // (Phase 6 edit, Q12 and the owner's correction: the board's score is in the header, the line says the level total)
+  await expect(page.locator("#score")).toHaveText(fill(HEADER.board, { n: n(scoreFor(WEEK, 1, 1)) }));
+  await expect(page.locator("#status")).toContainText(fill(LEVEL_DONE.levelTotal, { n: n(scoreFor(WEEK, 1, 1)) }));
   expect((await readJson(page, LEVELS_KEY)).boards.slice(0, 3)).toEqual([true, false, false]);
   await page.locator("#next-board").click();
   await expect(table(page)).toHaveAttribute("data-deal", String(boardDeal(WEEK, 1, 2)));
@@ -145,12 +149,17 @@ test("C2 levels (Phase 5): level 1 is open and the others locked; winning boards
   await finishBoard(page, WEEK, 1, 2);
   const xpBefore = (await readJson(page, SCORE_KEY)).xp;
   await finishBoard(page, WEEK, 1, 3);
+  // (Phase 6 edit) the third win opens the level board; its win finishes the level
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "finished");
+  await expect(page.locator("#actions")).toHaveAttribute("data-row", "level-board-open");
+  expect((await readJson(page, SCORE_KEY)).xp).toBe(xpBefore + scoreFor(WEEK, 1, 3));
+  await finishBoard(page, WEEK, 1, 4);
   await expect(page.locator("body")).toHaveAttribute("data-screen", "level-done");
-  expect((await readJson(page, SCORE_KEY)).xp).toBe(xpBefore + scoreFor(WEEK, 1, 3) + 5000);
+  expect((await readJson(page, SCORE_KEY)).xp).toBe(xpBefore + scoreFor(WEEK, 1, 3) + scoreFor(WEEK, 1, 4) + 5000);
   await page.locator("#back-to-levels").click();
   await expect(page.locator(".level-row[data-level=\"1\"]")).toHaveAttribute("data-state", "finished");
   await expect(page.locator(".level-row[data-level=\"2\"]")).toHaveAttribute("data-state", "open");
-  for (const b of [1, 2, 3]) await expect(boardButton(page, 1, b)).toHaveAttribute("data-won", "true");
+  for (const b of [1, 2, 3, 4]) await expect(boardButton(page, 1, b)).toHaveAttribute("data-won", "true"); // (Phase 6 edit: four boards a level)
   // a board of a finished level can be played again; its win ticks nothing new and gives no reward
   const xp = (await readJson(page, SCORE_KEY)).xp;
   await finishBoard(page, WEEK, 1, 1, lineFor(WEEK, 1, 1), "aabb0011");
@@ -214,7 +223,7 @@ test("C2 week's end (Phase 5): a board on screen when the week ends plays to its
   // (after the fresh review) counted in the store as it stands, still week 3's: nothing ticked or moved
   const store = await readJson(page, LEVELS_KEY);
   expect(store.week).toBe(3);
-  expect(store.boards).toEqual([true, true, true, ...Array(9).fill(false)]);
+  expect(store.boards).toEqual([true, true, true, ...Array(13).fill(false)]); // (Phase 6 edit: four boards a level)
   expect(store.backs).toBe(1);
   expect(store.games).toMatchObject({ played: 1, won: 1 });
   expect((await readJson(page, SCORING_KEY)).scored).toBe(1);
@@ -225,7 +234,7 @@ test("C2 week's end (Phase 5): a board on screen when the week ends plays to its
   await expect(page.locator("#levels-new-week")).toBeVisible();
   const moved = await readJson(page, LEVELS_KEY);
   expect(moved.week).toBe(4);
-  expect(moved.boards).toEqual(Array(12).fill(false));
+  expect(moved.boards).toEqual(Array(16).fill(false)); // (Phase 6 edit: four boards a level)
   expect(moved.backs).toBe(1);
   await expect(page.locator(".level-row[data-level=\"2\"]")).toHaveAttribute("data-state", "locked");
   await expect(page.locator(".level-row[data-level=\"1\"] .level-picture")).toHaveAttribute("data-unlocked", "true");
@@ -279,7 +288,7 @@ test("C2 week's end (Phase 5): a board left unfinished on screen across the week
 
 test("C3 themes (Phase 5): switching theme mid-week changes the level names, the pictures and the game's line; the progress stays byte for byte", async ({ page }) => {
   await at(page, WEDNESDAY);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3], [2, 1]]), [LEVEL_GAME_KEY]: levelRecord(WEEK, 2, 2, ["s"]) });
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3], [1, 4], [2, 1]]), [LEVEL_GAME_KEY]: levelRecord(WEEK, 2, 2, ["s"]) }); // (Phase 6 edit: four boards a level)
   const before = await read(page, LEVELS_KEY);
   const game = await read(page, LEVEL_GAME_KEY);
   for (const theme of ["seasons", "day", "garden", "mountain"]) {
@@ -309,18 +318,19 @@ test("C3 themes (Phase 5): switching theme mid-week changes the level names, the
 
 test("C4 unlocks (Phase 5): two tabs finishing the same level add its reward once; a reload adds nothing", async ({ page, context }) => {
   await at(page, WEDNESDAY);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2]]) });
-  const line = lineFor(WEEK, 1, 3);
-  const s = scoreFor(WEEK, 1, 3);
+  // (Phase 6 edit: the level board's win finishes the level)
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
+  const line = lineFor(WEEK, 1, 4);
+  const s = scoreFor(WEEK, 1, 4);
   const other = await context.newPage();
   await other.clock.setFixedTime(new Date(WEDNESDAY));
-  // tab A and tab B each have a game of board 3 one move from the end
-  await finishBoardWithoutLastMove(page, WEEK, 1, 3, line);
+  // tab A and tab B each have a game of the level board one move from the end
+  await finishBoardWithoutLastMove(page, WEEK, 1, 4, line);
   await other.goto("./");
-  await other.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [LEVEL_GAME_KEY, levelRecord(WEEK, 1, 3, line.slice(0, -1), { id: "0b0b0b0b" })]);
+  await other.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [LEVEL_GAME_KEY, levelRecord(WEEK, 1, 4, line.slice(0, -1), { id: "0b0b0b0b" })]);
   await other.reload();
   await other.locator("#open-levels").click();
-  await boardButton(other, 1, 3).click();
+  await boardButton(other, 1, 4).click();
   await expect(table(other)).toHaveAttribute("data-moves", String(line.length - 1));
   await move(page, line.at(-1));
   await expect(page.locator("body")).toHaveAttribute("data-screen", "level-done");
@@ -431,17 +441,17 @@ test("C6 fit (Phase 5): the Levels screen, the level-complete screen, Settings a
     const size = `${width}x${height}`;
     await page.setViewportSize({ width, height });
     await at(page, WEDNESDAY);
-    await openWith(page, { [LEVELS_KEY]: { ...progress(WEEK, [[1, 1], [1, 2]]), backs: 2, levels: 2 } });
+    await openWith(page, { [LEVELS_KEY]: { ...progress(WEEK, [[1, 1], [1, 2], [1, 3]]), backs: 2, levels: 2 } }); // (Phase 6 edit: four boards a level)
     await checkTargets(page, ".start .big-button", size);
     await openLevels(page);
     await checkTargets(page, ".board-button, #back", size);
     expect(await noSideScroll(page, "levels"), size).toBe(true);
-    const last = boardButton(page, 4, 3);
+    const last = boardButton(page, 4, 4); // (Phase 6 edit: four boards a level)
     await last.scrollIntoViewIfNeeded();
     const box = await last.boundingBox();
     expect(box.y + box.height, `${size}: the last board can be reached`).toBeLessThanOrEqual(height + 0.5);
     // the level-complete screen
-    await finishBoard(page, WEEK, 1, 3);
+    await finishBoard(page, WEEK, 1, 4); // (Phase 6 edit: four boards a level)
     await expect(page.locator("body")).toHaveAttribute("data-screen", "level-done");
     await checkTargets(page, "#level-done .big-button", size);
     expect(await noSideScroll(page, "level-done"), size).toBe(true);
@@ -467,7 +477,7 @@ test("C6 fit (Phase 5): a level game's line and its buttons' words stay on one l
   for (const width of [320, 360, 390, 412]) {
     await page.setViewportSize({ width, height: 800 });
     await at(page, WEDNESDAY);
-    await openWith(page, { [STYLE_KEY]: { version: 1, theme: "day", back: "blue", table: "green" }, [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3]]) });
+    await openWith(page, { [STYLE_KEY]: { version: 1, theme: "day", back: "blue", table: "green" }, [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3], [2, 4]]) }); // (Phase 6 edit: four boards a level)
     await openLevels(page);
     await boardButton(page, 3, 3).click();
     await expect(page.locator("#head-title")).toHaveText("Level 3: Afternoon, board 3 of 3");
@@ -497,14 +507,16 @@ test("C7 fireworks (Phase 5): a small show for a board won, a bigger one for a l
   await page.locator("#next-board").click();
   await expect(page.locator("#fireworks")).toBeHidden({ timeout: 300 });
   await expect(table(page)).toHaveAttribute("data-deal", String(boardDeal(WEEK, 1, 3)));
-  // the level's show over the level-complete screen
+  // (Phase 6 edit) the third board's small show, then the level's show over the level-complete screen after the level board
   await finishBoard(page, WEEK, 1, 3);
+  await expect(page.locator("#fireworks")).toHaveAttribute("data-kind", "board");
+  await finishBoard(page, WEEK, 1, 4);
   await expect(page.locator("body")).toHaveAttribute("data-screen", "level-done");
   await expect(page.locator("#fireworks")).toHaveAttribute("data-kind", "level");
   await expect(page.locator("#fireworks")).toBeHidden({ timeout: 3500 });
   // the week's full show, with the table
-  await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [LEVELS_KEY, progress(WEEK, [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3], [4, 1], [4, 2]])]);
-  await finishBoard(page, WEEK, 4, 3);
+  await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [LEVELS_KEY, progress(WEEK, [[1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3], [2, 4], [3, 1], [3, 2], [3, 3], [3, 4], [4, 1], [4, 2], [4, 3]])]); // (Phase 6 edit: four boards a level)
+  await finishBoard(page, WEEK, 4, 4);
   await expect(page.locator("body")).toHaveAttribute("data-screen", "level-done");
   await expect(page.locator("#fireworks")).toHaveAttribute("data-kind", "week");
   await expect(page.locator("#done-lines [data-line=\"week\"]")).toHaveText(LEVEL_DONE.weekDone);
@@ -526,8 +538,8 @@ test("C7 fireworks (Phase 5): a small show for a board won, a bigger one for a l
 test("C7 fireworks (Phase 5): with reduced motion there are no fireworks, only a soft gold glow that fades in and out once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await at(page, WEDNESDAY);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2]]) });
-  await finishBoard(page, WEEK, 1, 3);
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
+  await finishBoard(page, WEEK, 1, 4); // (Phase 6 edit: four boards a level)
   await expect(page.locator("body")).toHaveAttribute("data-screen", "level-done");
   await expect(page.locator("#glow")).toHaveAttribute("data-kind", "level");
   await expect(page.locator("#glow")).toBeVisible();
@@ -697,11 +709,11 @@ test("C8 backs (Phase 5): every back reads on a 32x48 face-down card and in the 
 
 test("C9 words (Phase 5): no screen says challenge, event, badge or quest, or shows a clock", async ({ page }) => {
   await at(page, WEDNESDAY);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2]]) });
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
   const texts = [await page.locator("body").innerText()];
   await openLevels(page);
   texts.push(await page.locator("body").innerText());
-  await finishBoard(page, WEEK, 1, 3);
+  await finishBoard(page, WEEK, 1, 4); // (Phase 6 edit: four boards a level)
   await expect(page.locator("body")).toHaveAttribute("data-screen", "level-done");
   texts.push(await page.locator("body").innerText());
   await page.locator("#back-to-levels").click();
@@ -726,9 +738,9 @@ test("Addenda (Phase 5): Statistics shows free play's won and lost, the levels' 
   await move(page, DEAL6_LINE.at(-1));
   await expect(table(page)).toHaveAttribute("data-state", "won");
   await page.locator("#back").click();
-  for (const b of [1, 2, 3]) {
+  for (const b of [1, 2, 3, 4]) { // (Phase 6 edit: four boards a level)
     await finishBoard(page, WEEK, 1, b);
-    await page.locator(b === 3 ? "#back-to-levels" : "#to-levels").click();
+    await page.locator(b === 4 ? "#back-to-levels" : "#to-levels").click();
   }
   const losing = losingMoves(boardDeal(WEEK, 2, 1));
   await finishBoard(page, WEEK, 2, 1, losing, "0e0e0e0e");
@@ -742,8 +754,8 @@ test("Addenda (Phase 5): Statistics shows free play's won and lost, the levels' 
   const total = level1.reduce((a, b) => a + b, 0);
   await expect(page.locator("#stats-levels-group")).toHaveText(STATS.levels);
   expect(await rows("stats-levels-rows")).toEqual([
-    ["boards-played", STATS.boardsPlayed, "4"],
-    ["boards-won", STATS.boardsWon, "3"],
+    ["boards-played", STATS.boardsPlayed, "5"], // (Phase 6 edit: four boards a level)
+    ["boards-won", STATS.boardsWon, "4"],
     ["boards-lost", STATS.boardsLost, "1"],
     ["levels", STATS.levelsFinished, "1"],
     ["weeks", STATS.weeksDone, "0"],
@@ -752,13 +764,14 @@ test("Addenda (Phase 5): Statistics shows free play's won and lost, the levels' 
     ["week-1", fill(STATS.levelThisWeek, { name: "Foothills" }), n(total)],
   ]);
   await expect(page.locator("#stats-levels-note")).toHaveText(STATS.milestones);
-  const games = [scoreOf(Game.fromDeal(6, DEAL6_LINE)), ...level1, scoreOf(Game.fromDeal(boardDeal(WEEK, 2, 1), losing))];
-  const streaks = [longestStreak(Game.fromDeal(6, DEAL6_LINE)), ...[1, 2, 3].map((b) => longestStreak(Game.fromDeal(boardDeal(WEEK, 1, b), lineFor(WEEK, 1, b)))), longestStreak(Game.fromDeal(boardDeal(WEEK, 2, 1), losing))];
+  // (Phase 6 edit) the level board's game is scored too, but never in the level total
+  const games = [scoreOf(Game.fromDeal(6, DEAL6_LINE)), ...level1, scoreFor(WEEK, 1, 4), scoreOf(Game.fromDeal(boardDeal(WEEK, 2, 1), losing))];
+  const streaks = [longestStreak(Game.fromDeal(6, DEAL6_LINE)), ...[1, 2, 3, 4].map((b) => longestStreak(Game.fromDeal(boardDeal(WEEK, 1, b), lineFor(WEEK, 1, b)))), longestStreak(Game.fromDeal(boardDeal(WEEK, 2, 1), losing))];
   await expect(page.locator("#stats-scores-group")).toHaveText(STATS.scores);
   expect(await rows("stats-scores-rows")).toEqual([
     ["score-best", STATS.best, n(Math.max(...games))],
     ["score-average", STATS.average, n(Math.round(games.reduce((a, b) => a + b, 0) / games.length))],
-    ["scored", STATS.gamesScored, "5"],
+    ["scored", STATS.gamesScored, "6"], // (Phase 6 edit: four boards a level)
     ["streak", STATS.streak, String(Math.max(...streaks))],
     ...[20000, 40000, 60000].map((band) => [`band-${band}`, fill(STATS.band, { n: n(band) }), String(games.filter((g) => g >= band).length)]),
   ]);
@@ -771,8 +784,8 @@ test("Addenda (Phase 5): Statistics shows free play's won and lost, the levels' 
 
 test("Addendum 1 (Phase 5): the level-complete screen says the back, the XP, the board's score and the level's total as plain facts; later weeks say the back was unlocked before", async ({ page }) => {
   await at(page, WEDNESDAY);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2]]) });
-  await finishBoard(page, WEEK, 1, 3);
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
+  await finishBoard(page, WEEK, 1, 4); // (Phase 6 edit: four boards a level)
   await expect(page.locator("body")).toHaveAttribute("data-screen", "level-done");
   const total = [1, 2, 3].map((b) => scoreFor(WEEK, 1, b)).reduce((a, b) => a + b, 0);
   await expect(page.locator("#done-title")).toHaveText(fill(LEVEL_DONE.title, { n: 1, name: "Foothills" }));
@@ -782,7 +795,7 @@ test("Addendum 1 (Phase 5): the level-complete screen says the back, the XP, the
     LEVEL_DONE.inSettings, // (after the fresh review)
     fill(LEVEL_DONE.everyTheme, { n: 1 }),
     fill(LEVEL_DONE.xp, { n: "5,000" }),
-    fill(LEVEL_DONE.boardScore, { n: n(scoreFor(WEEK, 1, 3)) }),
+    fill(LEVEL_DONE.levelBoardScore, { name: "Foothills", n: n(scoreFor(WEEK, 1, 4)) }), // (Phase 6 edit, the owner's correction)
     fill(LEVEL_DONE.levelTotal, { n: n(total) }),
   ]);
   await expect(page.locator("#next-level")).toHaveText(LEVEL_DONE.nextLevel);
@@ -790,8 +803,9 @@ test("Addendum 1 (Phase 5): the level-complete screen says the back, the XP, the
   await expect(page.locator("#head-title")).toHaveText(fill(LEVELS.gameTitle, { n: 2, name: "Valley", b: 1 }));
   // a later week: the back was unlocked before
   await at(page, "2027-01-13T12:00:00Z");
-  await openWith(page, { [LEVELS_KEY]: { ...progress(4, [[1, 1], [1, 2]]), backs: 1, levels: 1, bestTotal: total } });
-  await finishBoard(page, 4, 1, 3);
+  // (Phase 6 edit) the back unlocked in week 3, level 1 finished then; this week's three boards won
+  await openWith(page, { [LEVELS_KEY]: { ...progress(4, [[1, 1], [1, 2], [1, 3]]), backs: 1, levels: 1, backWeeks: [3, null, null, null] } });
+  await finishBoard(page, 4, 1, 4);
   await expect(page.locator("#done-lines [data-line=\"back\"]")).toHaveText(LEVEL_DONE.hadBack);
   await expect(page.locator("#done-lines [data-line=\"every-theme\"]")).toHaveCount(0);
 });
@@ -877,7 +891,7 @@ test("Fix 2 (Phase 5 fresh review): a week's store with ticks and a won level ga
   await expect(page.locator("#levels-new-week")).toBeVisible();
   const store = await readJson(page, LEVELS_KEY);
   expect(store.week).toBe(4);
-  expect(store.boards).toEqual(Array(12).fill(false));
+  expect(store.boards).toEqual(Array(16).fill(false)); // (Phase 6 edit: four boards a level)
   expect(store.games).toMatchObject({ played: 1, won: 1 });
   await page.locator("#back").click();
   await openLevels(page);
@@ -889,7 +903,7 @@ test("Fix 3 (Phase 5 fresh review): after the week's end, Restart, Try again, Ne
   const monday = "2027-01-11T00:05:00Z";
   // Restart with a game going: no question, no new game
   await at(page, sunday);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3], [1, 4]]) }); // (Phase 6 edit: four boards a level)
   await openLevels(page);
   await boardButton(page, 2, 1).click();
   await playMoves(page, [TURN]);
@@ -901,7 +915,7 @@ test("Fix 3 (Phase 5 fresh review): after the week's end, Restart, Try again, Ne
   expect(await read(page, LEVEL_GAME_KEY)).toBeNull(); // the unfinished board of the closed week went quietly
   // Restart's question asked before midnight and answered after it
   await at(page, sunday);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3], [1, 4]]) }); // (Phase 6 edit: four boards a level)
   await openLevels(page);
   await boardButton(page, 2, 1).click();
   await playMoves(page, [TURN]);
@@ -913,7 +927,7 @@ test("Fix 3 (Phase 5 fresh review): after the week's end, Restart, Try again, Ne
   await expect(page.locator(".level-row[data-level=\"2\"]")).toHaveAttribute("data-state", "locked");
   // another board's question asked before midnight and answered after it: level 2 is not open now
   await at(page, sunday);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3], [1, 4]]) }); // (Phase 6 edit: four boards a level)
   await openLevels(page);
   await boardButton(page, 2, 1).click();
   await playMoves(page, [TURN]);
@@ -927,7 +941,7 @@ test("Fix 3 (Phase 5 fresh review): after the week's end, Restart, Try again, Ne
   expect(await read(page, LEVEL_GAME_KEY)).toBeNull();
   // Try again after a loss before midnight
   await at(page, sunday);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3], [1, 4]]) }); // (Phase 6 edit: four boards a level)
   const losing = losingMoves(boardDeal(WEEK, 2, 1));
   await finishBoard(page, WEEK, 2, 1, losing, "3c3c3c3c");
   await expect(page.locator("#actions")).toHaveAttribute("data-row", "level-lost");
@@ -947,8 +961,8 @@ test("Fix 3 (Phase 5 fresh review): after the week's end, Restart, Try again, Ne
   await expect(page.locator("#levels-new-week")).toHaveText(LEVELS.newWeek);
   // Next level from the level-complete screen: level 2 is not open in the new week
   await at(page, sunday);
-  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2]]) });
-  await finishBoard(page, WEEK, 1, 3);
+  await openWith(page, { [LEVELS_KEY]: progress(WEEK, [[1, 1], [1, 2], [1, 3]]) });
+  await finishBoard(page, WEEK, 1, 4); // (Phase 6 edit: four boards a level)
   await expect(page.locator("body")).toHaveAttribute("data-screen", "level-done");
   await at(page, monday);
   await page.locator("#next-level").click();
