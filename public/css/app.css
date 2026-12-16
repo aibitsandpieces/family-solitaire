@@ -123,6 +123,7 @@ a { color: var(--on-felt); }
    wide): they never shrink, their figures are all one width, and narrower screens get smaller tiers. */
 .pill { flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 8px; border-radius: 20px; background: var(--glass); font-weight: 700; font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .star { flex: none; width: 26px; height: 26px; fill: var(--gold); stroke: #5b4310; stroke-width: 1; stroke-linejoin: round; }
+.scores { flex: none; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; }
 .score { flex: none; margin-left: auto; text-align: right; font-weight: 700; font-size: 22px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .score:empty { visibility: hidden; }
 @media (max-width: 439px) { .strip-in { gap: 8px; } .score { font-size: 20px; } .pill { font-size: 17px; gap: 6px; padding: 0 12px 0 7px; } .star { width: 22px; height: 22px; } }
@@ -248,6 +249,12 @@ body[data-screen="start"] .head-sub { font-size: 16px; font-weight: 400; color: 
 .copy:not(.copy-empty):not(.copy-stock) { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
 .copy > svg, .copy-side > svg { display: block; width: 100%; height: 100%; }
 .copy-side { position: absolute; inset: 0; opacity: 0; }
+/* (Phase 6) a card turning over: each face turns about its upright middle line with its back hidden, so
+   the face shown swaps exactly edge-on; a soft shadow under a card that lifts as it turns; everything
+   that moves is prepared as its own layer (transform and opacity only) */
+.copy-turn { backface-visibility: hidden; transform-origin: 50% 50%; }
+.copy-shadow { position: absolute; inset: 0; opacity: 0; border-radius: inherit; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45); }
+.copy-glide, .copy-turn, .copy-shadow, .copy[data-motion="reveal"], .copy[data-motion="undo"] { will-change: transform, opacity; }
 
 /* ---- Too short for the column: the peaks and band on the left, the panel on the right ---- */
 @media (max-height: 539px) and (min-width: 560px) {
@@ -441,3 +448,25 @@ body[data-kind="level"]:is([data-screen="game"], [data-screen="finished"]) .card
 /* ---- Phase 5: the fireworks (a canvas) and the calm glow (reduced motion): pictures only ---- */
 .fireworks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
 .glow { position: fixed; inset: 0; pointer-events: none; z-index: 20; opacity: 0; background: radial-gradient(ellipse 60% 45% at 50% 40%, rgba(242, 193, 78, 0.38) 0%, rgba(242, 193, 78, 0.12) 55%, rgba(242, 193, 78, 0) 100%); }
+
+/* ---- Phase 6: a level game's boards 1 to 3: "Level: n" over "Board: n" on the header's right ---- */
+.level-score { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; line-height: 1.15; }
+.level-score:empty { display: none; }
+.level-score:not(:empty) + .score, .level-score:not(:empty) { font-size: 16px; line-height: 1.15; }
+@media (max-width: 379px) { .level-score:not(:empty) + .score, .level-score:not(:empty) { font-size: 14px; } }
+@media (max-width: 339px) { .level-score:not(:empty) + .score, .level-score:not(:empty) { font-size: 13px; } }
+
+/* ---- Phase 6: the level board on the Levels screen ---- */
+.level-row { flex-wrap: wrap; }
+.level-boards { flex-wrap: wrap; }
+.level-board-button { width: auto; min-width: 44px; padding: 0 10px 0 6px; gap: 6px; font-size: 15px; }
+.level-board-mini { flex: none; width: 20px; height: 30px; border-radius: 2px; overflow: hidden; }
+.level-board-words { white-space: nowrap; }
+.level-board-note { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--on-felt-muted); line-height: 1.3; }
+@media (max-width: 439px) { .level-boards { flex-basis: 100%; padding-left: 50px; } }
+@media (max-width: 379px) { .level-boards { padding-left: 40px; } .level-board-button { font-size: 14px; } }
+.levels-backs { align-self: flex-start; min-height: 44px; }
+
+/* ---- Phase 6: the level-complete screen's one-tap buttons ---- */
+#use-back, #use-table { min-height: 44px; }
+#use-back:disabled, #use-table:disabled { opacity: 0.7; cursor: default; }

@@ -19,6 +19,9 @@ export const HEADER = {
   xp: "{n} XP",
   score: "Score: {n}",
   cardsLeft: "Cards left: {n}",
+  // (Phase 6) a level game's boards 1 to 3: the level total so far over this board's score
+  level: "Level: {n}",
+  board: "Board: {n}",
 };
 
 export const START = {
@@ -95,6 +98,15 @@ export const LEVELS = {
   nextBoard: "Next board",
   tryAgain: "Try again",
   levels: "Levels",
+  // (Phase 6) the level board, each level's fourth
+  levelBoard: "{name} board",
+  levelBoardWon: "{name} board, won",
+  levelBoardPlaying: "{name} board, in progress",
+  levelBoardTitle: "Level {n}: {name} board",
+  levelBoardLocked: "Win boards 1, 2 and 3 to open the {name} board.",
+  levelBoardOpen: "The {name} board is open.",
+  playLevelBoard: "Play the {name} board",
+  cardBacks: "Card backs",
 };
 
 // (Phase 5) The screen after a level is finished.
@@ -111,6 +123,11 @@ export const LEVEL_DONE = {
   allTables: "Every table is already unlocked.",
   boardScore: "Score for this board: {n}.",
   levelTotal: "Level total: {n}.",
+  levelBoardScore: "Score for the {name} board: {n}.", // (Phase 6)
+  useBack: "Use this card back",
+  usingBack: "Using this card back",
+  useTable: "Use this table",
+  usingTable: "Using this table",
   nextLevel: "Next level",
   backToLevels: "Back to levels",
 };
@@ -125,6 +142,7 @@ export const GAME = {
   stats: "Statistics",
   keepPlaying: "Keep playing",
   confirmNewGame: "Start a new game? This deal counts as lost.",
+  peak: "Peak cleared: {n}.", // (Phase 6) a peak's top card played: its bonus
 };
 
 // The list of deals (public/data/deals.json), when it cannot be loaded.

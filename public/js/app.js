@@ -15,14 +15,15 @@
 // (fireworks.js); and the new scoring (score.js) with its own store on Statistics.
 import { PEAK_COUNT, isDealNumber } from "./deal.js";
 import { Game, TURN } from "./rules.js";
-import { drawBack, drawFace, setBack, setDeck } from "./cards.js";
+import { courtPicture, drawBack, drawFace, setBack, setDeck } from "./cards.js";
 import { MOTION, createMotion } from "./motion.js";
-import { longestStreak, scoreOf } from "./score.js";
+import { PEAK_TOPS, SCORE, longestStreak, scoreOf } from "./score.js";
 import { createFireworks } from "./fireworks.js";
 import { daysLeft, ukDayNumber, weekNumber } from "./week.js";
 import {
-  BOARD_COUNT, DEFAULT_BACK, DEFAULT_TABLE, LEVEL_COUNT, TABLES, TABLE_COLOURS, THEMES as THEME_IDS, XP_LEVEL, XP_WEEK,
-  addLevelGame, backUnlocked, forWeek, hasTicks, isOpen, levelDone, levelTotal, newer, rewardXp, tableUnlocked, tickBoard, weekDone,
+  BACK_NAMES, BOARD_COUNT, DEFAULT_BACK, DEFAULT_TABLE, LEVEL_BOARD, LEVEL_COUNT, TABLES, TABLE_COLOURS, THEMES as THEME_IDS, XP_LEVEL, XP_WEEK,
+  addLevelGame, backFile, backUnlocked, boardOpen, forWeek, hasTicks, isOpen, levelDone, levelTotal, newer, place, rewardXp, runningTotal, tableUnlocked,
+  threeDone, tickBoard, weekDone,
 } from "./levels.js";
 import {
   DECKS, LAYOUTS, clearLevelGame, loadGame, loadLevelGame, loadLevels, loadLook, loadPrefs, loadScores, loadScoring, loadStats, loadStyle,
@@ -53,6 +54,7 @@ const ui = {
   xp: $("xp"),
   xpText: $("xp-text"),
   score: $("score"),
+  levelScore: $("level-score"), // (Phase 6)
   title: $("head-title"),
   sub: $("head-sub"),
   cardsLeft: $("cards-left"),
@@ -114,6 +116,9 @@ const ui = {
   levelsConfirmYes: $("levels-confirm-yes"),
   levelsConfirmNo: $("levels-confirm-no"),
   levelsList: $("levels-list"),
+  openBacks: $("open-backs"), // (Phase 6)
+  useBack: $("use-back"),
+  useTable: $("use-table"),
   levelDone: $("level-done"),
   doneTitle: $("done-title"),
   doneBack: $("done-back"),
@@ -133,6 +138,7 @@ const ui = {
     finishedStats: $("finished-stats"),
     nextBoard: $("next-board"),
     tryAgain: $("try-again"),
+    playLevelBoard: $("play-level-board"), // (Phase 6)
     toLevels: $("to-levels"),
   },
 };
@@ -147,6 +153,7 @@ const ROWS = {
   "level-won": ["nextBoard", "toLevels"], // (Phase 5) a board won, another board of its level to win
   "level-lost": ["tryAgain", "toLevels"], // (Phase 5) "No more moves"
   "level-closed": ["toLevels"], // (Phase 5) its level finished, or its week ended
+  "level-board-open": ["playLevelBoard", "toLevels"], // (Phase 6) the third board won: the level board opens
 };
 
 const storage = safeStorage(() => window.localStorage);
@@ -178,6 +185,9 @@ let celebration = null; // (Phase 5) what the level-complete screen shows
 let celebrateTimer = 0; // (Phase 5) the wait for the last card to land before a show or that screen
 let pendingShow = ""; // (Phase 5) the fireworks waiting for that moment
 let levelsDay = null; // (Phase 5) the UK day the Levels screen's words were worked out for
+let peak = null; // (Phase 6) the peak bonus just scored, shown for MOTION.peak: { n, timer }
+let settingsFrom = "start"; // (Phase 6) Settings opens from the start screen or the Levels screen
+let backApplied = null; // (Phase 6) the back the cards are drawn with now
 const slots = [];
 const drawn = new Map(); // element -> what it shows, so a card is drawn again only when it changes
 
@@ -352,6 +362,7 @@ function setWords() {
   ui.levelsConfirmYes.textContent = LEVELS.start;
   ui.levelsConfirmNo.textContent = LEVELS.keepIt;
   ui.nextLevel.textContent = LEVEL_DONE.nextLevel;
+  ui.openBacks.textContent = LEVELS.cardBacks;
   ui.backToLevels.textContent = LEVEL_DONE.backToLevels;
 }
 
@@ -387,12 +398,51 @@ function applyLook() {
   ui.body.dataset.layout = look.layout;
   ui.body.dataset.deck = look.deck;
   ui.body.dataset.theme = shown.theme;
-  ui.body.dataset.back = shown.back;
   ui.root.dataset.table = shown.table;
   ui.themeColour?.setAttribute("content", TABLE_COLOURS[shown.table][2]);
   setDeck(look.deck);
-  setBack(shown.back);
+  backApplied = null;
+  applyBack();
   drawn.clear(); // every card is drawn again, from the deck and back now chosen
+  preloadPictures();
+}
+
+// (Phase 6) The back the cards are drawn with: the one chosen, except on a level board when the player
+// has not chosen a picture back: then the level's own back of the current theme, for that board only
+// (the saved choice never changes).
+function wantedBack() {
+  const shown = shownStyle();
+  if (current && isLevel() && current.record.board === LEVEL_BOARD && shown.back === DEFAULT_BACK && (screen === "game" || screen === "finished")) {
+    return `${shown.theme}-${current.record.level}`;
+  }
+  return shown.back;
+}
+
+function applyBack() {
+  const back = wantedBack();
+  if (back === backApplied) return;
+  backApplied = back;
+  ui.body.dataset.back = back;
+  setBack(back);
+  drawn.clear();
+  preloadPictures();
+}
+
+// (Phase 6) The pictures a card may show next (the deck's twelve courts and the back in use) are
+// fetched and decoded ahead, so no picture is decoded while a card turns or glides. Same site only.
+const preloaded = new Map();
+function preloadPictures() {
+  if (typeof Image !== "function") return;
+  const files = [...document.querySelectorAll("image")].map((i) => i.getAttribute("href"));
+  for (const card of [10, 11, 12, 23, 24, 25, 36, 37, 38, 49, 50, 51]) files.push(courtPicture(card));
+  if (backApplied && backApplied !== DEFAULT_BACK) files.push(backFile(backApplied));
+  for (const file of files) {
+    if (!file || preloaded.has(file)) continue;
+    const img = new Image();
+    img.src = file;
+    preloaded.set(file, img);
+    img.decode?.().catch(() => null);
+  }
 }
 
 function choose(change) {
@@ -506,8 +556,18 @@ function resultText(record, game) {
 function statusText() {
   const { record, game } = current;
   if (dealing && !isLevel()) return { key: "deal-loading", text: "" };
+  // (Phase 6) a peak bonus just scored shows first, for MOTION.peak, also on the finished screen (the last
+  // card played is often a peak's top), then the result
+  if (peak && row !== "confirm-new-game" && row !== "confirm-restart" && !hint) return { key: "peak", text: fill(GAME.peak, { n: number(peak.n) }) };
   if (record.result !== null) {
     const result = resultText(record, game);
+    if (isLevel() && record.board !== LEVEL_BOARD && record.result === "won") {
+      // (Phase 6) boards 1 to 3: the board's score is in the header; the line says the level total, or that
+      // the level board is open (the total is then in the header too)
+      const opened = row === "level-board-open";
+      const more = opened ? fill(LEVELS.levelBoardOpen, { name: levelName(record.level) }) : fill(LEVEL_DONE.levelTotal, { n: number(shownLevelTotal()) });
+      return { key: result.key, text: `${result.text} ${more}` };
+    }
     const scoreWords = isLevel() ? LEVEL_DONE.boardScore : GAME.finalScore;
     return { key: result.key, text: `${result.text} ${fill(scoreWords, { n: number(scoreOf(game)) })}` };
   }
@@ -568,6 +628,15 @@ function renderActions() {
   ui.buttons.confirmYes.disabled = dealing && !level;
   ui.buttons.finishedNewGame.disabled = dealing;
   ui.buttons.finishedStats.disabled = dealing; // (re-check R1) off while a deal waits, as New game is
+  // (Phase 6) the level board's button: its name (the whole sentence is read out)
+  if (row === "level-board-open" && isLevel()) {
+    const name = levelName(record.level);
+    if (ui.buttons.playLevelBoard.dataset.name !== name) {
+      labelButton(ui.buttons.playLevelBoard, "next", fill(LEVELS.levelBoard, { name }));
+      ui.buttons.playLevelBoard.setAttribute("aria-label", fill(LEVELS.playLevelBoard, { name }));
+      ui.buttons.playLevelBoard.dataset.name = name;
+    }
+  }
   $("actions").dataset.row = row;
 }
 
@@ -629,7 +698,7 @@ function renderStats() {
   ui.statsLevelsRows.dataset.played = String(lg.played);
   const totals = [];
   for (let level = 1; level <= LEVEL_COUNT; level += 1) {
-    if (store.scores.slice(BOARD_COUNT * (level - 1), BOARD_COUNT * level).some((x) => x !== null)) {
+    if (store.scores.slice(place(level, 1), place(level, LEVEL_BOARD)).some((x) => x !== null)) {
       totals.push([`week-${level}`, fill(STATS.levelThisWeek, { name: levelName(level) }), number(levelTotal(store.scores, level))]);
     }
   }
@@ -661,7 +730,7 @@ function renderStats() {
   ui.statsBoardRows.hidden = !board;
   fillRows(ui.statsBoardRows, board ? [
     ["level", STATS.level, fill(LEVELS.level, { n: board.record.level, name: levelName(board.record.level) })],
-    ["board", STATS.board, String(board.record.board)],
+    ["board", STATS.board, board.record.board === LEVEL_BOARD ? fill(LEVELS.levelBoard, { name: levelName(board.record.level) }) : String(board.record.board)],
     ["moves", STATS.moves, String(board.game.moves.length)],
     ["undos", STATS.undos, String(board.record.undos)],
     ["hints", STATS.hints, String(board.record.hints)],
@@ -789,9 +858,10 @@ function renderSettings() {
 
 // ---- The Levels screen (Phase 5) ----
 
+// The level's next board to win: one of its three boards, then (Phase 6) its level board; 0 if none.
 function nextUnwon(level, boards = levelStore.boards) {
-  for (let b = 1; b <= BOARD_COUNT; b += 1) if (!boards[BOARD_COUNT * (level - 1) + b - 1]) return b;
-  return 0;
+  for (let b = 1; b <= BOARD_COUNT; b += 1) if (!boards[place(level, b)]) return b;
+  return boards[place(level, LEVEL_BOARD)] ? 0 : LEVEL_BOARD;
 }
 
 // The week as it stands: a level game of a closed week left unfinished is removed quietly (counted
@@ -863,26 +933,46 @@ function renderLevels() {
     words.append(name, status);
     const buttons = document.createElement("div");
     buttons.className = "level-boards";
-    for (let b = 1; b <= BOARD_COUNT; b += 1) {
-      const won = boards[BOARD_COUNT * (level - 1) + b - 1];
+    for (let b = 1; b <= LEVEL_BOARD; b += 1) {
+      const won = boards[place(level, b)];
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "board-button";
       button.dataset.board = String(b);
       button.dataset.won = String(won);
       const inGame = Boolean(playing && playing.level === level && playing.board === b);
       button.dataset.playing = String(inGame);
       if (next && next.level === level && next.board === b) button.classList.add("primary");
-      button.disabled = !open;
-      button.setAttribute("aria-label", fill(won ? LEVELS.boardWon : inGame ? LEVELS.boardPlaying : LEVELS.board, { n: b }));
-      const digit = document.createElement("span");
-      digit.textContent = String(b);
-      button.append(digit);
+      button.disabled = !boardOpen(boards, level, b);
+      if (b === LEVEL_BOARD) {
+        // (Phase 6) the level board: the level's back in small, and its name
+        button.classList.add("board-button", "level-board-button");
+        button.setAttribute("aria-label", fill(won ? LEVELS.levelBoardWon : inGame ? LEVELS.levelBoardPlaying : LEVELS.levelBoard, { name: levelName(level) }));
+        const mini = document.createElement("span");
+        mini.className = "level-board-mini";
+        mini.setAttribute("aria-hidden", "true");
+        mini.append(drawBack(back));
+        const label = document.createElement("span");
+        label.className = "level-board-words";
+        label.textContent = fill(LEVELS.levelBoard, { name: levelName(level) });
+        button.append(mini, label);
+      } else {
+        button.className = "board-button";
+        button.setAttribute("aria-label", fill(won ? LEVELS.boardWon : inGame ? LEVELS.boardPlaying : LEVELS.board, { n: b }));
+        const digit = document.createElement("span");
+        digit.textContent = String(b);
+        button.append(digit);
+      }
       if (won) button.append(icon("tick"));
       button.addEventListener("click", () => playBoard(level, b));
       buttons.append(button);
     }
     li.append(picture, words, buttons);
+    if (open && !done && !threeDone(boards, level)) {
+      const note = document.createElement("p");
+      note.className = "level-board-note";
+      note.textContent = fill(LEVELS.levelBoardLocked, { name: levelName(level) });
+      li.append(note);
+    }
     items.push(li);
   }
   ui.levelsList.replaceChildren(...items);
@@ -904,7 +994,7 @@ function playBoard(level, board) {
   motion.finishAll();
   const week = thisWeek();
   levelStore = forWeek(latestLevels(), week);
-  if (!isOpen(levelStore.boards, level)) return;
+  if (!boardOpen(levelStore.boards, level, board)) return;
   const r = levelGame?.record;
   if (r && r.result === null && r.week === week && r.level === level && r.board === board) {
     openLevelGame();
@@ -922,9 +1012,10 @@ function startBoard(level, board) {
   motion.finishAll();
   stopCelebrations();
   cancelWaitingDeal();
-  // (after the Phase 5 fresh review) only a board of a level open this week
+  // (after the Phase 5 fresh review) only a board of a level open this week; (Phase 6) and a level
+  // board only once its three boards are won
   levelStore = forWeek(latestLevels(), thisWeek());
-  if (!isOpen(levelStore.boards, level)) {
+  if (!boardOpen(levelStore.boards, level, board)) {
     toLevels();
     return;
   }
@@ -973,7 +1064,9 @@ function levelRow() {
   if (r.week !== week) return "level-closed";
   if (r.result === "lost") return "level-lost";
   const store = forWeek(latestLevels(), week);
-  return nextUnwon(r.level, store.boards) ? "level-won" : "level-closed";
+  const next = nextUnwon(r.level, store.boards);
+  if (next === LEVEL_BOARD) return "level-board-open"; // (Phase 6)
+  return next ? "level-won" : "level-closed";
 }
 
 // ---- The level-complete screen and the fireworks (Phase 5) ----
@@ -995,7 +1088,8 @@ function renderLevelDone() {
     lines.push(["every-theme", fill(LEVEL_DONE.everyTheme, { n: c.level })]);
   }
   lines.push(["xp", fill(LEVEL_DONE.xp, { n: number(XP_LEVEL) })]);
-  lines.push(["board-score", fill(LEVEL_DONE.boardScore, { n: number(c.score) })]);
+  // (Phase 6) the level board's score on its own line; the level total is boards 1 to 3 only
+  lines.push(["level-board-score", fill(LEVEL_DONE.levelBoardScore, { name: levelName(c.level), n: number(c.score) })]);
   lines.push(["level-total", fill(LEVEL_DONE.levelTotal, { n: number(c.total) })]);
   if (c.weekDone) {
     lines.push(["week", LEVEL_DONE.weekDone]);
@@ -1010,6 +1104,16 @@ function renderLevelDone() {
     return p;
   }));
   ui.nextLevel.hidden = c.level === LEVEL_COUNT;
+  // (Phase 6) one tap to use the back, and the table, just unlocked
+  const shown = shownStyle();
+  ui.useBack.hidden = !backUnlocked(levelStore, back);
+  ui.useBack.textContent = shown.back === back ? LEVEL_DONE.usingBack : LEVEL_DONE.useBack;
+  ui.useBack.disabled = shown.back === back;
+  ui.useBack.dataset.back = back;
+  ui.useTable.hidden = !c.table || !tableUnlocked(levelStore, c.table);
+  ui.useTable.textContent = c.table && shown.table === c.table ? LEVEL_DONE.usingTable : LEVEL_DONE.useTable;
+  ui.useTable.disabled = Boolean(c.table && shown.table === c.table);
+  ui.useTable.dataset.table = c.table ?? "";
 }
 
 const fireworks = createFireworks({ canvas: ui.fireworks, glow: ui.glow, reduced: () => reduceMotion() });
@@ -1061,21 +1165,37 @@ function renderOffer() {
   ui.updateOfferText.textContent = n === null ? UPDATE.ready : fill(UPDATE.readyNumber, { n });
 }
 
+// (Phase 6) The level total shown in a level game on boards 1 to 3: the other two boards' best winning
+// scores this week plus this board's score as it goes (never the level board's).
+function shownLevelTotal() {
+  const r = current.record;
+  const store = levelStore.week === r.week ? levelStore : forWeek(latestLevels(), r.week);
+  const others = store.week === r.week ? store.scores : Array(16).fill(null);
+  return runningTotal(others, r.level, r.board, scoreOf(current.game));
+}
+
 // The header: the XP on every screen, the back button off the start screen, the score in a game.
+// (Phase 6) On a level's boards 1 to 3: "Level: n" over "Board: n"; on the level board and in free play
+// "Score: n".
 function renderHeader() {
   scores = screen === "stats" ? scores : latestScores();
   ui.xp.dataset.xp = String(scores.xp);
   ui.xpText.textContent = fill(HEADER.xp, { n: number(scores.xp) });
   const board = screen === "game" || screen === "finished";
   const score = board ? scoreOf(current.game) : null;
+  const carried = board && isLevel() && current.record.board !== LEVEL_BOARD;
+  const total = carried ? shownLevelTotal() : null;
+  ui.levelScore.dataset.score = total === null ? "" : String(total);
+  ui.levelScore.textContent = total === null ? "" : fill(HEADER.level, { n: number(total) });
   ui.score.dataset.score = score === null ? "" : String(score);
-  ui.score.textContent = score === null ? "" : fill(HEADER.score, { n: number(score) });
+  ui.score.textContent = score === null ? "" : fill(carried ? HEADER.board : HEADER.score, { n: number(score) });
   ui.cardsLeft.textContent = board ? fill(HEADER.cardsLeft, { n: current.game.peaksLeft }) : "";
 }
 
 function render() {
   ui.body.dataset.screen = screen;
   ui.body.dataset.kind = current && isLevel() ? "level" : "free"; // (Phase 5) a level game or free play
+  applyBack(); // (Phase 6) a level board's own back, while it is open
   // the hint's worker is made when a game opens, so its code is the same version as this page's
   if (screen === "game" && inProgress()) solverWorker();
   renderOffer();
@@ -1106,7 +1226,11 @@ function render() {
     ui.dealRetry.disabled = dealing;
   } else if (board) {
     const r = current.record;
-    ui.title.textContent = isLevel() ? fill(LEVELS.gameTitle, { n: r.level, name: levelName(r.level), b: r.board }) : fill(GAME.title, { n: r.deal });
+    ui.title.textContent = !isLevel()
+      ? fill(GAME.title, { n: r.deal })
+      : r.board === LEVEL_BOARD
+        ? fill(LEVELS.levelBoardTitle, { n: r.level, name: levelName(r.level) }) // (Phase 6)
+        : fill(LEVELS.gameTitle, { n: r.level, name: levelName(r.level), b: r.board });
     renderGame();
   } else if (screen === "levels" || screen === "level-done") {
     ui.title.textContent = LEVELS.title;
@@ -1248,8 +1372,29 @@ function latestLevels() {
   return newer(loadLevels(storage), levelStore);
 }
 
+// (Phase 6) After a play of a peak's top card: "Peak cleared: n." for MOTION.peak (n is that peak's bonus,
+// by the order the peaks were cleared), fading over its last MOTION.peakFade; any later move, a hint or a
+// question replaces it at once.
+function showPeak(move) {
+  clearPeak();
+  if (!PEAK_TOPS.includes(move)) return;
+  const cleared = PEAK_TOPS.filter((s) => current.game.isCleared(s)).length;
+  peak = { n: SCORE.peaks[cleared - 1], timer: setTimeout(() => { clearPeak(); render(); }, MOTION.peak) };
+  if (!reduceMotion() && typeof ui.status.animate === "function") {
+    peak.fade = ui.status.animate([{ opacity: 1 }, { opacity: 1, offset: (MOTION.peak - MOTION.peakFade) / MOTION.peak }, { opacity: 0 }], { duration: MOTION.peak });
+  }
+}
+
+function clearPeak() {
+  if (!peak) return;
+  clearTimeout(peak.timer);
+  peak.fade?.cancel();
+  peak = null;
+}
+
 function afterMove() {
   cancelWaitingDeal();
+  clearPeak();
   const { game, record } = current;
   record.moves = [...game.moves];
   hint = null;
@@ -1267,7 +1412,8 @@ function afterMove() {
       row = levelRow();
       if (record.result === "won") {
         if (tick?.level) {
-          celebration = { level: tick.level, firstBack: tick.firstBack, weekDone: tick.weekDone, table: tick.table, score: scoreOf(game), total: levelTotal(levelStore.scores, tick.level) };
+          // (Phase 6) the level board's own score, and the level's total of boards 1 to 3
+          celebration = { level: tick.level, firstBack: levelStore.backWeeks[tick.level - 1] === record.week, weekDone: tick.weekDone, table: tick.table, score: scoreOf(game), total: levelTotal(levelStore.scores, tick.level) };
           pendingShow = tick.weekDone ? "week" : "level";
         } else pendingShow = "board";
       }
@@ -1300,7 +1446,11 @@ function tapSlot(slot) {
   const before = clone(game);
   game.apply(slot);
   afterMove();
-  celebrateAfter(animateSteps([{ before, after: clone(game), move: slot, undo: false }]));
+  const length = animateSteps([{ before, after: clone(game), move: slot, undo: false }]);
+  // (Phase 6) after the pictures are made (a tap's first step ends every running animation)
+  showPeak(slot);
+  if (peak) render();
+  celebrateAfter(length);
 }
 
 function tapStock() {
@@ -1384,6 +1534,7 @@ async function askHint() {
   notTouching = false;
   dealState = ""; // a failed list's line goes once the player does something else
   row = "normal";
+  clearPeak(); // (Phase 6)
   hint = { kind: "looking" };
   hintAsk += 1;
   const mine = hintAsk;
@@ -1468,12 +1619,19 @@ function openStats(from) {
 
 // Settings opens from the start screen only (never during a game); a deal still waiting for the list is
 // dropped, as for Statistics.
-function openSettings() {
+// (Phase 6) also from the Levels screen ("Card backs"), where it opens at the card backs.
+function openSettings(group = null) {
   motion.finishAll();
-  if (screen !== "start") return;
+  if (screen !== "start" && screen !== "levels") return;
   cancelWaitingDeal();
+  settingsFrom = screen;
   screen = "settings";
   render();
+  if (group) {
+    const el = $(group);
+    ui.settings.scrollTop = 0;
+    ui.settings.scrollTop = el.offsetTop - ui.settings.offsetTop;
+  } else ui.settings.scrollTop = 0;
 }
 
 function goBack() {
@@ -1484,6 +1642,7 @@ function goBack() {
   pendingBoard = null;
   const board = screen === "game" || screen === "finished";
   if (screen === "stats") screen = statsFrom;
+  else if (screen === "settings" && settingsFrom === "levels") screen = "levels"; // (Phase 6)
   else if ((board && isLevel()) || screen === "level-done") {
     markLevelScreen(false);
     current = null; // (a level game of a closed week, left unfinished, is then removed by catchUpWeek)
@@ -1533,7 +1692,7 @@ ui.dealRetry.addEventListener("click", () => {
 });
 ui.openLevels.addEventListener("click", openLevels);
 ui.openStats.addEventListener("click", () => openStats("start"));
-ui.openSettings.addEventListener("click", openSettings);
+ui.openSettings.addEventListener("click", () => openSettings());
 for (const input of ui.layoutInputs) input.addEventListener("change", () => { if (input.checked && LAYOUTS.includes(input.value)) choose({ layout: input.value }); });
 for (const input of ui.deckInputs) input.addEventListener("change", () => { if (input.checked && DECKS.includes(input.value)) choose({ deck: input.value }); });
 ui.updateUse.addEventListener("click", () => {
@@ -1563,6 +1722,7 @@ b.newGame.addEventListener("click", () => {
     }
     if (!inProgress() || current.game.moves.length === 0) return;
     row = "confirm-restart";
+    clearPeak();
     hint = null;
     hintAsk += 1;
     render();
@@ -1571,6 +1731,7 @@ b.newGame.addEventListener("click", () => {
   if (dealing) return;
   if (inProgress() && current.game.moves.length > 0) {
     row = "confirm-new-game";
+    clearPeak();
     hint = null;
     hintAsk += 1;
     dealState = "";
@@ -1592,6 +1753,29 @@ b.confirmYes.addEventListener("click", () => {
 b.finishedNewGame.addEventListener("click", () => newDeal());
 b.finishedStats.addEventListener("click", () => openStats("finished"));
 b.toLevels.addEventListener("click", toLevels);
+// (Phase 6) the level board, once the third board is won
+b.playLevelBoard.addEventListener("click", () => {
+  if (flushCelebration()) return;
+  const r = current.record;
+  if (!isLevel()) return;
+  if (r.week !== thisWeek()) {
+    toLevels();
+    return;
+  }
+  startBoard(r.level, LEVEL_BOARD);
+});
+ui.openBacks.addEventListener("click", () => openSettings("back-choice"));
+// (Phase 6) one tap to use the back or the table just unlocked
+ui.useBack.addEventListener("click", () => {
+  const back = ui.useBack.dataset.back;
+  if (!backUnlocked(levelStore, back)) return;
+  chooseStyle({ back });
+});
+ui.useTable.addEventListener("click", () => {
+  const table = ui.useTable.dataset.table;
+  if (!tableUnlocked(levelStore, table)) return;
+  chooseStyle({ table });
+});
 b.tryAgain.addEventListener("click", () => {
   if (flushCelebration()) return;
   const r = current.record;

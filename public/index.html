@@ -19,7 +19,7 @@
       <div class="strip-in">
         <button type="button" id="back" class="square-button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></button>
         <p id="xp" class="pill" data-xp="0"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg><span id="xp-text"></span></p>
-        <p id="score" class="score" data-score="0"></p>
+        <div class="scores"><p id="level-score" class="level-score" data-score=""></p><p id="score" class="score" data-score="0"></p></div>
       </div>
     </header>
     <div class="subline">
@@ -68,6 +68,7 @@
           <button type="button" id="finished-stats" class="action"></button>
           <button type="button" id="next-board" class="action primary"></button>
           <button type="button" id="try-again" class="action primary"></button>
+          <button type="button" id="play-level-board" class="action primary"></button>
           <button type="button" id="to-levels" class="action"></button>
         </div>
       </div>
@@ -130,6 +131,7 @@
         <p id="levels-ends" class="muted"></p>
         <p id="levels-left" class="muted"></p>
       </div>
+      <button type="button" id="open-backs" class="small-button levels-backs"></button>
       <div id="levels-confirm" class="glass-box levels-confirm" role="group" hidden>
         <p id="levels-confirm-text"></p>
         <div class="levels-confirm-buttons">
@@ -143,7 +145,9 @@
     <section id="level-done" class="level-done" hidden>
       <h2 id="done-title" class="done-title"></h2>
       <div id="done-back" class="done-back" aria-hidden="true"></div>
+      <button type="button" id="use-back" class="small-button primary" hidden></button>
       <div id="done-lines" class="done-lines" role="status"></div>
+      <button type="button" id="use-table" class="small-button primary" hidden></button>
       <div class="done-buttons">
         <button type="button" id="next-level" class="big-button primary"></button>
         <button type="button" id="back-to-levels" class="big-button"></button>
