@@ -1,0 +1,45 @@
+Phase 6 fix round test output, 2026-12-16T03:11:44Z, commit b64cfc2
+
+## npm run test:unit
+exit 0
+# tests 167
+# pass 167
+# fail 0
+
+## npx playwright test (every project)
+exit 0
+card size at 360x740 (compact): peak 32x48, stock box 98x48
+card size at 360x640 (classic): peak 32x48, stock box 98x48
+card size at 360x640 (compact): peak 32x48, stock box 98x48
+card size at 915x412 (classic): peak 52x78, stock box 162x78
+card size at 915x412 (compact): peak 52x78, stock box 162x78
+card size at 800x360 (classic): peak 42x63, stock box 130x63
+card size at 800x360 (compact): peak 42x63, stock box 130x63
+card size at 1280x800 (classic): peak 71x107, stock box 225x107
+card size at 1280x800 (compact): peak 71x107, stock box 225x107
+card size at 360x500 (classic): peak 32x48, stock box 98x48
+card size at 360x500 (compact): peak 32x48, stock box 98x48
+card size at 412x430 (classic): peak 38x57, stock box 126x57
+card size at 412x430 (compact): peak 38x57, stock box 126x57
+card size at 360x450 (classic): peak 32x48, stock box 98x48
+card size at 360x450 (compact): peak 32x48, stock box 98x48
+card size at 412x400 (classic): peak 38x57, stock box 126x57
+card size at 412x400 (compact): peak 38x57, stock box 126x57
+card size at 360x356 (classic): peak 32x48, stock box 98x48
+card size at 360x356 (compact): peak 32x48, stock box 98x48
+  174 passed (4.4m)
+
+## npm run levels:check
+exit 0
+scanned deals 500001 to 508445: 8206 winnable, 239 not winnable, 0 undecided (step limit 1000000 reached)
+easy deals kept: 3120 (36.9 per cent), first 500001, last 508445
+level boards: scanned deals 600001 to 602885: 2791 winnable, 94 not winnable, 0 undecided
+level boards kept: 1040 (36.0 per cent), first 600002, last 602885; 114.6 s
+public/js/level-deals.js is up to date
+
+## npm run deals:check
+exit 0
+scanned deals 1 to 13479: 13106 winnable, 373 not winnable, 0 undecided (step limit 1000000 reached)
+most steps: 725967 (to find a win 546642, to prove a loss 725967)
+easy deals kept: 5000 (37.1 per cent of the deals scanned), last 13479; 120.1 s
+public/data/deals.json is up to date

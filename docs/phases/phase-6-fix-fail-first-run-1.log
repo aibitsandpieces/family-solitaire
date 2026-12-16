@@ -1,0 +1,58 @@
+Phase 6 fix round fail-first run, 2026-12-16T03:02:00.104Z, 11 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## Fix 1 the levels reaching 60,000 bounded by the backs again
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Fix 1 (after the Phase 6 fresh review): the levels reaching 60,000 are counted across weeks, so they may be more than the backs; the store stays valid
+     - Fix 1 (after the Phase 6 fresh review): 400 seeded players over 8 weeks each never make a store that checkLevels refuses
+   FAILED as expected: node --test --test-timeout=300000 test/unit/compat-6.test.mjs (exit 1)
+     - Fix 1 (after the Phase 6 fresh review): every store Version 5's own code makes over many weeks is carried over by Version 6
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 1" (exit 1)
+     - Fix 1 (after the Phase 6 fresh review): a level reaching 60,000 in a second week keeps the store; after a reload every tick, back, level and reward is still there
+## Fix 1 the levels reaching 60,000 bounded by the levels finished
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Fix 1 (after the Phase 6 fresh review): the levels reaching 60,000 are counted across weeks, so they may be more than the backs; the store stays valid
+     - Fix 1 (after the Phase 6 fresh review): 400 seeded players over 8 weeks each never make a store that checkLevels refuses
+## Fix 2 Version 5's level game read whenever Version 6's is missing
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Fix 2 (after the Phase 6 fresh review): Version 5's level game is carried over only while Version 6 has no levels' store, and only unfinished and of this week
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 2" (exit 1)
+     - Fix 2 (after the Phase 6 fresh review): a finished Version 5 level game is never counted again, after 20 Version 6 level games and with Version 6's level game key missing
+## Fix 2 a finished Version 5 level game carried over
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Fix 2 (after the Phase 6 fresh review): Version 5's level game is carried over only while Version 6 has no levels' store, and only unfinished and of this week
+## Fix 2 Version 5's level game of a closed week carried over
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Fix 2 (after the Phase 6 fresh review): Version 5's level game is carried over only while Version 6 has no levels' store, and only unfinished and of this week
+## Fix 3 the peak line follows the player to the next game
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 3" (exit 1)
+     - Fix 3 (after the Phase 6 fresh review): the peak line never shows on the next game: New game, Next board, the level board and going back within the 1.5 s
+## Fix 4 the finished board's level total from this game's score
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 4" (exit 1)
+     - Fix 4 (after the Phase 6 fresh review): a board played again with a lower score: the finished line and the header say the level total of the best scores, as Statistics does
+## Fix 5 a level board started in a closed week
+   files: public/js/app.js
+   NOT CAUGHT: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 5" (exit 0)
+## Fix 5 a closed week's level board win finishes the level
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "won after Sunday midnight" (exit 1)
+     - Fix 5 (after the Phase 6 fresh review): a level board won after Sunday midnight plays to its end, counts its score and XP, and finishes nothing
+## Fix 6 a tap on a closed week's board does nothing until the 60 s check
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "left open over Sunday midnight" (exit 1)
+     - Fix 5, Fix 6 (after the Phase 6 fresh review): a Levels screen left open over Sunday midnight: a tap on the level board starts nothing and shows the new week at once, the level board locked
+## Fix 6 the new week's store kept before the board is looked at
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "left open over Sunday midnight" (exit 1)
+     - Fix 5, Fix 6 (after the Phase 6 fresh review): a Levels screen left open over Sunday midnight: a tap on the level board starts nothing and shows the new week at once, the level board locked
+
+SOME MUTATIONS WERE NOT CAUGHT.
+exit 1

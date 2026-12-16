@@ -1,0 +1,203 @@
+Phase 6 test output, 2026-12-16T02:31:39Z, commit da6902a
+
+## npm run test:unit
+# Subtest: C8 headers: vercel.json serves /sw.js with no caching and keeps the vendored files immutable
+# Subtest: C8 headers: the local server's rules (read from vercel.json) give the same answer for every kind of file
+# Subtest: C8 headers: real responses from the local server
+# Subtest: C8 serve: startServer({ dir }) serves another folder, switchable per request, and still nothing outside it
+# Subtest: C8 headers: the Content Security Policy allows scripts, workers, styles, fonts and images from this site only, with no inline code, no wasm and no framing; nosniff, no referrer
+# Subtest: C7 manifest: name "Solitaire" (Phase 4, agreed wording change), start address, standalone display, portrait, the look's colours
+# Subtest: C7 manifest: icons of 192 and 512 px for any use and for masking, each a PNG that exists at that size
+# Subtest: C7 manifest: the pages link it and the tab icon; the bar colour matches
+# Subtest: C8 manifest words: they are the templates file's APP words and the page's title, in the house style
+# Subtest: C5 icons: drawn from the committed SVGs (made-from.json matches them), shapes of our own, referring only to their own gradient and filter
+# Subtest: C5 icons: our cards on the felt; the maskable icon is full-bleed and keeps the cards inside the central safe zone
+# Subtest: C7 service worker: the committed sw.js is up to date with public/ (run npm run sw after changing any file)
+# Subtest: C7 service worker: the list is every file under public/ except sw.js itself, each with its SHA-256
+# Subtest: C7 service worker: every file the pages refer to (HTML, the manifest's icons, JS imports, the solver's Worker, fetched data, CSS) is in the list
+# Subtest: C7 service worker: the version changes whenever any kept file changes, and when the worker's own code changes; not otherwise
+# Subtest: C7 worker rules: install keeps every file after checking its hash; vendored files may come from the browser's own copy, the rest are asked of the server; no skipWaiting
+# Subtest: C7 worker rules: a file that does not match is asked for once more straight from the server; if it still does not match the install fails
+# Subtest: C7 worker rules: activate removes only this game's caches of other versions, then looks after the open pages
+# Subtest: C7 worker rules: a new version takes over only on the game's "use-now" message
+# Subtest: C7 worker rules: listed same-site files come from the cache (the page for the start address too); anything else is left to the network
+# Subtest: C7 worker rules: a listed file missing from the cache is fetched from the network
+# Subtest: C7 service worker: the generated block holds only the version and the list
+# Subtest: C7 worker rules: an install whose cache was deleted while it was being filled (an older version taking over) fails, so it is tried again
+# Subtest: C7 worker rules: a listed file missing from the cache is fetched, checked and kept again; one that does not match is used but not kept
+# Subtest: C7 worker rules: a redirected answer is never kept, even with the right content
+# Subtest: C7 service worker: hidden files are never listed, and public/ holds none
+# Subtest: C7 updates: registers the worker at the root with the HTTP cache bypassed; a refused registration is silent
+# Subtest: C7 updates: a new version is reported once it has installed, only when an old one is in charge (not on the first install)
+# Subtest: C7 updates: "Use it now" tells the waiting version to take over, marks the next start for the start screen, and reloads only when the new version is in charge
+# Subtest: C7 updates: when the new version takes over late, after the player started a game or opened something, the page is not loaded again and no mark is left
+# Subtest: C7 updates: a version asked to take over but replaced by a newer one before it did is forgotten, and the newer one is offered
+# Subtest: C7 updates: a change of version this page did not ask for (another tab) never reloads it
+# Subtest: C7 updates: at the start of the app a waiting version is used at once only if the game allows it, and then opens on the start screen (fresh review 13)
+# Subtest: C7 updates: nothing is registered or switched until the page's first requests are done (Chrome can hold a new version back while the old one still serves files)
+# Subtest: C7 updates: coming back into view checks for a new version at most once an hour
+# Subtest: C7 updates: the browser is asked to keep the files and saved data only in the installed app
+# Subtest: C7 updates: the start-screen mark is read once and removed
+# Subtest: C7 updates: the page side and the worker never touch localStorage
+# Subtest: C7 updates: the new code holds no words of its own; the offer's words come from the templates file and are set with textContent
+# Subtest: C8 workflows: every action is pinned to a full commit SHA with its version in a comment
+# Subtest: C2 workflows: CI runs the unit and browser tests, the full deal list check, and gitleaks (pinned, checksum checked)
+# Subtest: C5 stores (Phase 5): Versions 1 to 4's storage code read everything Version 5 saves during a level game and delete or change nothing
+# Subtest: C5 stores (Phase 5): Versions 1 to 4's storage code read everything Version 5 saves after a level game and delete or change nothing
+# Subtest: Q2 stores (Phase 6): Versions 1 to 5's storage code read everything Version 6 saves during a level game and delete or change nothing
+# Subtest: Q2 stores (Phase 6): Versions 1 to 5's storage code read everything Version 6 saves after a level game and delete or change nothing
+# Subtest: Q2 stores (Phase 6): Version 6 carries Version 5's progress and level game over by reading them; Version 5's keys are never written or removed
+# Subtest: Q2 stores (Phase 6): a Version 5 level game must be on boards 1 to 3 (Version 5 had no level board), and a corrupt Version 5 store is ignored, never removed
+# Subtest: C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves during a game and deletes or changes nothing
+# Subtest: C7 stores (fix round 5): Version 1's storage code reads everything Version 2 saves after a finished game and deletes or changes nothing
+# Subtest: C7 stores (Phase 3): Version 2's storage code reads everything Version 3 saves during a game and deletes or changes nothing
+# Subtest: C7 stores (Phase 3): Version 2's storage code reads everything Version 3 saves after a finished game and deletes or changes nothing
+# Subtest: C7 stores (Phase 4): Version 3's storage code reads everything Version 4 saves during a game, the look key included, and deletes or changes nothing
+# Subtest: C7 stores (Phase 4): Version 3's storage code reads everything Version 4 saves after a finished game, the look key included, and deletes or changes nothing
+# Subtest: C1 courts (Phase 4): the vendored court files are exactly the ones the script made (SHA-256), and nothing else is in their folders
+# Subtest: C1 courts (Phase 4): each deck has the twelve courts (no ace, so never the Traditional Ace of Spades), with its licence and its source and commit
+# Subtest: C1 courts (Phase 4): the owner's rule: the script reads only listed files of the two pinned repositories, never a revk folder or a Kennard repository
+# Subtest: C1 courts (Phase 4): the pictures are plain drawings: no script, style, text, data: URL, link out or fetched resource; their shape is the card's picture place
+# Subtest: C1 courts (Phase 4): the game asks for the right file for each of the twelve courts in each deck
+# Subtest: C1 courts (Phase 4): the bytes added are kept sensible (Modern under 200 KB, Traditional under 1.5 MB)
+# Subtest: C2 deals: the same number always gives the same 52 cards (fixed snapshots of deals 1 and 1,000,000)
+# Subtest: C2 deals: deal numbers are whole numbers from 1 to 1,000,000; anything else is refused
+# Subtest: C2 solver: the fixture deals get exactly the same answer, line and step count on every run
+# Subtest: C2 solver: the unwinnable fixture deals are proved lost, and an independent search over the rules agrees, state for state
+# Subtest: C2 solver: with too small a limit it says "unknown", never won or lost
+# Subtest: C2 easy rule: proved winnable and the seeded player wins at least 100 of 200 games
+# Subtest: C2 deal list: public/data/deals.json is the committed format: 5,000 easy deal numbers, ascending, with its rule
+# Subtest: C2 deal list: a sample of 100 listed deals (every 50th) is solved again: each is won, its line replays to a win through the rules, and it passes the easy rule
+# Subtest: C8 fonts: the vendored font files match the pinned Fontsource packages exactly, with their OFL licence
+# Subtest: C8 fonts: the stylesheet loads only the vendored woff2 files, never another site
+# Subtest: C8 licences: the Licences page lists both fonts with their licence, and this game's own licence and source
+# Subtest: C3 hints: from every position the answer is a move after which a win is proved, or a proved loss; the brute-force search agrees
+# Subtest: C4 contrast (Phase 2): the felt's lightest point is the felt the gradient starts from
+# Subtest: C4 contrast (Phase 2): every white or pale word and mark is at least 4.5:1 against what is under it
+# Subtest: C6 guide (Phase 2): the owner's guide screenshot is not in the repo, under any name
+# Subtest: C6 guide (Phase 2): the only pictures are our icons (made from our own SVGs) and our own screenshots
+# Subtest: C4 contrast (fix round 8): the keyboard's focus on a card or a pile is white with a dark edge each side, as the hint's ring
+# Subtest: C1 shape (fix round 16): the felt's height leaves out the room a phone drawn edge to edge keeps at the bottom
+# Subtest: C8 names: no shipped file uses Microsoft's names or its solitaire feature names
+# Subtest: C8 names: nor do the icons' sources or the README
+# Subtest: C8 names: the banned list catches each name
+# Subtest: C3 words (Phase 3): words.js, the page and the Licences page never say winnable or solvable
+# Subtest: C4 animations (Phase 3): every timing lives in MOTION, with the agreed values; no other code or style sets one
+# Subtest: C2 look (Phase 4): family-solitaire:look version 1 { version, layout, deck }; the defaults are Classic and Modern
+# Subtest: C2 look (Phase 4): checked field by field: anything not exactly right gives the defaults and is removed; missing gives the defaults and writes nothing
+# Subtest: C2 words (Phase 4): the Settings screen's words and the Statistics rows that took the info line's numbers
+# Subtest: C3 layout (Phase 4): Classic keeps Version 3's room under the band (142, 126 and 90 px) for its card sizes and place, though the panel is shorter (121, 105, 90)
+# Subtest: C3 layout (Phase 4): Compact puts the box's middle at 62 per cent of the screen's height, 12 px under the peaks, held above the real panel; never sideways
+# Subtest: C6 guide (Phase 4): the owner's two layout screenshots are not in the repo, under any name
+# Subtest: C10 name (Phase 4): the manifest's name and short name are "Solitaire", the same as the templates' and the page's title; the id, start address and scope are Version 3's
+# Subtest: C1 week (Phase 5): week 0 starts at Monday 14 December 2026 00:00 UK time; the edges are UK midnight between Sunday and Monday
+# Subtest: C1 week (Phase 5): the weeks holding both clock changes keep their edges (spring: 167 hours long; autumn: 169)
+# Subtest: C1 week (Phase 5): the same moment gives the same week whatever the device's time zone; days left count UK days
+# Subtest: C1 boards (Phase 5): the list is the first 3,120 easy deals from 500,001 upwards, ascending, regenerated in CI; no board is a free play deal
+# Subtest: C1 boards (Phase 5): each week has 12 boards, none repeated; the same week always gives the same boards (the rule's own numbers)
+# Subtest: C1 boards (Phase 5): every board of a sample of 20 weeks is proved winnable and easy, and its winning line replays through the rules
+# Subtest: C2 levels (Phase 5): level 1 is open at the start of the week; each next level opens once all three boards of the one before are won
+# Subtest: C2 levels (Phase 5): a board can be won again (nothing changes); a loss costs nothing; another week's board ticks nothing
+# Subtest: C2 levels (Phase 5): at the week's end the ticks close and the rewards stay
+# Subtest: C4 unlocks (Phase 5): finishing level n unlocks back n of every theme; a week with all four unlocks the next table, in order; the XP rewards
+# Subtest: C4 unlocks (Phase 5): each reward is given once: a second client (or a reload) finishing the same level adds nothing; the newer copy wins
+# Subtest: C5 stores (Phase 5): family-solitaire:levels is checked field by field
+# Subtest: C5 stores (Phase 5): a level game record is checked field by field and replayed; its deal must be its board's
+# Subtest: C5 stores (Phase 5): the style store is read tolerantly: unknown values show the default and are kept; a choice changes only its own field
+# Subtest: Addendum 1 scoring (Phase 5): the k-th card of a streak scores 100 + 200 x (k - 1); a turn ends the streak; peaks 500, 1,000, 5,000 in the order cleared; 84,900 at most
+# Subtest: Addendum 1 scoring (Phase 5): undo takes back exactly the points of the moves it takes back; the longest streak follows the moves
+# Subtest: Addendum 1 stores (Phase 5): family-solitaire:score only gains XP (Version 4's check still passes); the new scale has its own checked store with the longest run and the bands
+# Subtest: Addendum 1 milestones (Phase 5): a level's total is the sum of its boards' best winning scores this week; the best total and the levels reaching 60,000 (once a level a week)
+# Subtest: C8 backs (Phase 5): the 16 approved backs, byte for byte, each named for its theme and level; nothing in them can run or fetch
+# Subtest: C8 tables (Phase 5): every table's three colours are the approved ones (Teal's middle darkened for contrast), the same in app.css and levels.js
+# Subtest: C8 tables (Phase 5): every word colour and mark is at least 4.5:1 on every table, the quieter words included, by look.test's method
+# Subtest: C9 words (Phase 5): the new words, exactly as agreed; no countdown, no challenge, event, badge or quest
+# Subtest: Q1 boards (Phase 6): the level boards are the first 1,040 easy deals from 600,001, ascending, apart from boards 1 to 3 and from free play; week w's level board for level l is LEVEL_BOARD_DEALS[4 w + l - 1]
+# Subtest: Q5 progress (Phase 6): three boards open the level board and unlock the back at once; the level board finishes the level and pays the reward once; the next level then opens
+# Subtest: Owner's correction (Phase 6): the level total and the running total are boards 1 to 3 only; the level board's score never counts in them, the best total or the levels reaching 60,000
+# Subtest: Q2 stores (Phase 6): the levels' store has 16 ticks and scores and the week each back was first unlocked; a store that breaks the four-board rules is thrown away
+# Subtest: Q2, Q4, Q30 carry-over (Phase 6): Version 5's twelve ticks map board for board; a level Version 5 finished gets its level board ticked with no score; anything else of Version 5's carries as it was
+# Subtest: Q2, Q3 keys (Phase 6): the new keys, Version 5's two named apart; a level game may be on its level board, with the level board's own deal
+# Subtest: Q9, Q11, Q13, Q16, Q17 words (Phase 6): the new words, literal and plain
+# Subtest: C9 version: the release number is a whole number of 1 or more and the date is a real date; this is Version 6 (Phase 6)
+# Subtest: C9 version: the line reads "Version 1, 14 December 2026" from the templates' words, for any date
+# Subtest: C9 version: one source; the number is written nowhere else in the shipped code
+# Subtest: C7 update: a waiting version answers with the release number its own files say
+# Subtest: C7 worker: a checked file that cannot be kept (no room) is still served, offline afterwards too while it stays open
+# Subtest: C7 update: with its number known, a waiting version is offered as "Version {n} is ready."; until it answers it is not offered
+# Subtest: C7 update: no answer, a number that is not whole, or one not above this version's: the plain "A new version is ready."
+# Subtest: C7 update: the question to the worker gives up after 2 seconds, so the offer comes anyway
+# Subtest: C7 updates: after a start switch, the page still registers and keeps watching, so a switch Chrome holds back is not the end
+# Subtest: C1 shape: the cover table, worked out again from where each slot is drawn, is exactly COVERED_BY
+# Subtest: C2 solver: a limit above half the size of its set of states (or not a whole number) is refused
+# Subtest: C4 saving: new games are saved as version 2 with fromList; version 1 and version 2 saves both load as they were saved
+# Subtest: C8 licences: the project's own licence is shipped with the game (readable offline) and the Licences page links to it
+# Subtest: C1 rules: at the start only the bottom row (slots 18 to 27) is face up
+# Subtest: C1 rules: the shape: each card above the bottom row is covered by the two cards that overlap it
+# Subtest: C1 rules: a face-up card one rank higher or lower than the open card can be played; others cannot
+# Subtest: C1 rules: the king and the ace go round: K on A and A on K are allowed, Q on A and 2 on K are not
+# Subtest: C1 rules: a face-down card cannot be played even when its rank fits; it turns face up when both covering cards are gone
+# Subtest: C1 rules: tapping the stock turns its next card onto the waste; nothing to turn once it is empty
+# Subtest: C1 rules: "No more moves": the stock is empty and nothing can be played; no move is accepted after
+# Subtest: C1 rules: won when all 28 peak cards are cleared, on a real deal's winning line
+# Subtest: C1 rules: undo takes back exactly the last move, a play or a turn
+# Subtest: C1 rules: a game built from a list of moves refuses an illegal one; moves are slot numbers or "s"
+# Subtest: C2 score: the rule's numbers
+# Subtest: C2 score: a scripted game gives exactly the expected score after every move (runs, a turn ending the run, peak tops, the win)
+# Subtest: C2 score: undo takes back exactly the points of the move it takes back
+# Subtest: C2 score: saves of versions 1 and 2 load as they were and their score comes from their moves; new games stay version 2, with no score saved (fix round 5)
+# Subtest: C5 statistics: scripted games give the right numbers
+# Subtest: C5 statistics: the same game is never counted twice; a game with no moves or still going is not counted
+# Subtest: C5 statistics: fewest moves keeps the smallest win; win percentage is a whole number
+# Subtest: C5 statistics: the store is checked field by field; impossible numbers are refused
+# Subtest: C3 XP (Phase 2): each finished game's score is added once to the score store, with the best and the average score; the store is checked field by field
+# Subtest: C3 XP (re-check R2): a game finished in two clients adds its score to the XP once
+# Subtest: C4 saving: the committed version 1 save loads exactly, with its undo and hint counts (every later version must keep this)
+# Subtest: C4 saving: save and load give back exactly the same game
+# Subtest: C4 saving: anything corrupt or unknown is thrown away and the game starts fresh
+# Subtest: C4 saving: a finished game is kept with its result; the result must match the moves
+# Subtest: C4 saving: settings: winnable deals only is on by default; a bad value is thrown away
+# Subtest: C4 saving: a full or blocked storage never stops the game
+# Subtest: C4 saving: game ids are 8 lower-case hex characters
+# Subtest: C8 words: the house style: no em or en dashes, UK spelling, short plain sentences, no banned names, no timers or streaks
+# Subtest: C8 words: the exact sentences agreed at the clarify gate
+# Subtest: C8 words: no other shipped code holds words of its own
+# Subtest: C8 words: the page holds no visible words; everything is set from words.js (its title matches)
+# Subtest: C8 words: text is set with textContent, never as HTML
+# tests 163
+# suites 0
+# pass 163
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19992.941025
+
+## npx playwright test (every project)
+
+[166/167] [offline app] › test/browser/z-offline-v4.spec.mjs:58:1 › C10 update (Phase 5): from Version 4 to Version 5 through "Use it now"; everything saved kept byte for byte; each new key only once it is used; then a level board is played and won offline
+[offline app] › test/browser/z-offline-v4.spec.mjs:58:1 › C10 update (Phase 5): from Version 4 to Version 5 through "Use it now"; everything saved kept byte for byte; each new key only once it is used; then a level board is played and won offline
+
+[167/167] [offline app] › test/browser/z-offline-v5.spec.mjs:60:1 › Q24 update (Phase 6): from Version 5 to Version 6 through "Use it now"; everything saved kept byte for byte, this week's Version 5 progress shown; the new keys only once used; then the level finished offline with its level board
+[offline app] › test/browser/z-offline-v5.spec.mjs:60:1 › Q24 update (Phase 6): from Version 5 to Version 6 through "Use it now"; everything saved kept byte for byte, this week's Version 5 progress shown; the new keys only once used; then the level finished offline with its level board
+
+  167 passed (4.0m)
+
+## npm run levels:check
+
+scanned deals 500001 to 508445: 8206 winnable, 239 not winnable, 0 undecided (step limit 1000000 reached)
+easy deals kept: 3120 (36.9 per cent), first 500001, last 508445
+level boards: scanned deals 600001 to 602885: 2791 winnable, 94 not winnable, 0 undecided
+level boards kept: 1040 (36.0 per cent), first 600002, last 602885; 110.1 s
+public/js/level-deals.js is up to date
+exit 0
+
+## npm run deals:check
+> node scripts/find-deals.mjs --check
+
+scanned deals 1 to 13479: 13106 winnable, 373 not winnable, 0 undecided (step limit 1000000 reached)
+most steps: 725967 (to find a win 546642, to prove a loss 725967)
+easy deals kept: 5000 (37.1 per cent of the deals scanned), last 13479; 143.9 s
+public/data/deals.json is up to date
+exit 0
+done

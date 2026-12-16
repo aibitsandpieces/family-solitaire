@@ -1,0 +1,168 @@
+Phase 6 fail-first run, 2026-12-16T02:17:50.945Z, 31 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## Owner: the level total counts the level board
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Q5 progress (Phase 6): three boards open the level board and unlock the back at once; the level board finishes the level and pays the reward once; the next level then opens
+     - Owner's correction (Phase 6): the level total and the running total are boards 1 to 3 only; the level board's score never counts in them, the best total or the levels reaching 60,000
+     - Q2 stores (Phase 6): the levels' store has 16 ticks and scores and the week each back was first unlocked; a store that breaks the four-board rules is thrown away
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Owner's correction" (exit 1)
+     - Owner's correction (Phase 6): the header carries the level total across boards 1 to 3; the level board shows only its own score; the level total on every screen never includes the level board
+## Owner: the running total counts the level board
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Owner's correction (Phase 6): the level total and the running total are boards 1 to 3 only; the level board's score never counts in them, the best total or the levels reaching 60,000
+   NOT CAUGHT: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Owner's correction" (exit 0)
+## Owner: the level board's header carries the level total
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Owner's correction" (exit 1)
+     - Owner's correction (Phase 6): the header carries the level total across boards 1 to 3; the level board shows only its own score; the level total on every screen never includes the level board
+## Q11 boards 1 to 3 show Score, not Level over Board
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Owner's correction" (exit 1)
+     - Owner's correction (Phase 6): the header carries the level total across boards 1 to 3; the level board shows only its own score; the level total on every screen never includes the level board
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q11 fit" (exit 1)
+     - Q11 fit (Phase 6): the level game's header, Level over Board, fits beside 9,999,999 XP at 320, 360, 390 and 412 wide, never below 13 px
+## Q1 every level of a week gets the same level board
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Q1 boards (Phase 6): the level boards are the first 1,040 easy deals from 600,001, ascending, apart from boards 1 to 3 and from free play; week w's level board for level l is LEVEL_BOARD_DEALS[4 w + l - 1]
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-5.test.mjs (exit 1)
+     - C1 boards (Phase 5): each week has 12 boards, none repeated; the same week always gives the same boards (the rule's own numbers)
+## Q8 the level board open before its three boards
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Q5 progress (Phase 6): three boards open the level board and unlock the back at once; the level board finishes the level and pays the reward once; the next level then opens
+     - Q2 stores (Phase 6): the levels' store has 16 ticks and scores and the week each back was first unlocked; a store that breaks the four-board rules is thrown away
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q8 levels" (exit 1)
+     - Q8 levels (Phase 6): each level shows its three boards and then its level board, named, with its back as the picture, locked until the three are won
+## Q8 the level board's button too narrow
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q8 fit" (exit 1)
+     - Q8 fit (Phase 6): the Levels screen's rows with their level boards, the note and Card backs fit at every agreed size, every target at least 44 by 44, nothing cut
+## Q2 Version 5's progress not carried over
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/compat-6.test.mjs (exit 1)
+     - Q2 stores (Phase 6): Version 6 carries Version 5's progress and level game over by reading them; Version 5's keys are never written or removed
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "carry-over" (exit 1)
+     - Q2, Q3, Q4, Q30 carry-over (Phase 6): Version 5's progress and level game this week go on; a level Version 5 finished shows as Finished; Version 5's keys are never written
+   FAILED as expected: npx playwright test test/browser/z-offline-v5.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=400000 (exit 1)
+     - Q24 update (Phase 6): from Version 5 to Version 6 through "Use it now"; everything saved kept byte for byte, this week's Version 5 progress shown; the new keys only once used; then the level finished offline with its level board
+## Q2 the progress kept in Version 5's key
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/compat-6.test.mjs (exit 1)
+     - Q2 stores (Phase 6): Versions 1 to 5's storage code read everything Version 6 saves during a level game and delete or change nothing
+     - Q2 stores (Phase 6): Versions 1 to 5's storage code read everything Version 6 saves after a level game and delete or change nothing
+     - Q2 stores (Phase 6): Version 6 carries Version 5's progress and level game over by reading them; Version 5's keys are never written or removed
+     - Q2 stores (Phase 6): a Version 5 level game must be on boards 1 to 3 (Version 5 had no level board), and a corrupt Version 5 store is ignored, never removed
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Q2, Q3 keys (Phase 6): the new keys, Version 5's two named apart; a level game may be on its level board, with the level board's own deal
+## Q3 Version 5's level game not carried over
+   files: public/js/storage.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/compat-6.test.mjs (exit 1)
+     - Q2 stores (Phase 6): Version 6 carries Version 5's progress and level game over by reading them; Version 5's keys are never written or removed
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "carry-over" (exit 1)
+     - Q2, Q3, Q4, Q30 carry-over (Phase 6): Version 5's progress and level game this week go on; a level Version 5 finished shows as Finished; Version 5's keys are never written
+   FAILED as expected: npx playwright test test/browser/z-offline-v5.spec.mjs --project "offline app" --no-deps --reporter=line --global-timeout=400000 (exit 1)
+     - Q24 update (Phase 6): from Version 5 to Version 6 through "Use it now"; everything saved kept byte for byte, this week's Version 5 progress shown; the new keys only once used; then the level finished offline with its level board
+## Q4, Q30 a level Version 5 finished not finished
+   files: public/js/levels.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-6.test.mjs (exit 1)
+     - Q2, Q4, Q30 carry-over (Phase 6): Version 5's twelve ticks map board for board; a level Version 5 finished gets its level board ticked with no score; anything else of Version 5's carries as it was
+   FAILED as expected: node --test --test-timeout=300000 test/unit/compat-6.test.mjs (exit 1)
+     - Q2 stores (Phase 6): Version 6 carries Version 5's progress and level game over by reading them; Version 5's keys are never written or removed
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "carry-over" (exit 1)
+     - Q2, Q3, Q4, Q30 carry-over (Phase 6): Version 5's progress and level game this week go on; a level Version 5 finished shows as Finished; Version 5's keys are never written
+## Q6 the level board keeps the blue back
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q5, Q6, Q9" (exit 1)
+     - Q5, Q6, Q9 level board (Phase 6): the third win unlocks the back and offers the level board; it is played with the level's back, for that board only, unless a picture back was chosen; the saved choice never changes
+## Q6 the level's back replaces a picture back the player chose
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q5, Q6, Q9" (exit 1)
+     - Q5, Q6, Q9 level board (Phase 6): the third win unlocks the back and offers the level board; it is played with the level's back, for that board only, unless a picture back was chosen; the saved choice never changes
+## Q13 no peak line
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q13, Q15 peaks" (exit 1)
+     - Q13, Q15 peaks (Phase 6): in free play the bonus is in the header's score at the tap that clears a peak, and the message line says so for 1.5 s, fading over its last 500 ms
+     - Q13, Q15 peaks (Phase 6): in a level game the bonus is in both header numbers at the tap; the line is replaced at once by a later move, a hint or a question
+## Q13 the peak line does not fade
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "in free play the bonus" (exit 1)
+     - Q13, Q15 peaks (Phase 6): in free play the bonus is in the header's score at the tap that clears a peak, and the message line says so for 1.5 s, fading over its last 500 ms
+## Q13 the peak line fades with reduced motion
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "without fading" (exit 1)
+     - Q13 peaks (Phase 6): with reduced motion the line appears and goes without fading
+## Q13 a hint or a question does not replace the peak line
+   files: public/js/app.js
+   NOT CAUGHT: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "a later move, a hint or a question" (exit 0)
+## Q16 Use this card back does nothing
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q16 one tap" (exit 1)
+     - Q16 one tap (Phase 6): the level-complete screen's Use this card back and Use this table apply and save the choice in one tap
+## Q16 Use this table does nothing
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q16 one tap" (exit 1)
+     - Q16 one tap (Phase 6): the level-complete screen's Use this card back and Use this table apply and save the choice in one tap
+## Q17 Card backs opens Settings at the top
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q17 one tap" (exit 1)
+     - Q17 one tap (Phase 6): Card backs on the Levels screen opens Settings at the card backs; its back arrow returns to the Levels screen
+## Q17 Settings' back arrow from Levels goes to the start screen
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q17 one tap" (exit 1)
+     - Q17 one tap (Phase 6): Card backs on the Levels screen opens Settings at the card backs; its back arrow returns to the Levels screen
+## Q18 a locked-looking back cannot be chosen
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q18 one tap" (exit 1)
+     - Q18 one tap (Phase 6): in Settings every unlocked back, every unlocked table and both decks are chosen with one tap each
+## Q11 the header's numbers at 12 px under 340 wide
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q11 fit" (exit 1)
+     - Q11 fit (Phase 6): the level game's header, Level over Board, fits beside 9,999,999 XP at 320, 360, 390 and 412 wide, never below 13 px
+## Q11 the header's numbers too large to fit beside the XP
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q11 fit" (exit 1)
+     - Q11 fit (Phase 6): the level game's header, Level over Board, fits beside 9,999,999 XP at 320, 360, 390 and 412 wide, never below 13 px
+## Q20 a flat squash in place of the 3D turn
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q20, Q22 motion" (exit 1)
+     - Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turning together with their backs hidden, lifted and shadowed; moving copies are promoted; the court pictures are fetched and decoded before they are needed
+## Q20 the hidden face shows through
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q20, Q22 motion" (exit 1)
+     - Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turning together with their backs hidden, lifted and shadowed; moving copies are promoted; the court pictures are fetched and decoded before they are needed
+   NOT CAUGHT: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "stepped 8 ms" (exit 0)
+## Q20 no lift
+   files: public/js/motion.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-3.test.mjs (exit 1)
+     - C4 animations (Phase 3): every timing lives in MOTION, with the agreed values; no other code or style sets one
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q20, Q22 motion" (exit 1)
+     - Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turning together with their backs hidden, lifted and shadowed; moving copies are promoted; the court pictures are fetched and decoded before they are needed
+## Q22 the moving copies not promoted
+   files: public/css/app.css
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q20, Q22 motion" (exit 1)
+     - Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turning together with their backs hidden, lifted and shadowed; moving copies are promoted; the court pictures are fetched and decoded before they are needed
+## Q22 the court pictures not fetched ahead
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q20, Q22 motion" (exit 1)
+     - Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turning together with their backs hidden, lifted and shadowed; moving copies are promoted; the court pictures are fetched and decoded before they are needed
+## Q21 Version 5's play timing
+   files: public/js/motion.js
+   FAILED as expected: node --test --test-timeout=300000 test/unit/phase-3.test.mjs (exit 1)
+     - C4 animations (Phase 3): every timing lives in MOTION, with the agreed values; no other code or style sets one
+   FAILED as expected: npx playwright test test/browser/game.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "glides to the waste" (exit 1)
+     - C1 game: a played card glides to the waste in about 300 ms (Phase 6; 250 ms in Phase 3); with reduced motion it does not move at all
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q20, Q22 motion" (exit 1)
+     - Q20, Q22 motion (Phase 6): a freed card turns over in 3D, its faces turning together with their backs hidden, lifted and shadowed; moving copies are promoted; the court pictures are fetched and decoded before they are needed
+## Q21 the turn in halves, as Version 5
+   files: public/js/motion.js
+   FAILED as expected: npx playwright test test/browser/phase-3.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "freed cards turn over" (exit 1)
+     - C4 animations (Phase 3, Phase 6 timings): a play glides MOTION.play while the waste keeps its old card; freed cards turn over in 3D in MOTION.reveal, the second MOTION.revealGap later; only transform and opacity move
+   NOT CAUGHT: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Q20, Q22 motion" (exit 0)
+
+SOME MUTATIONS WERE NOT CAUGHT.
+exit 1
