@@ -745,8 +745,9 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     version 1, board 1 to 4. Version 5's `family-solitaire:levels` and `family-solitaire:level-game` are only
     ever read, never written or removed: while the new key is missing, Version 6 builds its progress in
     memory from Version 5's (`fromVersion5`: the ticks and scores board for board, the rewards, games,
-    counted ids, best total and reached as they were) and carries a level game on boards 1 to 3; the new
-    keys are written only when something changes.
+    counted ids, best total and reached as they were) and carries a level game on boards 1 to 3 (since the
+    fresh review: only one still going this week, and only before Version 6 has its own levels' store); the
+    new keys are written only when something changes.
   - Known (Q2, Q30): a Version 5 tab still open after the update writes only Version 5's keys, so once
     Version 6 has written its own key, a board won in that old tab is not seen by Version 6. A level Version 5
     finished this week counts as finished: its level board is ticked with no score (allowed only at a level
@@ -796,6 +797,45 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
     `test/browser/game.spec.mjs` the glide's 300 ms; `test/unit/release.test.mjs` and
     `test/browser/version.spec.mjs` say Version 6; `test/browser/z-offline-v4.spec.mjs` serves Version 5's own
     files (f9665b8) as its new version, with its score, release and version line from that code.
+- 2026-12-16: **After the Phase 6 fresh review** (verdict "do not merge", one blocker; the fix round).
+  - The blocker: `checkLevels` refused a store whose "Levels reaching 60,000" (counted across every week)
+    was above `backs` (the highest level whose back is unlocked, at most 4), so ordinary play (levels 1 and
+    2 at 60,000 one week, level 1 again the next) threw the whole `family-solitaire:levels-2` store away,
+    and rewards could be earned again; `fromVersion5` refused such a Version 5 store too. The rule is gone;
+    `reached > 0` still needs a best total of 60,000 or more. Every other rule of `checkLevels` was checked
+    the same way (can play over many weeks break it?) and kept: no ticks before a week; ticks only where a
+    board was open (a level open, a level board after its three); backs 0 to 4 and at least the levels
+    with three boards won this week; levels at least the levels finished this week and at least 4 x
+    weeks; a finished week means weeks 1 or more; at most 20 unique counted ids; a score for every ticked
+    board (none only at a level board carried from Version 5); reached above 0 only with a best total of
+    60,000 or more; the best total at least every complete level total this week; a back's week only for
+    a back unlocked; the games group as Version 5. Proved by a fuzz in `test/unit/phase-6.test.mjs` (400
+    seeded players over 8 weeks each, the weeks going on, skipped and going back: every store valid after
+    every game and every change of week, a level's reward paid once each time a week is entered) and one
+    in `test/unit/compat-6.test.mjs` (Version 5's own code over 8 weeks: every store it makes is carried
+    over and valid in Version 6).
+  - Version 5's level game is carried over only while Version 6 has no `family-solitaire:levels-2` of its
+    own (so only before anything is counted in Version 6), and only one still going in this week
+    (`loadLevelGame(storage, week)`); a finished one was counted by Version 5 and is never carried, so it can
+    never be counted again once it has left the counted list (it was, after 20 Version 6 level games with
+    Version 6's own level game key removed at a week's end).
+  - The peak line belongs to its game (`peak.of`): it is never shown for another game, it is cleared when
+    a game is opened or started (a deal, a board, the level board, Next board, Try again) and on Back and
+    Levels, and its end draws the screen again only while that game is still on it.
+  - A won board's "Level total: n." and the header's "Level: n" are the level's total as kept (each board's
+    best winning score this week, `levelTotal`), so a replay with a lower score says what Statistics says;
+    while a board is played the header still adds this game's score to the other two boards' best.
+  - The week's end and the level board: a level board won after Sunday midnight counts its score and XP
+    and finishes nothing; the level board's button, Restart on the level board and the switch question for
+    the level board (asked before midnight, answered after) go to the Levels screen and its new-week words
+    (tested). A tap on a board of a Levels screen left open over
+    Sunday midnight draws the screen again at once for the new week with its words (it did nothing until
+    the 60 s check); the week's store is looked at before it is kept, so the closed week's ticks still say
+    that a new week has begun.
+  - `shownLevelTotal` no longer uses a bare 16.
+  - Test edit: `test/unit/compat-6.test.mjs`'s carry-over test gives `loadLevelGame` this week (its new
+    argument). Fail-first: `docs/phases/phase-6-fix-fail-first.mjs`, runs 1 and 2 (run 1 left one mutation,
+    startBoard's week guard, not caught; the test now answers the switch question after midnight).
 - 2026-12-14: **CI.** Unit and browser tests, the full deal list check (and since Phase 5 the levels'
   list check) and gitleaks (8.30.1, binary with
   its SHA-256 checked) on every push and pull request. Actions pinned to commit SHAs with the version in

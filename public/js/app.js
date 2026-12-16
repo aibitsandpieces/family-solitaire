@@ -558,7 +558,7 @@ function statusText() {
   if (dealing && !isLevel()) return { key: "deal-loading", text: "" };
   // (Phase 6) a peak bonus just scored shows first, for MOTION.peak, also on the finished screen (the last
   // card played is often a peak's top), then the result
-  if (peak && row !== "confirm-new-game" && row !== "confirm-restart" && !hint) return { key: "peak", text: fill(GAME.peak, { n: number(peak.n) }) };
+  if (peak && peak.of === current && row !== "confirm-new-game" && row !== "confirm-restart" && !hint) return { key: "peak", text: fill(GAME.peak, { n: number(peak.n) }) };
   if (record.result !== null) {
     const result = resultText(record, game);
     if (isLevel() && record.board !== LEVEL_BOARD && record.result === "won") {
@@ -993,8 +993,15 @@ function openLevels() {
 function playBoard(level, board) {
   motion.finishAll();
   const week = thisWeek();
-  levelStore = forWeek(latestLevels(), week);
-  if (!boardOpen(levelStore.boards, level, board)) return;
+  // (after the Phase 6 fresh review) the week's store is looked at, not kept, until the board is open:
+  // kept, a new week's empty store would hide that a week with ticks has just closed
+  const store = forWeek(latestLevels(), week);
+  if (!boardOpen(store.boards, level, board)) {
+    // a Levels screen left open over Sunday midnight: drawn again at once for the new week, with its words
+    if (screen === "levels") toLevels();
+    return;
+  }
+  levelStore = store;
   const r = levelGame?.record;
   if (r && r.result === null && r.week === week && r.level === level && r.board === board) {
     openLevelGame();
@@ -1014,11 +1021,13 @@ function startBoard(level, board) {
   cancelWaitingDeal();
   // (after the Phase 5 fresh review) only a board of a level open this week; (Phase 6) and a level
   // board only once its three boards are won
-  levelStore = forWeek(latestLevels(), thisWeek());
-  if (!boardOpen(levelStore.boards, level, board)) {
+  // (after the Phase 6 fresh review: looked at before it is kept, as in playBoard)
+  const store = forWeek(latestLevels(), thisWeek());
+  if (!boardOpen(store.boards, level, board)) {
     toLevels();
     return;
   }
+  levelStore = store;
   const record = newLevelRecord(thisWeek(), level, board, newGameId());
   levelGame = { record, game: Game.fromDeal(record.deal) };
   saveLevelGame(storage, record);
@@ -1026,6 +1035,7 @@ function startBoard(level, board) {
 }
 
 function openLevelGame() {
+  clearPeak(); // (after the Phase 6 fresh review)
   pendingBoard = null;
   current = levelGame;
   hint = null;
@@ -1166,12 +1176,14 @@ function renderOffer() {
 }
 
 // (Phase 6) The level total shown in a level game on boards 1 to 3: the other two boards' best winning
-// scores this week plus this board's score as it goes (never the level board's).
+// scores this week plus this board's score as it goes (never the level board's). (After the Phase 6
+// fresh review) once the board is won, the level's total as kept: each board's best winning score, so a
+// replay with a lower score shows the same total as Statistics.
 function shownLevelTotal() {
   const r = current.record;
-  const store = levelStore.week === r.week ? levelStore : forWeek(latestLevels(), r.week);
-  const others = store.week === r.week ? store.scores : Array(16).fill(null);
-  return runningTotal(others, r.level, r.board, scoreOf(current.game));
+  const store = forWeek(levelStore.week === r.week ? levelStore : latestLevels(), r.week);
+  if (r.result === "won") return levelTotal(store.scores, r.level);
+  return runningTotal(store.scores, r.level, r.board, scoreOf(current.game));
 }
 
 // The header: the XP on every screen, the back button off the start screen, the score in a game.
@@ -1379,7 +1391,13 @@ function showPeak(move) {
   clearPeak();
   if (!PEAK_TOPS.includes(move)) return;
   const cleared = PEAK_TOPS.filter((s) => current.game.isCleared(s)).length;
-  peak = { n: SCORE.peaks[cleared - 1], timer: setTimeout(() => { clearPeak(); render(); }, MOTION.peak) };
+  // (after the Phase 6 fresh review) the line belongs to this game: it is never shown for another, and
+  // its end draws the screen again only while this game is still on it
+  const of = current;
+  peak = { n: SCORE.peaks[cleared - 1], of, timer: setTimeout(() => {
+    clearPeak();
+    if (current === of && (screen === "game" || screen === "finished")) render();
+  }, MOTION.peak) };
   if (!reduceMotion() && typeof ui.status.animate === "function") {
     peak.fade = ui.status.animate([{ opacity: 1 }, { opacity: 1, offset: (MOTION.peak - MOTION.peakFade) / MOTION.peak }, { opacity: 0 }], { duration: MOTION.peak });
   }
@@ -1558,6 +1576,7 @@ async function askHint() {
 
 function startDeal(n, fromList) {
   motion.finishAll();
+  clearPeak(); // (after the Phase 6 fresh review)
   freeGame = { record: newGameRecord(n, newGameId(), fromList), game: Game.fromDeal(n) };
   current = freeGame;
   hint = null;
@@ -1637,6 +1656,7 @@ function openSettings(group = null) {
 function goBack() {
   motion.finishAll();
   if (flushCelebration()) return;
+  clearPeak(); // (after the Phase 6 fresh review)
   stopCelebrations();
   cancelWaitingDeal();
   pendingBoard = null;
@@ -1659,6 +1679,7 @@ function goBack() {
 function toLevels() {
   motion.finishAll();
   if (flushCelebration()) return;
+  clearPeak(); // (after the Phase 6 fresh review)
   stopCelebrations();
   markLevelScreen(false);
   current = null;
@@ -1829,7 +1850,7 @@ setWords();
 const dealsReady = loadDeals();
 freeGame = loadGame(storage);
 if (freeGame) countIfFinished(freeGame); // a game that ended just before the page closed is counted now (never twice)
-levelGame = loadLevelGame(storage);
+levelGame = loadLevelGame(storage, thisWeek());
 if (levelGame) {
   if (levelGame.record.result === null && levelGame.record.week !== thisWeek()) {
     // a level game of a closed week, left unfinished: removed quietly, counted nowhere

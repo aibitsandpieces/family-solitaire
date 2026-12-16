@@ -7,10 +7,13 @@ import { readFileSync } from "node:fs";
 import { LEVEL_BOARD_DEALS, LEVEL_BOARD_START, LEVEL_DEALS, LEVEL_WEEKS } from "../../public/js/level-deals.js";
 import { LEVEL_BOARD_COUNT, LEVEL_BOARD_START as SCRIPT_BOARD_START } from "../../scripts/find-level-deals.mjs";
 import {
-  BOARD_COUNT, LEVEL_BOARD, MILESTONES, PER_LEVEL, boardDeal, boardOpen, checkLevels, emptyLevels, fromVersion5, isOpen, levelDone,
-  levelTotal, place, rewardXp, runningTotal, threeDone, tickBoard, weekBoards,
+  BOARD_COUNT, LEVEL_BOARD, MILESTONES, PER_LEVEL, addLevelGame, boardDeal, boardOpen, checkLevels, emptyLevels, forWeek, fromVersion5, isOpen,
+  levelDone, levelTotal, place, rewardXp, runningTotal, threeDone, tickBoard, weekBoards,
 } from "../../public/js/levels.js";
-import { LEVELS_KEY, LEVELS_V5_KEY, LEVEL_GAME_KEY, LEVEL_GAME_V5_KEY, checkLevelRecord, newLevelRecord } from "../../public/js/storage.js";
+import { LEVELS_KEY, LEVELS_V5_KEY, LEVEL_GAME_KEY, LEVEL_GAME_V5_KEY, checkLevelRecord, loadLevelGame, newLevelRecord } from "../../public/js/storage.js";
+import { seededRandom } from "../../public/js/random.js";
+import { TURN } from "../../public/js/rules.js";
+import { dealPosition, solve } from "../../public/js/solver.js";
 import { GAME, HEADER, LEVELS, LEVEL_DONE } from "../../public/js/words.js";
 
 const FREE = JSON.parse(readFileSync(new URL("../../public/data/deals.json", import.meta.url), "utf8")).deals;
@@ -170,4 +173,92 @@ test("Q9, Q11, Q13, Q16, Q17 words (Phase 6): the new words, literal and plain",
   // no 80,000 milestone, no line about four-board totals (the owner's correction)
   const words = readFileSync(new URL("../../public/js/words.js", import.meta.url), "utf8");
   assert.doesNotMatch(words, /80,000|four boards/i);
+});
+
+// ---- After the Phase 6 fresh review ----
+
+test("Fix 1 (after the Phase 6 fresh review): the levels reaching 60,000 are counted across weeks, so they may be more than the backs; the store stays valid", () => {
+  // levels 1 and 2 at 60,000 in week 0, then level 1 at 60,000 again in week 1: reached 3, backs 2
+  let s = emptyLevels(0);
+  for (const [level, board] of [[1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3]]) s = tickBoard(s, 0, level, board, 20_000).store;
+  assert.equal(s.reached, 2);
+  s = forWeek(s, 1);
+  assert.ok(checkLevels(JSON.parse(JSON.stringify(s))));
+  for (const board of [1, 2, 3]) s = tickBoard(s, 1, 1, board, 20_000).store;
+  assert.deepEqual([s.reached, s.backs], [3, 2]);
+  assert.ok(checkLevels(JSON.parse(JSON.stringify(s))), "reached 3 with backs 2 is ordinary play");
+  // a level that reached 60,000 still needs a best total of 60,000 or more
+  assert.equal(checkLevels({ ...s, bestTotal: 59_999 }), null);
+  assert.equal(checkLevels({ ...s, bestTotal: null }), null);
+});
+
+// Every cross-field rule of checkLevels, played for: random boards (only the open ones are played), wins
+// and losses, scores from 0 to 40,000, the weeks going on, skipped and (a clock moved back) going back;
+// the store must stay valid after every game and every change of week, a level's reward is paid once a
+// week (once each time a week is entered: a clock moved back starts a week's ticks again, known since
+// Phase 5), and the level total is always boards 1 to 3.
+test("Fix 1 (after the Phase 6 fresh review): 400 seeded players over 8 weeks each never make a store that checkLevels refuses", () => {
+  let games = 0;
+  let reachedAboveBacks = 0;
+  for (let seed = 1; seed <= 400; seed += 1) {
+    const r = seededRandom(seed);
+    let s = emptyLevels();
+    let id = 0;
+    let week = 0;
+    const paid = new Set();
+    for (let w = 0; w < 8; w += 1) {
+      const step = r();
+      week += step < 0.1 ? -1 : step < 0.2 ? 2 : 1;
+      s = forWeek(s, week);
+      assert.ok(checkLevels(JSON.parse(JSON.stringify(s))), `seed ${seed}, week ${week}: a new week`);
+      const n = Math.floor(r() * 40);
+      for (let k = 0; k < n; k += 1) {
+        const level = 1 + Math.floor(r() * 4);
+        const board = 1 + Math.floor(r() * 4);
+        if (!boardOpen(s.boards, level, board)) continue;
+        const won = r() < 0.8;
+        const record = { id: (id += 1).toString(16).padStart(8, "0"), week, level, board, moves: Array(30).fill(1), result: won ? "won" : "lost", hints: 0, undos: 0 };
+        s = addLevelGame(s, record);
+        if (won) {
+          const tick = tickBoard(s, week, level, board, Math.floor(r() * 40_000));
+          s = tick.store;
+          if (tick.level) {
+            // (per visit to a week: a clock moved back into a week starts its ticks again, known since Phase 5)
+            const key = `${w}-${tick.level}`;
+            assert.ok(!paid.has(key), `seed ${seed}: level ${tick.level} paid twice in week ${week}`);
+            paid.add(key);
+            assert.equal(rewardXp(tick), 5000 + (tick.level === 4 ? 10_000 : 0));
+          }
+        }
+        games += 1;
+        const copy = checkLevels(JSON.parse(JSON.stringify(s)));
+        assert.ok(copy, `seed ${seed}, week ${week}, game ${k}: ${JSON.stringify(s).slice(0, 200)}`);
+        assert.deepEqual(copy, s);
+        for (let l = 1; l <= 4; l += 1) assert.equal(levelTotal(s.scores, l), [1, 2, 3].reduce((a, b) => a + (s.scores[place(l, b)] ?? 0), 0));
+        if (s.reached > s.backs) reachedAboveBacks += 1;
+      }
+    }
+  }
+  assert.ok(games > 10_000, `${games} games played`);
+  assert.ok(reachedAboveBacks > 0, "the case the old rule refused is among them");
+});
+
+test("Fix 2 (after the Phase 6 fresh review): Version 5's level game is carried over only while Version 6 has no levels' store, and only unfinished and of this week", () => {
+  const memory = (initial) => {
+    const map = new Map(Object.entries(initial).map(([k, v]) => [k, JSON.stringify(v)]));
+    return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, v), removeItem: (k) => map.delete(k) };
+  };
+  const going = { ...newLevelRecord(3, 1, 2, "55555555"), moves: [TURN] };
+  const line = solve(dealPosition(boardDeal(3, 1, 1))).line;
+  const finished = { ...newLevelRecord(3, 1, 1, "55555556"), moves: line, result: "won" };
+  assert.deepEqual(loadLevelGame(memory({ [LEVEL_GAME_V5_KEY]: going }), 3).record, going);
+  assert.equal(loadLevelGame(memory({ [LEVEL_GAME_V5_KEY]: going }), 4), null, "of a closed week");
+  assert.equal(loadLevelGame(memory({ [LEVEL_GAME_V5_KEY]: finished }), 3), null, "finished: Version 5 counted it");
+  // once Version 6 has its own levels' store (its own level game key removed, say, at a week's end), never
+  const stored = memory({ [LEVEL_GAME_V5_KEY]: going, [LEVELS_KEY]: emptyLevels(3) });
+  assert.equal(loadLevelGame(stored, 3), null);
+  assert.equal(stored.map.get(LEVEL_GAME_V5_KEY), JSON.stringify(going), "Version 5's key untouched");
+  // Version 6's own level game always comes first
+  const own = { ...newLevelRecord(3, 1, 3, "66666666"), moves: [TURN] };
+  assert.deepEqual(loadLevelGame(memory({ [LEVEL_GAME_V5_KEY]: going, [LEVEL_GAME_KEY]: own, [LEVELS_KEY]: emptyLevels(3) }), 3).record, own);
 });

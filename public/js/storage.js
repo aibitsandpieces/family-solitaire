@@ -304,10 +304,14 @@ export function checkLevelRecord(data) {
 }
 
 // (Phase 6) The level game: Version 6's key; with none, Version 5's level game (board 1 to 3, the same
-// deals) copied over, read only.
-export function loadLevelGame(storage) {
-  if (storage.getItem(LEVEL_GAME_KEY) === null) return readOnly(storage, LEVEL_GAME_V5_KEY, (d) => (d?.board === LEVEL_BOARD ? null : checkLevelRecord(d)));
-  return loadChecked(storage, LEVEL_GAME_KEY, checkLevelRecord, () => null);
+// deals), read only. (After the Phase 6 fresh review) Version 5's is carried over only while Version 6 has
+// no levels' store of its own (so only at the first start, before anything was counted in Version 6), and
+// only a game still going in this week (week): a finished one was counted by Version 5, so it is never
+// carried (and so never counted again), and an unfinished one of a closed week would only be removed.
+export function loadLevelGame(storage, week) {
+  if (storage.getItem(LEVEL_GAME_KEY) !== null) return loadChecked(storage, LEVEL_GAME_KEY, checkLevelRecord, () => null);
+  if (storage.getItem(LEVELS_KEY) !== null) return null;
+  return readOnly(storage, LEVEL_GAME_V5_KEY, (d) => (d?.board === LEVEL_BOARD || d?.result !== null || d?.week !== week ? null : checkLevelRecord(d)));
 }
 
 export function saveLevelGame(storage, record) {

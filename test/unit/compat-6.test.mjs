@@ -16,7 +16,8 @@ import { pathToFileURL } from "node:url";
 import { Game } from "../../public/js/rules.js";
 import { dealPosition, solve } from "../../public/js/solver.js";
 import { longestStreak, scoreOf } from "../../public/js/score.js";
-import { addLevelGame, emptyLevels, rewardXp, tickBoard } from "../../public/js/levels.js";
+import { addLevelGame, checkLevels, emptyLevels, fromVersion5, rewardXp, tickBoard } from "../../public/js/levels.js";
+import { seededRandom } from "../../public/js/random.js";
 import { addGame, addGameXp, addScoring, addXp, emptyScoring, emptyStats } from "../../public/js/stats.js";
 import {
   LEVELS_KEY, LEVELS_V5_KEY, LEVEL_GAME_KEY, LEVEL_GAME_V5_KEY, SCORING_KEY, defaultPrefs, loadLevelGame, loadLevels, loadScoring,
@@ -192,7 +193,7 @@ test("Q2 stores (Phase 6): Version 6 carries Version 5's progress and level game
   assert.equal(tick.ticked, false, "level 1's level board is already ticked");
   assert.equal(rewardXp(tick), 0);
   // the level game in progress goes on (boards 1 to 3 have the same deals in both versions)
-  assert.deepEqual(loadLevelGame(store).record, game);
+  assert.deepEqual(loadLevelGame(store, 3).record, game); // (after the Phase 6 fresh review: this week, given)
   // reading wrote and removed nothing, and Version 5's keys are as they were
   assert.deepEqual(store.written, []);
   assert.deepEqual(store.removed, []);
@@ -218,4 +219,35 @@ test("Q2 stores (Phase 6): a Version 5 level game must be on boards 1 to 3 (Vers
   assert.deepEqual(bad.removed, []);
   assert.deepEqual(bad.written, []);
   assert.equal(bad.items.size, 2);
+});
+
+// (After the Phase 6 fresh review) Version 5's own code plays 400 seeded players over 8 weeks each; every
+// store it saves, at every step, is carried over by Version 6 (fromVersion5 never refuses what Version 5
+// itself makes), and the carried store is one Version 6's own check accepts.
+test("Fix 1 (after the Phase 6 fresh review): every store Version 5's own code makes over many weeks is carried over by Version 6", () => {
+  const L5 = v5.levels;
+  let stores = 0;
+  for (let seed = 1; seed <= 400; seed += 1) {
+    const r = seededRandom(seed);
+    let s = L5.emptyLevels();
+    let id = 0;
+    for (let week = 0; week < 8; week += 1) {
+      s = L5.forWeek(s, week);
+      const n = Math.floor(r() * 30);
+      for (let k = 0; k < n; k += 1) {
+        const level = 1 + Math.floor(r() * 4);
+        const board = 1 + Math.floor(r() * 3);
+        if (!L5.isOpen(s.boards, level)) continue;
+        const won = r() < 0.8;
+        s = L5.addLevelGame(s, { id: (id += 1).toString(16).padStart(8, "0"), week, level, board, moves: Array(30).fill(1), result: won ? "won" : "lost", hints: 0, undos: 0 });
+        if (won) s = L5.tickBoard(s, week, level, board, Math.floor(r() * 40_000)).store;
+        assert.ok(L5.checkLevels(JSON.parse(JSON.stringify(s))), "Version 5 accepts its own store");
+        const carried = fromVersion5(JSON.parse(JSON.stringify(s)));
+        assert.ok(carried, `seed ${seed}, week ${week}: ${JSON.stringify(s).slice(0, 200)}`);
+        assert.ok(checkLevels(JSON.parse(JSON.stringify(carried))));
+        stores += 1;
+      }
+    }
+  }
+  assert.ok(stores > 10_000, `${stores} stores`);
 });

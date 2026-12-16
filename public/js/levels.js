@@ -150,7 +150,9 @@ export function checkLevels(data) {
   // over (its level finished under Version 5) may have none
   if (!Array.isArray(sc) || sc.length !== b.length || !sc.every((x, i) => (b[i] ? isCount(x) || (x === null && i % PER_LEVEL === PER_LEVEL - 1) : x === null))) return null;
   if (!(data.bestTotal === null || isCount(data.bestTotal)) || !isCount(data.reached)) return null;
-  if (data.reached > data.backs || (data.reached > 0 && (data.bestTotal ?? 0) < MILESTONES[2])) return null;
+  // (after the Phase 6 fresh review: reached counts levels across every week, so it is not bounded by
+  // backs; only a level that reached 60,000 makes it more than 0)
+  if (data.reached > 0 && (data.bestTotal ?? 0) < MILESTONES[2]) return null;
   for (let level = 1; level <= LEVEL_COUNT; level += 1) {
     if (threeDone(b, level) && sc.slice(place(level, 1), place(level, 4)).every((x) => x !== null) && (data.bestTotal === null || data.bestTotal < levelTotal(sc, level))) return null;
   }

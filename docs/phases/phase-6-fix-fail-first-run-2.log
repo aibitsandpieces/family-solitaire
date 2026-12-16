@@ -1,0 +1,10 @@
+Phase 6 fix round fail-first run, 2026-12-16T03:11:05.098Z, 1 mutations
+
+baseline (unmutated copy, the new and strengthened tests): exit 0
+
+## Fix 5 a level board started in a closed week
+   files: public/js/app.js
+   FAILED as expected: npx playwright test test/browser/phase-6.spec.mjs --project game --no-deps --reporter=line --global-timeout=400000 -g "Fix 5" (exit 1)
+     - Fix 5 (after the Phase 6 fresh review): after Sunday midnight the level board's button, Restart on the level board and the switch question for the level board go to the Levels screen and its new-week words, never to a board
+
+Every mutation was caught by the tests named for it.
