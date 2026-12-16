@@ -21,9 +21,11 @@ test("C3 words (Phase 3): words.js, the page and the Licences page never say win
 });
 
 test("C4 animations (Phase 3): every timing lives in MOTION, with the agreed values; no other code or style sets one", () => {
+  // (Phase 6, agreed edit (Q21 to Q23): the play and undo 300 ms, the turn over 320 ms on its own ease-out
+  // curve with a lift and a perspective, and the peak line's time and fade)
   assert.deepEqual(MOTION, {
-    play: 250, turn: 250, reveal: 200, revealGap: 60, undo: 250, undoStep: 90, hintFade: 150, finishFade: 300, shake: 150, noFit: 300,
-    ease: "cubic-bezier(.2, .7, .2, 1)",
+    play: 300, turn: 250, reveal: 320, revealGap: 60, undo: 300, undoStep: 90, hintFade: 150, finishFade: 300, shake: 150, noFit: 300,
+    ease: "cubic-bezier(.2, .7, .2, 1)", turnEase: "cubic-bezier(.25, .6, .3, 1)", lift: 1.06, perspective: 900, peak: 1500, peakFade: 500,
   });
   for (const file of ["js/app.js", "js/motion.js"]) {
     const code = pub(file).replace(/\/\/.*$/gm, "");

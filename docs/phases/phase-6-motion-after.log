@@ -1,0 +1,11 @@
+Phase 6 motion measurement, after (this branch), 2026-12-16T01:29:48.965Z
+
+play-reveals-two, CPU 1x, 5 runs: frames 135, dropped (over 25 ms) 0, longest frame 16.8 ms, median length 455 ms; per run dropped 0, 0, 0, 0, 0; the long frames (ms long @ ms after the tap): none | none | none | none | none
+play-reveals-two, CPU 4x, 5 runs: frames 160, dropped (over 25 ms) 4, longest frame 33.4 ms, median length 558 ms; per run dropped 1, 0, 1, 2, 0; the long frames (ms long @ ms after the tap): 33@17 | none | 33@140 | 33@16 33@149 | none
+play-reveals-two, CPU 6x, 5 runs: frames 174, dropped (over 25 ms) 18, longest frame 150.0 ms, median length 682 ms; per run dropped 2, 2, 3, 5, 6; the long frames (ms long @ ms after the tap): 50@12 50@178 | 33@18 50@168 | 50@11 33@78 67@228 | 50@29 50@129 133@379 33@596 33@863 | 150@15 50@198 133@398 33@548 33@715 33@882
+play-reveals-one, CPU 1x, 5 runs: frames 127, dropped (over 25 ms) 0, longest frame 16.8 ms, median length 432 ms; per run dropped 0, 0, 0, 0, 0; the long frames (ms long @ ms after the tap): none | none | none | none | none
+play-reveals-one, CPU 4x, 5 runs: frames 147, dropped (over 25 ms) 7, longest frame 50.0 ms, median length 527 ms; per run dropped 2, 2, 1, 0, 2; the long frames (ms long @ ms after the tap): 50@23 50@173 | 33@9 33@142 | 33@141 | none | 33@24 33@157
+play-reveals-one, CPU 6x, 5 runs: frames 152, dropped (over 25 ms) 15, longest frame 116.8 ms, median length 682 ms; per run dropped 4, 2, 3, 4, 2; the long frames (ms long @ ms after the tap): 33@8 33@58 50@191 33@241 | 100@26 100@226 | 100@19 33@135 117@268 | 50@6 67@73 33@156 100@273 | 50@21 50@187
+
+play-reveals-two: the played card's path, 96 samples 4 ms apart: largest step 4.9 px, largest step over the one before 1.02x; the turning faces drawn as 3D turn (matrix3d) and none; the animations end at 380 ms
+play-reveals-one: the played card's path, 81 samples 4 ms apart: largest step 7.8 px, largest step over the one before 1.02x; the turning faces drawn as 3D turn (matrix3d) and none; the animations end at 320 ms

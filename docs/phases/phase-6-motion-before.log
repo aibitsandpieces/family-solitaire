@@ -1,0 +1,11 @@
+Phase 6 motion measurement, before (Version 5, f9665b8), 2026-12-16T01:26:17.007Z
+
+play-reveals-two, CPU 1x, 5 runs: frames 117, dropped (over 25 ms) 0, longest frame 16.8 ms, median length 403 ms; per run dropped 0, 0, 0, 0, 0
+play-reveals-two, CPU 4x, 5 runs: frames 137, dropped (over 25 ms) 13, longest frame 133.3 ms, median length 601 ms; per run dropped 2, 2, 2, 2, 5
+play-reveals-two, CPU 6x, 5 runs: frames 151, dropped (over 25 ms) 29, longest frame 283.3 ms, median length 817 ms; per run dropped 6, 5, 6, 6, 6
+play-reveals-one, CPU 1x, 5 runs: frames 107, dropped (over 25 ms) 0, longest frame 16.8 ms, median length 369 ms; per run dropped 0, 0, 0, 0, 0
+play-reveals-one, CPU 4x, 5 runs: frames 155, dropped (over 25 ms) 15, longest frame 150.1 ms, median length 702 ms; per run dropped 3, 3, 3, 2, 4
+play-reveals-one, CPU 6x, 5 runs: frames 153, dropped (over 25 ms) 46, longest frame 283.4 ms, median length 1009 ms; per run dropped 13, 9, 6, 8, 10
+
+play-reveals-two: the played card's path, 66 samples 4 ms apart: largest step 5.8 px, largest step over the one before 1.02x; the turning faces drawn as flat squash (matrix) and none; the animations end at 260 ms
+play-reveals-one: the played card's path, 63 samples 4 ms apart: largest step 9.4 px, largest step over the one before 1.02x; the turning faces drawn as flat squash (matrix) and none; the animations end at 250 ms

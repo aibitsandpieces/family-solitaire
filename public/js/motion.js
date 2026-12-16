@@ -10,18 +10,26 @@
 // the tap, with delays, so nothing waits on a timer; a new tap finishes them all at once (finishAll).
 
 // Every timing, in one place (milliseconds).
+// (Phase 6, the owner found the play and the turn "not smooth enough": a play glides 300 ms, a freed card
+// turns over 320 ms on an ease-out curve as a real card does (a 3D turn, its face swapping edge-on, a
+// slight lift and shadow), undo glides 300 ms; measured in docs/phases/phase-6-motion-*.log.)
 export const MOTION = {
-  play: 250, // a peak card glides to the waste
+  play: 300, // a peak card glides to the waste
   turn: 250, // the top stock card slides to the waste, turning face up on the way
-  reveal: 200, // a freed card turns face up, starting as the played card leaves
+  reveal: 320, // a freed card turns face up, starting as the played card leaves
   revealGap: 60, // a second freed card starts this much later
-  undo: 250, // a card glides back (and turns face down where needed)
+  undo: 300, // a card glides back (and turns face down where needed)
   undoStep: 90, // each step of Undo 5, one after another
   hintFade: 150, // the hint's ring fades in
   finishFade: 300, // the finished message fades in after the last card lands
   shake: 150, // a card that does not fit
   noFit: 300, // with reduced motion: the dark outline on a card that does not fit
   ease: "cubic-bezier(.2, .7, .2, 1)",
+  turnEase: "cubic-bezier(.25, .6, .3, 1)", // (Phase 6) an ease-out for a card turning over
+  lift: 1.06, // (Phase 6) how much a turning card rises at its middle
+  perspective: 900, // (Phase 6) in CSS pixels
+  peak: 1500, // (Phase 6) "Peak cleared: n." shows this long
+  peakFade: 500, // (Phase 6) fading over its last part
 };
 
 // What an element shows: a face, a back, nothing, or (the stock) a fan of n cards.
@@ -66,9 +74,17 @@ export function createMotion(view) {
     clear();
   }
 
+  // (Phase 6) Every box is read once per sequence, before any copy is added, so the page is laid out
+  // once at the tap, not again for each copy.
+  let rects = new Map();
+  const rectOf = (key) => {
+    if (!rects.has(key)) rects.set(key, view.rect(key));
+    return rects.get(key);
+  };
+
   // A copy at the place of key, showing state, invisible outside the windows its animations give it.
   function copy(key, state, motion) {
-    const r = view.rect(key);
+    const r = rectOf(key);
     const box = document.createElement("div");
     box.className = `copy${state.kind === "stock" ? " copy-stock" : ""}`;
     box.dataset.motion = motion;
@@ -102,8 +118,8 @@ export function createMotion(view) {
 
   // A card moving from one place to another (translate and scale only), visible for its own window.
   function glide(fromKey, toKey, inner, start, duration, motion) {
-    const a = view.rect(fromKey);
-    const b = view.rect(toKey);
+    const a = rectOf(fromKey);
+    const b = rectOf(toKey);
     const box = document.createElement("div");
     box.classList.add("copy", "copy-glide");
     box.dataset.motion = motion;
@@ -114,18 +130,27 @@ export function createMotion(view) {
     inner(box);
   }
 
-  // Two faces of a card turning over in place inside parent (the first shrinks to an edge, the second
-  // grows from it), from start for duration.
-  function turnOver(parent, first, second, start, duration) {
-    const half = duration / 2;
-    for (const [state, from, to, delay, easing] of [[first, 1, 0, start, "ease-in"], [second, 0, 1, start + half, "ease-out"]]) {
+  // Two faces of a card turning over in place inside parent, from start for duration (Phase 6): a turn
+  // about the card's upright middle line in 3D (each transform holds its own perspective), the two faces
+  // back to back with their backs hidden, so the face shown swaps exactly when the card is edge-on; both
+  // follow the same ease-out curve. lift: the card also rises a little at its middle, with a soft shadow
+  // under it (opacity only).
+  function turnOver(parent, first, second, start, duration, lift = false) {
+    const p = `perspective(${MOTION.perspective}px)`;
+    for (const [state, from, to] of [[first, 0, 180], [second, -180, 0]]) {
       const face = document.createElement("div");
-      face.className = "copy-side";
+      face.classList.add("copy-side", "copy-turn");
       face.dataset.show = state.kind === "face" ? String(state.card) : state.kind;
       face.append(state.kind === "face" ? view.drawFace(state.card) : view.drawBack());
       parent.append(face);
-      animate(face, [{ transform: `scaleX(${from})`, opacity: 1 }, { transform: `scaleX(${to})`, opacity: 1 }], delay, half, easing);
+      animate(face, [{ transform: `${p} rotateY(${from}deg)`, opacity: 1 }, { transform: `${p} rotateY(${to}deg)`, opacity: 1 }], start, duration, MOTION.turnEase);
     }
+    if (!lift) return;
+    const shadow = document.createElement("div");
+    shadow.className = "copy-shadow";
+    parent.prepend(shadow);
+    animate(shadow, [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], start, duration, "ease-in-out");
+    animate(parent, [{ transform: "scale(1)", opacity: 1 }, { transform: `scale(${MOTION.lift})`, opacity: 1, offset: 0.5 }, { transform: "scale(1)", opacity: 1 }], start, duration, "ease-in-out");
   }
 
   // Plays a sequence of steps: [{ before, after, move, undo }], one after another. steps.length > 1
@@ -133,6 +158,7 @@ export function createMotion(view) {
   // finishAll() ends it at once.
   function play(steps) {
     finishAll();
+    rects = new Map();
     if (view.reduced() || typeof Element.prototype.animate !== "function" || steps.length === 0) return 0;
     const quick = steps.length > 1;
     const changes = new Map(); // key -> [{ t, state }], in time order
@@ -197,12 +223,17 @@ export function createMotion(view) {
         change(key, at + R, after);
         turns.push(() => {
           const box = copy(key, EMPTY, step.undo ? "undo" : "reveal");
-          animate(box, shown, at, R);
-          turnOver(box, before, after, at, R);
+          if (quick) animate(box, shown, at, R); // (Undo 5: no lift; the lift's own animation shows the box)
+          turnOver(box, before, after, at, R, !quick);
         });
       }
       t0 += D;
     }
+    // (Phase 6) every box read first, once, before anything is added
+    for (const key of changes.keys()) rectOf(key);
+    rectOf("waste");
+    rectOf("stock-top");
+    for (const step of steps) if (step.move !== "s") rectOf(`slot:${step.move}`);
     // the still copies, then the real element hidden until its last change
     for (const [key, list] of changes) {
       let state = initial(key);
