@@ -38,6 +38,11 @@ well-known TriPeaks scoring (streaks of 100, 300, 500 ... and 500, 1,000 and 5,0
 own store with the longest run and the score bands, level totals and their milestones, and won and lost
 on Statistics.
 
+Phase 6 (Version 6), from the owner's answers after playing Version 5: a fourth board for each level (the
+level board, for example "Spring board", played after the three boards and finishing the level), the level
+total of boards 1 to 3 shown in the header as they are played (the level board's score stands alone), the
+peak bonuses shown as they are scored, one tap to use a new back or table, and smoother cards (a 3D turn).
+
 Out of scope until a later phase says otherwise: Spider, Klondike, Pyramid, harder deals, a deal of the
 day, sound, timers, streaks of days or wins (a streak of cards in one game scores, since Phase 5; see
 "Version 5"), days in a row, leaderboards, push notifications, accounts, servers, AI, an APK, dragging,
@@ -63,7 +68,8 @@ The game must never use Microsoft's names, artwork, card backs or feature names.
   - `public/js/app.js`: the screens.
   - `public/js/week.js` (the week in UK time), `public/js/levels.js` (the week's boards, the themes, backs
     and tables, the levels' progress and rewards), `public/js/level-deals.js` (the boards, written by
-    `scripts/find-level-deals.mjs`), `public/js/fireworks.js`: Phase 5.
+    `scripts/find-level-deals.mjs`; since Phase 6 also the level boards' own list), `public/js/fireworks.js`:
+    Phase 5.
   - `public/backs/`: the 16 card backs (our own drawings, approved by the owner); `assets/backs/` the
     scripts that drew them (for the record, never shipped).
   - `public/js/version.js` (the release number and date, one place) and `public/js/version-line.js`.
@@ -701,6 +707,95 @@ Do not re-argue these. Change one only with the owner's agreement, and date the 
   - Screenshots are small JPEGs at one pixel per CSS pixel (`phase-5-screens.mjs`); the PNGs were
     replaced in a new commit (history unchanged). Future phases do the same.
   - The week's-end test now asserts the new-week words its title claims.
+- 2026-12-16: **Version 6 (Phase 6).** Rules agreed at the clarify gate, with the owner's correction:
+  `docs/phases/phase-6-clarify.md` (questions 1 to 30). Version 6, 16 December 2026.
+  - The level board: each level is its three boards, then its level board ("{name} board", for example
+    "Foothills board" or "Spring board"), so 16 boards a week. Boards 1 to 3 are Version 5's, from the same
+    list and rule. The level boards have their own list in `level-deals.js`: `LEVEL_BOARD_DEALS`, the first
+    1,040 easy deals from 600,001 (the same solver, step limit and easy rule), week w's level board for
+    level l being LEVEL_BOARD_DEALS[4 x (w mod 260) + (l - 1)]; never a free play deal or a board 1 to 3
+    (`npm run levels`, `levels:check`). Winning the three boards unlocks the level's back at once and opens
+    the level board (the third board's small fireworks, the row "Foothills board" and Levels, the line "The
+    Foothills board is open."); winning the level board finishes the level (5,000 XP, 10,000 more for the
+    week, the level-complete screen and the level's or the week's fireworks), and the next level opens.
+    The Levels screen shows 1, 2, 3 and the level board (its back in small, wider, at least 44 by 44, wrapping
+    on narrow screens), locked with "Win boards 1, 2 and 3 to open the {name} board." until the three are won.
+  - The level board's back (Q6): played with the level's back of the current theme, for that board only,
+    when the player has the blue back; a picture back the player chose is kept; the saved style never
+    changes for it.
+  - The level total (the owner's correction, replacing Q7 and Q10 to Q12): boards 1 to 3 only. On boards 1
+    to 3 the header shows "Level: n" over "Board: n" (the other two boards' best winning scores this week
+    plus this board's score as it goes; 16 px, 14 under 380 wide, 13 under 340; measured beside 9,999,999 XP
+    at 320, 360, 390 and 412 wide, `test/browser/phase-6.spec.mjs` Q11); the level board shows "Score: n"
+    alone, as free play does, and its score is never in the level total. The level-complete screen says
+    "Score for the {name} board: n." and "Level total: n." (boards 1 to 3). Milestones stay 20,000, 40,000
+    and 60,000; "Best level total" and "Levels reaching 60,000" are Version 5's, three boards, and carry over.
+  - Deviations from the gate's wording, flagged: (a) Q12's finished line "... Score for this board: n.
+    Level total: n." did not fit the two-line message line with the result, so on boards 1 to 3 it says the
+    result and "Level total: n." (or, after the third board, "The {name} board is open."), the board's
+    score being in the header's "Board: n"; the level board's line is the result and "Score for this board:
+    n."; (b) Q9's button reads "{name} board" (its aria-label "Play the {name} board"), as "Play the Spring
+    board" did not fit one line in the row of two; (c) the peak line also shows on the finished screen,
+    before the result, for its 1.5 s (the last card played is often a peak's top).
+  - Stores (the stores-across-versions rule; `test/unit/compat-6.test.mjs` runs Versions 1 to 5's own storage
+    code against everything Version 6 saves: nothing deleted or changed): `family-solitaire:levels-2`
+    version 1, Version 5's fields with 16 ticks and 16 scores (`place(l, b)` = 4 x (l - 1) + (b - 1)) and
+    `backWeeks` (the week each back was first unlocked, null when unlocked before Version 6, so the
+    level-complete screen says "New card back" only when it is true); `family-solitaire:level-game-2`
+    version 1, board 1 to 4. Version 5's `family-solitaire:levels` and `family-solitaire:level-game` are only
+    ever read, never written or removed: while the new key is missing, Version 6 builds its progress in
+    memory from Version 5's (`fromVersion5`: the ticks and scores board for board, the rewards, games,
+    counted ids, best total and reached as they were) and carries a level game on boards 1 to 3; the new
+    keys are written only when something changes.
+  - Known (Q2, Q30): a Version 5 tab still open after the update writes only Version 5's keys, so once
+    Version 6 has written its own key, a board won in that old tab is not seen by Version 6. A level Version 5
+    finished this week counts as finished: its level board is ticked with no score (allowed only at a level
+    board), nothing more is said on the Levels screen ("Finished", as any finished level), and no reward can
+    be paid twice. A level part-way keeps its ticks.
+  - The peak line (Q13 to Q15): when a peak's top card is played, the message line says "Peak cleared: 500."
+    (1,000, 5,000 in the order cleared) for 1.5 s (`MOTION.peak`), fading over its last 500 ms
+    (`MOTION.peakFade`; with reduced motion it appears and goes, no fade), read out once (the polite message
+    line); a later move, a hint or a question replaces it at once; free play and levels. The bonus is in the
+    header's numbers at the tap. Streak points per card are not shown.
+  - One tap (Q16 to Q18): the level-complete screen has "Use this card back" (then "Using this card back",
+    off) and, after a week's four levels, "Use this table" ("Using this table"), each saved at once in
+    `family-solitaire:style`; "Card backs" on the Levels screen opens Settings at the card backs, and its back
+    arrow returns to the Levels screen; every unlocked back, every unlocked table and both decks are chosen
+    with one tap in Settings (tested).
+  - The smoother cards (Q19 to Q23): a card turning over is two faces turning together in 3D (rotateY 0 to
+    180 and -180 to 0 with 900 px perspective, `backface-visibility: hidden`, so the face swaps edge on), the
+    card lifting to 1.06 at its middle with a shadow fading in and out; `MOTION`: play 300 ms, reveal 320 ms on
+    `cubic-bezier(.25, .6, .3, 1)` (60 ms between freed cards), the stock turn's 250 ms slide turned the same
+    way, undo 300 ms, Undo 5 90 ms a step. Every box the animation needs is read once at the tap, before any
+    copy is added (the tap's work at 6x CPU fell from about 113 ms to 25 ms in a profile), moving copies
+    have `will-change`, and the deck's twelve court pictures and the back in use are fetched and decoded when
+    the look is applied. Phase 3's rules are kept (the Phase 3 tests, edited as below, pass). Measured with
+    `docs/phases/phase-6-motion.mjs` the same way before (f9665b8) and after (412x915 touch, 2.625 pixels per
+    CSS pixel, 5 runs each, a frame over 25 ms counted as dropped): `phase-6-motion-before.log`,
+    `phase-6-motion-after.log`, the strips in `docs/phases/phase-6-screens/`. **At 6x CPU frames are still
+    dropped** (about two a play, at the tap and near the face swap), at 1x none, before or after; the numbers
+    vary from run to run on this machine.
+  - Hooks: `#level-score` (`data-score`, empty off boards 1 to 3), `#score` "Board: n" on boards 1 to 3;
+    `.board-button[data-board="4"]` with the class `level-board-button`, `.level-board-mini`,
+    `.level-board-words`; `.level-board-note`; `#play-level-board` and the row `level-board-open`;
+    `#open-backs`; `#use-back` (`data-back`), `#use-table` (`data-table`); `#done-lines` `level-board-score`;
+    the status key `peak`.
+  - Updates: `test/browser/z-offline-v5.spec.mjs` serves Version 5's own files (f9665b8), then Version 6:
+    "Version 6 is ready.", every key kept byte for byte (Version 5's levels and level game included), this
+    week's Version 5 progress shown, no key written by looking, then with no internet the level game goes
+    on and the level is finished with its level board; Version 5's two keys stay byte for byte.
+  - Agreed test edits (each marked in the test): `test/unit/phase-5.test.mjs` for four boards a level (the
+    two lists in `levelDealsText`, 16 boards a week, the ticks and rewards with the level board, level 2
+    opening after it, 16 places in the stores' checks plus a level board won before its three, the
+    level game's new key, the two-tab reward on the level board, the milestones with the level board's score
+    never in the total); `test/unit/compat-5.test.mjs` writes Version 5's data with Version 5's own code
+    (f9665b8); `test/unit/phase-3.test.mjs` the new `MOTION`; `test/browser/phase-5.spec.mjs` the new keys
+    and four boards a level (29 places, each marked "Phase 6 edit"); `test/browser/phase-3.spec.mjs` the play
+    and stock turn timings (both faces for the whole turn) and the stepped check (a side is shown when it
+    faces the viewer; a copy stands for a place when their centres meet, for the lift);
+    `test/browser/game.spec.mjs` the glide's 300 ms; `test/unit/release.test.mjs` and
+    `test/browser/version.spec.mjs` say Version 6; `test/browser/z-offline-v4.spec.mjs` serves Version 5's own
+    files (f9665b8) as its new version, with its score, release and version line from that code.
 - 2026-12-14: **CI.** Unit and browser tests, the full deal list check (and since Phase 5 the levels'
   list check) and gitleaks (8.30.1, binary with
   its SHA-256 checked) on every push and pull request. Actions pinned to commit SHAs with the version in
